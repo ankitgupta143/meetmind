@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
 import { useTheme } from "next-themes";
@@ -24,6 +25,11 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { updateSettingsApi } from "./services/settings.service";
+import ChangePasswordModal from "./modals/ChangePasswordModal";
+import ActiveSessionsModal from "./modals/ActiveSessionsModal";
+import TwoFactorModal from "./modals/TwoFactorModal";
+import StorageEncryptionModal from "./modals/StorageEncryptionModal";
+import { fetchUserIntegrations } from "../integrations/services/integration.service";
 
 const tabs = [
   ["profile", "Profile", UserRound],
@@ -82,8 +88,40 @@ const SectionHeading = ({ title, description }) => (
 );
 
 function SettingsContent({ user, updateUser }) {
-  const [active, setActive] = useState("appearance");
+  const searchParams = useSearchParams();
+  const tabParam = searchParams.get("tab");
+  const validTabs = [
+    "profile",
+    "appearance",
+    "notifications",
+    "ai",
+    "security",
+    "integrations",
+    "about",
+  ];
+  const [active, setActive] = useState(() =>
+    validTabs.includes(tabParam) ? tabParam : "appearance"
+  );
   const { theme, setTheme } = useTheme();
+
+  const [changePasswordOpen, setChangePasswordOpen] = useState(false);
+  const [activeSessionsOpen, setActiveSessionsOpen] = useState(false);
+  const [twoFactorOpen, setTwoFactorOpen] = useState(false);
+  const [storageEncryptionOpen, setStorageEncryptionOpen] = useState(false);
+
+  const [integrationsList, setIntegrationsList] = useState([]);
+
+  useEffect(() => {
+    let isMounted = true;
+    fetchUserIntegrations()
+      .then((data) => {
+        if (isMounted) setIntegrationsList(Array.isArray(data) ? data : []);
+      })
+      .catch(() => {});
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   const userSettings = user?.settings || {};
 
@@ -241,7 +279,13 @@ function SettingsContent({ user, updateUser }) {
                 <button
                   type="button"
                   key={key}
-                  onClick={() => setAccent(key)}
+                  onClick={() => {
+                    setAccent(key);
+                    document.documentElement.setAttribute("data-accent", key);
+                    try {
+                      localStorage.setItem("meetmind_accent_color", key);
+                    } catch (_) {}
+                  }}
                   className={`flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
                     accent === key
                       ? "border-indigo-500/50 bg-indigo-500/15 text-primary dark:text-white"
@@ -414,15 +458,35 @@ function SettingsContent({ user, updateUser }) {
         />
         <div className="divide-y divide-border rounded-2xl border border-border bg-surface-raised/40 px-5">
           {[
-            ["Change Password", "Update your secret password.", KeyRound],
-            ["Two-factor Authentication", "Hardware / Authenticator app.", ShieldCheck],
-            ["Active Sessions", "Review current signed-in devices.", Laptop],
-            ["Storage Encryption", "End-to-end media storage encryption.", Cpu],
-          ].map(([title, description, Icon]) => (
+            [
+              "Change Password",
+              "Update your secret password.",
+              KeyRound,
+              () => setChangePasswordOpen(true),
+            ],
+            [
+              "Two-factor Authentication",
+              "Hardware / Authenticator app.",
+              ShieldCheck,
+              () => setTwoFactorOpen(true),
+            ],
+            [
+              "Active Sessions",
+              "Review current signed-in devices.",
+              Laptop,
+              () => setActiveSessionsOpen(true),
+            ],
+            [
+              "Storage Encryption",
+              "End-to-end media storage encryption.",
+              Cpu,
+              () => setStorageEncryptionOpen(true),
+            ],
+          ].map(([title, description, Icon, onClickHandler]) => (
             <button
               type="button"
               key={title}
-              onClick={() => toast.info(`${title} is managed via Auth settings.`)}
+              onClick={onClickHandler}
               className="flex w-full items-center gap-3.5 py-4 text-left transition hover:bg-surface-hover/50 cursor-pointer"
             >
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-500/15 border border-indigo-500/30 text-primary">
@@ -447,24 +511,29 @@ function SettingsContent({ user, updateUser }) {
         />
         <div className="divide-y divide-border rounded-2xl border border-border bg-surface-raised/40 px-5">
           {[
-            ["Google Meet", true],
-            ["Slack Workspace", true],
-            ["Notion AI Database", false],
-            ["Zoom Video", false],
-          ].map(([service, connected]) => (
-            <div key={service} className="flex items-center justify-between py-3.5">
-              <span className="text-xs font-semibold text-foreground">{service}</span>
-              <span
-                className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${
-                  connected
-                    ? "bg-emerald-500/15 border-emerald-500/30 text-emerald-600 dark:text-emerald-300"
-                    : "bg-surface-raised border-border text-muted-foreground"
-                }`}
-              >
-                {connected ? "✓ Connected" : "Not Linked"}
-              </span>
-            </div>
-          ))}
+            { name: "Google Meet", provider: "google-meet" },
+            { name: "Slack Workspace", provider: "slack" },
+            { name: "Notion AI Database", provider: "notion" },
+            { name: "Zoom Video", provider: "zoom" },
+          ].map(({ name, provider }) => {
+            const isConnected = integrationsList.some(
+              (i) => i.provider === provider && i.status === "connected"
+            );
+            return (
+              <div key={name} className="flex items-center justify-between py-3.5">
+                <span className="text-xs font-semibold text-foreground">{name}</span>
+                <span
+                  className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${
+                    isConnected
+                      ? "bg-emerald-500/15 border-emerald-500/30 text-emerald-600 dark:text-emerald-300"
+                      : "bg-surface-raised border-border text-muted-foreground"
+                  }`}
+                >
+                  {isConnected ? "✓ Connected" : "Not Linked"}
+                </span>
+              </div>
+            );
+          })}
         </div>
         <Link
           href="/integrations"
@@ -563,11 +632,44 @@ function SettingsContent({ user, updateUser }) {
           </button>
         </section>
       </div>
+
+      {/* Security Modals */}
+      <ChangePasswordModal
+        isOpen={changePasswordOpen}
+        onClose={() => setChangePasswordOpen(false)}
+        user={user}
+      />
+      <ActiveSessionsModal
+        isOpen={activeSessionsOpen}
+        onClose={() => setActiveSessionsOpen(false)}
+      />
+      <TwoFactorModal
+        isOpen={twoFactorOpen}
+        onClose={() => setTwoFactorOpen(false)}
+      />
+      <StorageEncryptionModal
+        isOpen={storageEncryptionOpen}
+        onClose={() => setStorageEncryptionOpen(false)}
+      />
     </div>
   );
 }
 
 export default function SettingsPage() {
   const { user, updateUser } = useAuth();
-  return <SettingsContent key={user?.id || user?._id || "guest"} user={user} updateUser={updateUser} />;
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-[40vh] items-center justify-center">
+          <Loader2 className="size-6 animate-spin text-indigo-500" />
+        </div>
+      }
+    >
+      <SettingsContent
+        key={user?.id || user?._id || "guest"}
+        user={user}
+        updateUser={updateUser}
+      />
+    </Suspense>
+  );
 }

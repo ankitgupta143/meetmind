@@ -13,7 +13,12 @@ import {
   googleCallbackController,
   githubInitController,
   githubCallbackController,
+  changePasswordController,
+  getActiveSessionsController,
+  revokeSessionController,
+  revokeOtherSessionsController,
 } from "../controllers/auth.controller.js";
+import { authenticate } from "../middlewares/auth.middleware.js";
 import { validate } from "../middlewares/validate.middleware.js";
 import {
   registerSchema,
@@ -22,6 +27,7 @@ import {
   resetPasswordSchema,
   verifyEmailSchema,
   resendVerificationSchema,
+  changePasswordSchema,
 } from "../validators/auth.validator.js";
 import { authRateLimiter } from "../middlewares/rateLimit.middleware.js";
 
@@ -35,6 +41,18 @@ router.post("/forgot-password", authRateLimiter, validate(forgotPasswordSchema),
 router.post("/reset-password", authRateLimiter, validate(resetPasswordSchema), resetPasswordController);
 router.post("/verify-email", validate(verifyEmailSchema), verifyEmailController);
 router.post("/resend-verification", authRateLimiter, validate(resendVerificationSchema), resendVerificationController);
+
+// Authenticated Security Management
+router.post(
+  "/change-password",
+  authenticate,
+  authRateLimiter,
+  validate(changePasswordSchema),
+  changePasswordController
+);
+router.get("/sessions", authenticate, getActiveSessionsController);
+router.delete("/sessions/:sessionId", authenticate, revokeSessionController);
+router.delete("/sessions", authenticate, revokeOtherSessionsController);
 
 // OAuth Routes (Google & GitHub)
 router.get("/google", googleInitController);

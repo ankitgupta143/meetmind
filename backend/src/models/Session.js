@@ -49,6 +49,7 @@ const sessionSchema = new Schema(
         "expired",
         "password-change",
         "admin",
+        "user-revoked",
       ],
       default: null,
     },

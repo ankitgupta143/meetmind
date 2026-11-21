@@ -43,6 +43,17 @@ export function AuthProvider({ children }) {
     checkSession();
   }, []);
 
+  // Sync user accent color to DOM
+  useEffect(() => {
+    if (user?.settings?.appearance?.accentColor) {
+      const accent = user.settings.appearance.accentColor;
+      try {
+        localStorage.setItem("meetmind_accent_color", accent);
+      } catch (_) {}
+      document.documentElement.setAttribute("data-accent", accent);
+    }
+  }, [user]);
+
   // Route guard effect: redirect unauthenticated users to login, and authenticated users away from auth pages
   useEffect(() => {
     if (loading) return;

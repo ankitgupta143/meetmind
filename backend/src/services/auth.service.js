@@ -1,7 +1,8 @@
 import crypto from "node:crypto";
 import User from "../models/User.js";
+import Session from "../models/Session.js";
 import { hashPassword, verifyPassword } from "./password.service.js";
-import { generateAccessToken } from "./token.service.js";
+import { generateAccessToken, hashRefreshToken } from "./token.service.js";
 import { createSession, revokeAllUserSessions } from "./session.service.js";
 import { sendPasswordResetEmail, sendVerificationEmail } from "./email.service.js";
 
@@ -288,6 +289,76 @@ export async function resendVerificationEmail(email) {
   }
 
   return genericResponse;
+}
+
+export async function changeUserPassword({
+  userId,
+  currentPassword,
+  newPassword,
+  currentRefreshToken = null,
+}) {
+  const user = await User.findById(userId).select("+passwordHash");
+
+  if (!user) {
+    const error = new Error("User not found.");
+    error.code = "USER_NOT_FOUND";
+    error.status = 404;
+    throw error;
+  }
+
+  // If user has a password set (local auth or previously set), verify currentPassword
+  if (user.passwordHash) {
+    if (!currentPassword) {
+      const error = new Error("Current password is required.");
+      error.code = "CURRENT_PASSWORD_REQUIRED";
+      error.status = 400;
+      throw error;
+    }
+
+    const isMatch = await verifyPassword(currentPassword, user.passwordHash);
+    if (!isMatch) {
+      const error = new Error("Current password does not match our records.");
+      error.code = "INVALID_CURRENT_PASSWORD";
+      error.status = 400;
+      throw error;
+    }
+
+    const isSame = await verifyPassword(newPassword, user.passwordHash);
+    if (isSame) {
+      const error = new Error("New password must be different from current password.");
+      error.code = "PASSWORD_IDENTICAL";
+      error.status = 400;
+      throw error;
+    }
+  }
+
+  const newHash = await hashPassword(newPassword);
+  user.passwordHash = newHash;
+  await user.save();
+
+  // Revoke other sessions for security, keeping current session active
+  const currentTokenHash =
+    currentRefreshToken && typeof currentRefreshToken === "string"
+      ? hashRefreshToken(currentRefreshToken)
+      : null;
+
+  if (currentTokenHash) {
+    await Session.updateMany(
+      {
+        userId: user._id,
+        tokenHash: { $ne: currentTokenHash },
+        revokedAt: null,
+      },
+      { revokedAt: new Date(), revokeReason: "password-change" }
+    );
+  } else {
+    await Session.updateMany(
+      { userId: user._id, revokedAt: null },
+      { revokedAt: new Date(), revokeReason: "password-change" }
+    );
+  }
+
+  return { success: true, message: "Password updated successfully." };
 }
 
 

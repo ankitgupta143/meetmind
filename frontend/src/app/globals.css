@@ -474,3 +474,119 @@ body {
 .wave-bar-3 { animation: waveBar 1.2s ease-in-out infinite 0.5s; }
 .wave-bar-4 { animation: waveBar 1.2s ease-in-out infinite 0.2s; }
 
+/* ==========================================================================
+   DYNAMIC ACCENT COLOR AURAS (Cyber Indigo, Electric Cyan, Emerald Glow)
+   ========================================================================== */
+
+/* ─────────────────────────────────────────────
+   1. Electric Cyan ([data-accent="blue"])
+   ───────────────────────────────────────────── */
+:root[data-accent="blue"],
+[data-accent="blue"] {
+  --primary: #38bdf8;
+  --primary-foreground: #082f49;
+  --ring: #38bdf8;
+  --sidebar-primary: #38bdf8;
+  --sidebar-ring: #38bdf8;
+}
+
+.light:root[data-accent="blue"],
+.light[data-accent="blue"],
+.light [data-accent="blue"] {
+  --primary: #0284c7;
+  --primary-foreground: #ffffff;
+  --ring: #0284c7;
+  --sidebar-primary: #0284c7;
+  --sidebar-ring: #0284c7;
+}
+
+/* Gradients */
+[data-accent="blue"] [class*="from-indigo-600"] { --tw-gradient-from: #0284c7 !important; --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important; }
+[data-accent="blue"] [class*="to-violet-600"] { --tw-gradient-to: #06b6d4 !important; }
+
+/* Solid & Opacity Backgrounds */
+[data-accent="blue"] [class~="bg-indigo-600"] { background-color: #0284c7 !important; }
+[data-accent="blue"] [class*="bg-indigo-600/"] { background-color: rgba(2, 132, 199, 0.25) !important; }
+[data-accent="blue"] [class*="bg-indigo-500/"] { background-color: rgba(6, 182, 212, 0.15) !important; }
+[data-accent="blue"] [class*="bg-violet-600/"] { background-color: rgba(6, 182, 212, 0.15) !important; }
+[data-accent="blue"] [class~="bg-indigo-300"] { background-color: #38bdf8 !important; }
+[data-accent="blue"] [class*="bg-indigo-300/"] { background-color: rgba(56, 189, 248, 0.12) !important; }
+
+/* Borders & Rings */
+[data-accent="blue"] [class*="border-indigo-500/"] { border-color: rgba(6, 182, 212, 0.35) !important; }
+[data-accent="blue"] [class~="border-indigo-500"] { border-color: #06b6d4 !important; }
+[data-accent="blue"] [class*="border-indigo-300/"] { border-color: rgba(56, 189, 248, 0.25) !important; }
+[data-accent="blue"] [class*="focus:border-indigo-500"]:focus { border-color: #06b6d4 !important; }
+[data-accent="blue"] [class*="focus:ring-indigo-500"]:focus { --tw-ring-color: #06b6d4 !important; }
+
+/* Shadows */
+[data-accent="blue"] [class*="shadow-indigo-600/"] { --tw-shadow-color: rgba(6, 182, 212, 0.35) !important; }
+[data-accent="blue"] [class*="shadow-indigo-500/"] { --tw-shadow-color: rgba(6, 182, 212, 0.3) !important; }
+
+/* Text */
+[data-accent="blue"] [class~="text-indigo-400"] { color: #22d3ee !important; }
+[data-accent="blue"] [class~="text-indigo-500"] { color: #06b6d4 !important; }
+[data-accent="blue"] [class~="text-indigo-300"] { color: #67e8f9 !important; }
+[data-accent="blue"] [class~="text-indigo-200"] { color: #a5f3fc !important; }
+[data-accent="blue"] [class~="text-indigo-600"] { color: #0284c7 !important; }
+
+/* Selection */
+[data-accent="blue"] ::selection { background-color: rgba(6, 182, 212, 0.3) !important; }
+
+
+/* ─────────────────────────────────────────────
+   2. Emerald Glow ([data-accent="emerald"])
+   ───────────────────────────────────────────── */
+:root[data-accent="emerald"],
+[data-accent="emerald"] {
+  --primary: #34d399;
+  --primary-foreground: #064e3b;
+  --ring: #34d399;
+  --sidebar-primary: #34d399;
+  --sidebar-ring: #34d399;
+}
+
+.light:root[data-accent="emerald"],
+.light[data-accent="emerald"],
+.light [data-accent="emerald"] {
+  --primary: #059669;
+  --primary-foreground: #ffffff;
+  --ring: #059669;
+  --sidebar-primary: #059669;
+  --sidebar-ring: #059669;
+}
+
+/* Gradients */
+[data-accent="emerald"] [class*="from-indigo-600"] { --tw-gradient-from: #059669 !important; --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important; }
+[data-accent="emerald"] [class*="to-violet-600"] { --tw-gradient-to: #10b981 !important; }
+
+/* Solid & Opacity Backgrounds */
+[data-accent="emerald"] [class~="bg-indigo-600"] { background-color: #059669 !important; }
+[data-accent="emerald"] [class*="bg-indigo-600/"] { background-color: rgba(5, 150, 105, 0.25) !important; }
+[data-accent="emerald"] [class*="bg-indigo-500/"] { background-color: rgba(16, 185, 129, 0.15) !important; }
+[data-accent="emerald"] [class*="bg-violet-600/"] { background-color: rgba(16, 185, 129, 0.15) !important; }
+[data-accent="emerald"] [class~="bg-indigo-300"] { background-color: #34d399 !important; }
+[data-accent="emerald"] [class*="bg-indigo-300/"] { background-color: rgba(52, 211, 153, 0.12) !important; }
+
+/* Borders & Rings */
+[data-accent="emerald"] [class*="border-indigo-500/"] { border-color: rgba(16, 185, 129, 0.35) !important; }
+[data-accent="emerald"] [class~="border-indigo-500"] { border-color: #10b981 !important; }
+[data-accent="emerald"] [class*="border-indigo-300/"] { border-color: rgba(52, 211, 153, 0.25) !important; }
+[data-accent="emerald"] [class*="focus:border-indigo-500"]:focus { border-color: #10b981 !important; }
+[data-accent="emerald"] [class*="focus:ring-indigo-500"]:focus { --tw-ring-color: #10b981 !important; }
+
+/* Shadows */
+[data-accent="emerald"] [class*="shadow-indigo-600/"] { --tw-shadow-color: rgba(16, 185, 129, 0.35) !important; }
+[data-accent="emerald"] [class*="shadow-indigo-500/"] { --tw-shadow-color: rgba(16, 185, 129, 0.3) !important; }
+
+/* Text */
+[data-accent="emerald"] [class~="text-indigo-400"] { color: #34d399 !important; }
+[data-accent="emerald"] [class~="text-indigo-500"] { color: #10b981 !important; }
+[data-accent="emerald"] [class~="text-indigo-300"] { color: #6ee7b7 !important; }
+[data-accent="emerald"] [class~="text-indigo-200"] { color: #a7f3d0 !important; }
+[data-accent="emerald"] [class~="text-indigo-600"] { color: #059669 !important; }
+
+/* Selection */
+[data-accent="emerald"] ::selection { background-color: rgba(16, 185, 129, 0.3) !important; }
+
+

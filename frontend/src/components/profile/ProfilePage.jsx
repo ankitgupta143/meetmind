@@ -18,6 +18,10 @@ import ProfileStats from "./ProfileStats";
 import ProfileActivity from "./ProfileActivity";
 import ProfileSecurity from "./ProfileSecurity";
 
+import ChangePasswordModal from "@/components/settings/modals/ChangePasswordModal";
+import ActiveSessionsModal from "@/components/settings/modals/ActiveSessionsModal";
+import TwoFactorModal from "@/components/settings/modals/TwoFactorModal";
+
 import { profileStats, recentActivity } from "./data/profile";
 
 const mapUserToProfile = (user) => ({
@@ -43,11 +47,30 @@ const mapProfileToRequest = (values) => ({
   language: values.language.trim(),
 });
 
-const ProfilePage = () => {
-  const { user, loading, updateUser } = useAuth();
+const ProfileForm = ({ user, updateUser }) => {
   const [values, setValues] = useState(() => mapUserToProfile(user));
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState({});
+
+  const [changePasswordOpen, setChangePasswordOpen] = useState(false);
+  const [activeSessionsOpen, setActiveSessionsOpen] = useState(false);
+  const [twoFactorOpen, setTwoFactorOpen] = useState(false);
+
+  const handleSecurityAction = (action) => {
+    if (action === "Change Password") {
+      setChangePasswordOpen(true);
+    } else if (action === "Active Sessions") {
+      setActiveSessionsOpen(true);
+    } else if (action === "Two-factor authentication") {
+      setTwoFactorOpen(true);
+    } else if (action === "Delete account") {
+      toast.error(
+        "Account deletion requires confirmation. Please contact support@meetmind.ai for compliance data purge."
+      );
+    } else {
+      toast.info(`${action} is managed in Settings.`);
+    }
+  };
 
   const validateProfile = () => {
     const next = {
@@ -64,29 +87,10 @@ const ProfilePage = () => {
     return Object.values(next).every((v) => !v);
   };
 
-  // Sync form inputs when authenticated user data becomes available/changes
-  useEffect(() => {
-    if (user) {
-      setValues(mapUserToProfile(user));
-    }
-  }, [user]);
-
   const change = (field, value) => {
     setValues((current) => ({ ...current, [field]: value }));
     if (errors[field]) setErrors((prev) => ({ ...prev, [field]: null }));
   };
-
-  if (loading) {
-    return (
-      <div className="mx-auto max-w-6xl py-20 text-center text-zinc-500">
-        Loading profile...
-      </div>
-    );
-  }
-
-  if (!user) {
-    return null;
-  }
 
   const handleSave = async () => {
     if (saving) return;
@@ -144,7 +148,7 @@ const ProfilePage = () => {
     }
   };
 
-  const handleAvatarRemove = async() => {
+  const handleAvatarRemove = async () => {
     try {
       const response = await api.delete("/users/me/avatar");
       const updatedUser = response.data?.data?.user;
@@ -159,7 +163,7 @@ const ProfilePage = () => {
       const message = error.response?.data?.message || "Failed to remove avatar.";
       toast.error(message);
     }
-  }
+  };
 
   return (
     <div className="mx-auto max-w-6xl space-y-8 pb-10">
@@ -181,11 +185,47 @@ const ProfilePage = () => {
       <div className="grid gap-6 lg:grid-cols-2">
         <ProfileActivity activity={recentActivity} />
 
-        <ProfileSecurity
-          onAction={(action) => toast.info(`${action} will be available soon.`)}
-        />
+        <ProfileSecurity onAction={handleSecurityAction} />
       </div>
+
+      <ChangePasswordModal
+        isOpen={changePasswordOpen}
+        onClose={() => setChangePasswordOpen(false)}
+        user={user}
+      />
+      <ActiveSessionsModal
+        isOpen={activeSessionsOpen}
+        onClose={() => setActiveSessionsOpen(false)}
+      />
+      <TwoFactorModal
+        isOpen={twoFactorOpen}
+        onClose={() => setTwoFactorOpen(false)}
+      />
     </div>
+  );
+};
+
+const ProfilePage = () => {
+  const { user, loading, updateUser } = useAuth();
+
+  if (loading) {
+    return (
+      <div className="mx-auto max-w-6xl py-20 text-center text-zinc-500">
+        Loading profile...
+      </div>
+    );
+  }
+
+  if (!user) {
+    return null;
+  }
+
+  return (
+    <ProfileForm
+      key={user.id || user._id || "user"}
+      user={user}
+      updateUser={updateUser}
+    />
   );
 };
 

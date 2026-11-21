@@ -7,8 +7,14 @@ import {
   resetPasswordWithToken,
   verifyEmailWithToken,
   resendVerificationEmail,
+  changeUserPassword,
 } from "../services/auth.service.js";
-import { revokeSessionByRefreshToken } from "../services/session.service.js";
+import {
+  revokeSessionByRefreshToken,
+  getUserActiveSessions,
+  revokeUserSession,
+  revokeAllOtherUserSessions,
+} from "../services/session.service.js";
 import {
   generateOAuthState,
   getGoogleAuthUrl,
@@ -264,4 +270,86 @@ export async function githubCallbackController(req, res, next) {
     return res.redirect(`${frontendUrl}/login?error=${encodeURIComponent(err.message)}`);
   }
 }
+
+export async function changePasswordController(req, res, next) {
+  try {
+    const result = await changeUserPassword({
+      userId: req.user.id,
+      currentPassword: req.body.currentPassword,
+      newPassword: req.body.newPassword,
+      currentRefreshToken: req.cookies?.refreshToken,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: result.message,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getActiveSessionsController(req, res, next) {
+  try {
+    const sessions = await getUserActiveSessions(
+      req.user.id,
+      req.cookies?.refreshToken
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "Active sessions retrieved successfully.",
+      data: {
+        sessions,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function revokeSessionController(req, res, next) {
+  try {
+    const { sessionId } = req.params;
+    const result = await revokeUserSession(
+      req.user.id,
+      sessionId,
+      req.cookies?.refreshToken
+    );
+
+    if (result.isCurrent) {
+      res.clearCookie("refreshToken", refreshTokenCookieOptions);
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Session revoked successfully.",
+      data: {
+        isCurrent: result.isCurrent,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function revokeOtherSessionsController(req, res, next) {
+  try {
+    const result = await revokeAllOtherUserSessions(
+      req.user.id,
+      req.cookies?.refreshToken
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "All other sessions have been signed out.",
+      data: {
+        revokedCount: result.modifiedCount,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 

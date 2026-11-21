@@ -147,3 +147,79 @@ export async function revokeSessionByRefreshToken(
 
   return session;
 }
+
+export async function getUserActiveSessions(userId, currentRefreshToken = null) {
+  const currentTokenHash =
+    currentRefreshToken && typeof currentRefreshToken === "string"
+      ? hashRefreshToken(currentRefreshToken)
+      : null;
+
+  const sessions = await Session.find({
+    userId,
+    revokedAt: null,
+    expiresAt: { $gt: new Date() },
+  })
+    .select("+tokenHash")
+    .sort({ lastUsedAt: -1, createdAt: -1 })
+    .lean();
+
+  return sessions.map((s) => ({
+    id: s._id.toString(),
+    ipAddress: s.ipAddress || "Unknown IP",
+    userAgent: s.userAgent || "Unknown Device",
+    createdAt: s.createdAt,
+    lastUsedAt: s.lastUsedAt || s.createdAt,
+    isCurrent: currentTokenHash ? s.tokenHash === currentTokenHash : false,
+  }));
+}
+
+export async function revokeUserSession(userId, sessionId, currentRefreshToken = null) {
+  const session = await Session.findOne({
+    _id: sessionId,
+    userId,
+    revokedAt: null,
+  }).select("+tokenHash");
+
+  if (!session) {
+    const error = new Error("Active session not found or already revoked.");
+    error.code = "SESSION_NOT_FOUND";
+    error.status = 404;
+    throw error;
+  }
+
+  session.revokedAt = new Date();
+  session.revokeReason = "user-revoked";
+  await session.save();
+
+  const currentTokenHash =
+    currentRefreshToken && typeof currentRefreshToken === "string"
+      ? hashRefreshToken(currentRefreshToken)
+      : null;
+
+  const isCurrent = currentTokenHash ? session.tokenHash === currentTokenHash : false;
+
+  return { session, isCurrent };
+}
+
+export async function revokeAllOtherUserSessions(userId, currentRefreshToken = null) {
+  const currentTokenHash =
+    currentRefreshToken && typeof currentRefreshToken === "string"
+      ? hashRefreshToken(currentRefreshToken)
+      : null;
+
+  const filter = {
+    userId,
+    revokedAt: null,
+  };
+
+  if (currentTokenHash) {
+    filter.tokenHash = { $ne: currentTokenHash };
+  }
+
+  const result = await Session.updateMany(filter, {
+    revokedAt: new Date(),
+    revokeReason: "user-revoked",
+  });
+
+  return result;
+}
