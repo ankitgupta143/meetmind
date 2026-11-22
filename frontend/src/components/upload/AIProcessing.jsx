@@ -29,7 +29,9 @@ export default function AIProcessing({
 
   useEffect(() => {
     if (!meeting?._id) {
-      setError("Meeting information is missing.");
+      queueMicrotask(() => {
+        setError("Meeting information is missing.");
+      });
       return;
     }
 

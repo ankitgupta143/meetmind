@@ -20,9 +20,15 @@ export async function resendVerificationApi(email) {
   return response.data;
 }
 
+export async function completeTwoFactorLoginApi({ twoFactorToken, code }) {
+  const response = await api.post("/auth/2fa/login", { twoFactorToken, code });
+  return response.data;
+}
+
 export const authService = {
   forgotPassword: forgotPasswordApi,
   resetPassword: resetPasswordApi,
   verifyEmail: verifyEmailApi,
   resendVerification: resendVerificationApi,
+  completeTwoFactorLogin: completeTwoFactorLoginApi,
 };

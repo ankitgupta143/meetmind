@@ -43,3 +43,46 @@ export async function revokeAllOtherSessionsApi() {
   return response.data;
 }
 
+/**
+ * Fetch 2FA status for the current user
+ */
+export async function fetchTwoFactorStatusApi() {
+  const response = await api.get("/auth/2fa/status");
+  return response.data?.data;
+}
+
+/**
+ * Initialize 2FA setup (returns secret, otpauthUrl, qrCode, backupCodes)
+ */
+export async function setupTwoFactorApi() {
+  const response = await api.post("/auth/2fa/setup");
+  return response.data?.data;
+}
+
+/**
+ * Verify 6-digit TOTP code and enable 2FA
+ * @param {string} code
+ */
+export async function verifyAndEnableTwoFactorApi(code) {
+  const response = await api.post("/auth/2fa/verify", { code });
+  return response.data;
+}
+
+/**
+ * Disable 2FA
+ * @param {Object} payload - { password, code }
+ */
+export async function disableTwoFactorApi(payload) {
+  const response = await api.post("/auth/2fa/disable", payload);
+  return response.data;
+}
+
+/**
+ * Regenerate fresh emergency backup codes
+ */
+export async function regenerateBackupCodesApi() {
+  const response = await api.post("/auth/2fa/backup-codes/regenerate");
+  return response.data?.data;
+}
+
+

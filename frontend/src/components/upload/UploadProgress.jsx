@@ -16,7 +16,9 @@ export default function UploadProgress({
 
   useEffect(() => {
     if (!file) {
-      setError("No recording selected.");
+      queueMicrotask(() => {
+        setError("No recording selected.");
+      });
       return;
     }
 

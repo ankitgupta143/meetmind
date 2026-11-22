@@ -17,6 +17,12 @@ import {
   getActiveSessionsController,
   revokeSessionController,
   revokeOtherSessionsController,
+  setupTwoFactorController,
+  verifyTwoFactorController,
+  disableTwoFactorController,
+  getTwoFactorStatusController,
+  completeTwoFactorLoginController,
+  regenerateBackupCodesController,
 } from "../controllers/auth.controller.js";
 import { authenticate } from "../middlewares/auth.middleware.js";
 import { validate } from "../middlewares/validate.middleware.js";
@@ -28,6 +34,9 @@ import {
   verifyEmailSchema,
   resendVerificationSchema,
   changePasswordSchema,
+  twoFactorVerifySchema,
+  twoFactorDisableSchema,
+  twoFactorLoginSchema,
 } from "../validators/auth.validator.js";
 import { authRateLimiter } from "../middlewares/rateLimit.middleware.js";
 
@@ -53,6 +62,36 @@ router.post(
 router.get("/sessions", authenticate, getActiveSessionsController);
 router.delete("/sessions/:sessionId", authenticate, revokeSessionController);
 router.delete("/sessions", authenticate, revokeOtherSessionsController);
+
+// Two-Factor Authentication (2FA / TOTP)
+router.get("/2fa/status", authenticate, getTwoFactorStatusController);
+router.post("/2fa/setup", authenticate, authRateLimiter, setupTwoFactorController);
+router.post(
+  "/2fa/verify",
+  authenticate,
+  authRateLimiter,
+  validate(twoFactorVerifySchema),
+  verifyTwoFactorController
+);
+router.post(
+  "/2fa/disable",
+  authenticate,
+  authRateLimiter,
+  validate(twoFactorDisableSchema),
+  disableTwoFactorController
+);
+router.post(
+  "/2fa/backup-codes/regenerate",
+  authenticate,
+  authRateLimiter,
+  regenerateBackupCodesController
+);
+router.post(
+  "/2fa/login",
+  authRateLimiter,
+  validate(twoFactorLoginSchema),
+  completeTwoFactorLoginController
+);
 
 // OAuth Routes (Google & GitHub)
 router.get("/google", googleInitController);

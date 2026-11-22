@@ -48,3 +48,33 @@ export function generateRefreshToken(){
 export function hashRefreshToken(token){
     return crypto.createHash("sha256").update(token).digest("hex");
 }
+
+export function generateTwoFactorChallengeToken(userId) {
+  const secret = getAccessTokenSecret();
+  return jwt.sign(
+    {
+      sub: userId.toString(),
+      type: "2fa_challenge",
+    },
+    secret,
+    {
+      expiresIn: "5m",
+      issuer: JWT_ISSUER,
+      audience: JWT_AUDIENCE,
+    }
+  );
+}
+
+export function verifyTwoFactorChallengeToken(token) {
+  const secret = getAccessTokenSecret();
+  const decoded = jwt.verify(token, secret, {
+    issuer: JWT_ISSUER,
+    audience: JWT_AUDIENCE,
+  });
+  if (decoded.type !== "2fa_challenge") {
+    const error = new Error("Invalid two-factor challenge token.");
+    error.code = "INVALID_2FA_TOKEN";
+    throw error;
+  }
+  return decoded.sub;
+}

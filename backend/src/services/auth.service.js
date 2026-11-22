@@ -2,7 +2,18 @@ import crypto from "node:crypto";
 import User from "../models/User.js";
 import Session from "../models/Session.js";
 import { hashPassword, verifyPassword } from "./password.service.js";
-import { generateAccessToken, hashRefreshToken } from "./token.service.js";
+import {
+  generateAccessToken,
+  hashRefreshToken,
+  generateTwoFactorChallengeToken,
+  verifyTwoFactorChallengeToken,
+} from "./token.service.js";
+import {
+  generateBase32Secret,
+  verifyTOTP,
+  generateBackupCodes,
+  generateQRCodeDataUrl,
+} from "./totp.service.js";
 import { createSession, revokeAllUserSessions } from "./session.service.js";
 import { sendPasswordResetEmail, sendVerificationEmail } from "./email.service.js";
 
@@ -61,11 +72,17 @@ export async function registerUser({ firstName, lastName, email, password }) {
   };
 }
 
-export async function loginUser({ email, password, userAgent, ipAddress }) {
+export async function loginUser({
+  email,
+  password,
+  userAgent,
+  ipAddress,
+  twoFactorCode = null,
+}) {
   const normalizedEmail = email.trim().toLowerCase();
 
   const user = await User.findOne({ email: normalizedEmail }).select(
-    "+passwordHash",
+    "+passwordHash +twoFactor.secret +twoFactor.backupCodes.codeHash",
   );
 
   if (!user) {
@@ -104,6 +121,26 @@ export async function loginUser({ email, password, userAgent, ipAddress }) {
     throw error;
   }
 
+  // 2FA Challenge Check
+  if (user.twoFactor?.enabled) {
+    if (!twoFactorCode) {
+      const twoFactorToken = generateTwoFactorChallengeToken(user._id);
+      return {
+        requiresTwoFactor: true,
+        twoFactorToken,
+        message: "Please enter your 6-digit code from Microsoft Authenticator.",
+      };
+    }
+
+    const is2faValid = await verifyUserTwoFactorCode(user, twoFactorCode);
+    if (!is2faValid) {
+      const error = new Error("Invalid authenticator or backup code.");
+      error.code = "INVALID_2FA_CODE";
+      error.status = 400;
+      throw error;
+    }
+  }
+
   user.lastLoginAt = new Date();
 
   await user.save();
@@ -113,7 +150,7 @@ export async function loginUser({ email, password, userAgent, ipAddress }) {
     userId: user._id,
     userAgent,
     ipAddress,
-  })
+  });
 
   return {
     accessToken,
@@ -130,6 +167,10 @@ export async function loginUser({ email, password, userAgent, ipAddress }) {
       status: user.status,
       avatar: user.avatar,
       settings: user.settings,
+      twoFactor: {
+        enabled: !!user.twoFactor?.enabled,
+        enabledAt: user.twoFactor?.enabledAt,
+      },
       lastLoginAt: user.lastLoginAt,
       createdAt: user.createdAt,
     },
@@ -360,5 +401,258 @@ export async function changeUserPassword({
 
   return { success: true, message: "Password updated successfully." };
 }
+
+export async function verifyUserTwoFactorCode(user, code) {
+  if (!code || typeof code !== "string") return false;
+  const cleanCode = code.trim().toUpperCase();
+
+  // 1. Try TOTP code verification
+  if (user.twoFactor?.secret && verifyTOTP(user.twoFactor.secret, cleanCode)) {
+    return true;
+  }
+
+  // 2. Try backup recovery code verification
+  const codeHash = crypto.createHash("sha256").update(cleanCode).digest("hex");
+  if (Array.isArray(user.twoFactor?.backupCodes)) {
+    const backupMatch = user.twoFactor.backupCodes.find(
+      (b) => b.codeHash === codeHash && !b.usedAt
+    );
+    if (backupMatch) {
+      backupMatch.usedAt = new Date();
+      await user.save();
+      return true;
+    }
+  }
+
+  return false;
+}
+
+export async function setupTwoFactor(userId) {
+  const user = await User.findById(userId);
+  if (!user) {
+    const error = new Error("User not found.");
+    error.code = "USER_NOT_FOUND";
+    error.status = 404;
+    throw error;
+  }
+
+  const tempSecret = generateBase32Secret(20);
+  const { plainCodes, hashedCodes } = generateBackupCodes(8);
+
+  const otpauthUrl = `otpauth://totp/MeetMind:${encodeURIComponent(user.email)}?secret=${tempSecret}&issuer=MeetMind&algorithm=SHA1&digits=6&period=30`;
+  const qrCodeDataUrl = await generateQRCodeDataUrl(otpauthUrl);
+
+  user.twoFactor.tempSecret = tempSecret;
+  user.twoFactor.backupCodes = hashedCodes;
+  await user.save();
+
+  return {
+    secret: tempSecret,
+    otpauthUrl,
+    qrCode: qrCodeDataUrl,
+    backupCodes: plainCodes,
+  };
+}
+
+export async function verifyAndEnableTwoFactor(userId, code) {
+  const user = await User.findById(userId).select("+twoFactor.tempSecret +twoFactor.secret");
+  if (!user) {
+    const error = new Error("User not found.");
+    error.code = "USER_NOT_FOUND";
+    error.status = 404;
+    throw error;
+  }
+
+  if (!user.twoFactor?.tempSecret) {
+    const error = new Error("2FA setup session expired or not initialized. Please click setup again.");
+    error.code = "SETUP_NOT_INITIALIZED";
+    error.status = 400;
+    throw error;
+  }
+
+  const isValid = verifyTOTP(user.twoFactor.tempSecret, code);
+  if (!isValid) {
+    const error = new Error("Invalid 6-digit authentication code. Please check your Microsoft Authenticator app.");
+    error.code = "INVALID_2FA_CODE";
+    error.status = 400;
+    throw error;
+  }
+
+  user.twoFactor.enabled = true;
+  user.twoFactor.secret = user.twoFactor.tempSecret;
+  user.twoFactor.tempSecret = null;
+  user.twoFactor.enabledAt = new Date();
+  await user.save();
+
+  return {
+    success: true,
+    message: "Two-Factor Authentication is now enabled!",
+  };
+}
+
+export async function disableTwoFactor(userId, { password, code }) {
+  const user = await User.findById(userId).select(
+    "+passwordHash +twoFactor.secret +twoFactor.backupCodes.codeHash"
+  );
+  if (!user) {
+    const error = new Error("User not found.");
+    error.code = "USER_NOT_FOUND";
+    error.status = 404;
+    throw error;
+  }
+
+  if (!user.twoFactor?.enabled) {
+    const error = new Error("Two-factor authentication is not currently enabled.");
+    error.code = "2FA_NOT_ENABLED";
+    error.status = 400;
+    throw error;
+  }
+
+  // If local user with password, verify current password
+  if (user.passwordHash) {
+    if (!password) {
+      const error = new Error("Password is required to disable two-factor authentication.");
+      error.code = "PASSWORD_REQUIRED";
+      error.status = 400;
+      throw error;
+    }
+
+    const passwordValid = await verifyPassword(password, user.passwordHash);
+    if (!passwordValid) {
+      const error = new Error("Incorrect account password.");
+      error.code = "INVALID_PASSWORD";
+      error.status = 400;
+      throw error;
+    }
+  }
+
+  // Verify TOTP code or backup code
+  const isCodeValid = await verifyUserTwoFactorCode(user, code);
+  if (!isCodeValid) {
+    const error = new Error("Invalid authenticator or backup recovery code.");
+    error.code = "INVALID_2FA_CODE";
+    error.status = 400;
+    throw error;
+  }
+
+  user.twoFactor.enabled = false;
+  user.twoFactor.secret = null;
+  user.twoFactor.tempSecret = null;
+  user.twoFactor.backupCodes = [];
+  user.twoFactor.enabledAt = null;
+  await user.save();
+
+  return {
+    success: true,
+    message: "Two-Factor Authentication has been successfully disabled.",
+  };
+}
+
+export async function getTwoFactorStatus(userId) {
+  const user = await User.findById(userId);
+  if (!user) {
+    const error = new Error("User not found.");
+    error.code = "USER_NOT_FOUND";
+    error.status = 404;
+    throw error;
+  }
+
+  const remainingBackupCodes = Array.isArray(user.twoFactor?.backupCodes)
+    ? user.twoFactor.backupCodes.filter((b) => !b.usedAt).length
+    : 0;
+
+  return {
+    enabled: !!user.twoFactor?.enabled,
+    enabledAt: user.twoFactor?.enabledAt || null,
+    backupCodesRemaining: remainingBackupCodes,
+  };
+}
+
+export async function completeTwoFactorLogin({
+  twoFactorToken,
+  code,
+  userAgent,
+  ipAddress,
+}) {
+  const userId = verifyTwoFactorChallengeToken(twoFactorToken);
+
+  const user = await User.findById(userId).select(
+    "+twoFactor.secret +twoFactor.backupCodes.codeHash"
+  );
+
+  if (!user || user.status !== "active") {
+    const error = new Error("User account not found or inactive.");
+    error.code = "INVALID_USER";
+    error.status = 401;
+    throw error;
+  }
+
+  const isCodeValid = await verifyUserTwoFactorCode(user, code);
+  if (!isCodeValid) {
+    const error = new Error("Invalid authenticator or backup code.");
+    error.code = "INVALID_2FA_CODE";
+    error.status = 400;
+    throw error;
+  }
+
+  user.lastLoginAt = new Date();
+  await user.save();
+
+  const accessToken = generateAccessToken({ userId: user._id, role: user.role });
+  const { refreshToken } = await createSession({
+    userId: user._id,
+    userAgent,
+    ipAddress,
+  });
+
+  return {
+    accessToken,
+    refreshToken,
+    user: {
+      id: user._id,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      email: user.email,
+      authProvider: user.authProvider,
+      emailVerifiedAt: user.emailVerifiedAt,
+      onboardingCompleted: user.onboardingCompleted,
+      role: user.role,
+      status: user.status,
+      avatar: user.avatar,
+      settings: user.settings,
+      twoFactor: {
+        enabled: !!user.twoFactor?.enabled,
+        enabledAt: user.twoFactor?.enabledAt,
+      },
+      lastLoginAt: user.lastLoginAt,
+      createdAt: user.createdAt,
+    },
+  };
+}
+
+export async function regenerateBackupCodes(userId) {
+  const user = await User.findById(userId);
+  if (!user || user.status !== "active") {
+    const error = new Error("User account not found or inactive.");
+    error.status = 404;
+    throw error;
+  }
+
+  if (!user.twoFactor?.enabled) {
+    const error = new Error("Two-factor authentication is not enabled.");
+    error.status = 400;
+    throw error;
+  }
+
+  const { plainCodes, hashedCodes } = generateBackupCodes(8);
+  user.twoFactor.backupCodes = hashedCodes;
+  await user.save();
+
+  return {
+    backupCodes: plainCodes,
+    message: "Fresh emergency backup codes generated successfully.",
+  };
+}
+
 
 

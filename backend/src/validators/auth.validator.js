@@ -105,4 +105,37 @@ export const changePasswordSchema = z
     path: ["confirmPassword"],
   });
 
+export const twoFactorVerifySchema = z
+  .object({
+    code: z
+      .string()
+      .trim()
+      .min(6, "Code must be at least 6 characters")
+      .max(16, "Code cannot exceed 16 characters"),
+  })
+  .strict();
+
+export const twoFactorDisableSchema = z
+  .object({
+    password: z.string().max(128).optional(),
+    code: z
+      .string()
+      .trim()
+      .min(6, "Code must be at least 6 characters")
+      .max(16, "Code cannot exceed 16 characters"),
+  })
+  .strict();
+
+export const twoFactorLoginSchema = z
+  .object({
+    twoFactorToken: z.string().min(10, "Two-factor challenge token is required"),
+    code: z
+      .string()
+      .trim()
+      .min(6, "Code must be at least 6 characters")
+      .max(16, "Code cannot exceed 16 characters"),
+  })
+  .strict();
+
+
 

@@ -4,6 +4,9 @@ import cookieParser from "cookie-parser";
 
 const app = express();
 
+// Trust reverse proxies (Cloudflare, Nginx, Render, Vercel) for client IP detection
+app.set("trust proxy", true);
+
 import authRoutes from "./routes/auth.routes.js";
 import userRoutes from "./routes/user.routes.js";
 import meetingRoutes from "./routes/meeting.routes.js";

@@ -646,6 +646,8 @@ function SettingsContent({ user, updateUser }) {
       <TwoFactorModal
         isOpen={twoFactorOpen}
         onClose={() => setTwoFactorOpen(false)}
+        user={user}
+        onUpdateUser={updateUser}
       />
       <StorageEncryptionModal
         isOpen={storageEncryptionOpen}

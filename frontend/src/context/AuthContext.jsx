@@ -108,6 +108,13 @@ export function AuthProvider({ children }) {
       const response = await api.post("/auth/login", { email, password });
       
       if (response.data?.success) {
+        if (response.data.requiresTwoFactor) {
+          return {
+            requiresTwoFactor: true,
+            twoFactorToken: response.data.data?.twoFactorToken,
+            message: response.data.message,
+          };
+        }
         const { accessToken, user: userData } = response.data.data;
         setAccessToken(accessToken);
         setUser(userData);
@@ -115,6 +122,22 @@ export function AuthProvider({ children }) {
       }
     } catch (error) {
       const message = error.response?.data?.message || "Login failed. Please check your credentials.";
+      throw new Error(message);
+    }
+  };
+
+  // Complete 2FA Login
+  const completeTwoFactorLogin = async ({ twoFactorToken, code }) => {
+    try {
+      const response = await api.post("/auth/2fa/login", { twoFactorToken, code });
+      if (response.data?.success) {
+        const { accessToken, user: userData } = response.data.data;
+        setAccessToken(accessToken);
+        setUser(userData);
+        return { success: true, message: response.data.message };
+      }
+    } catch (error) {
+      const message = error.response?.data?.message || "Two-factor verification failed.";
       throw new Error(message);
     }
   };
@@ -155,6 +178,7 @@ export function AuthProvider({ children }) {
         user,
         loading,
         login,
+        completeTwoFactorLogin,
         register,
         logout,
         updateUser,

@@ -96,6 +96,33 @@ const userSchema = new Schema(
       default: null,
     },
 
+    twoFactor: {
+      enabled: {
+        type: Boolean,
+        default: false,
+      },
+      secret: {
+        type: String,
+        select: false,
+        default: null,
+      },
+      tempSecret: {
+        type: String,
+        select: false,
+        default: null,
+      },
+      backupCodes: [
+        {
+          codeHash: { type: String, select: false },
+          usedAt: { type: Date, default: null },
+        },
+      ],
+      enabledAt: {
+        type: Date,
+        default: null,
+      },
+    },
+
     // ─────────────────────────────
     // Account
     // ─────────────────────────────

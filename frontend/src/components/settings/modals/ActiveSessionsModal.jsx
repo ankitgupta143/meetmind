@@ -118,6 +118,17 @@ export default function ActiveSessionsModal({ isOpen, onClose }) {
     return `${diffDays} day${diffDays > 1 ? "s" : ""} ago`;
   };
 
+  const formatIpAddress = (ip) => {
+    if (!ip) return "Unknown IP";
+    if (ip === "::1" || ip === "127.0.0.1" || ip === "::ffff:127.0.0.1") {
+      return "127.0.0.1 (Localhost)";
+    }
+    if (ip.startsWith("::ffff:")) {
+      return ip.replace("::ffff:", "");
+    }
+    return ip;
+  };
+
   const handleRevokeSession = async (sessionId, isCurrent) => {
     setRevokingId(sessionId);
     try {
@@ -274,7 +285,7 @@ export default function ActiveSessionsModal({ isOpen, onClose }) {
                           )}
                         </div>
                         <p className="mt-0.5 text-[11px] text-slate-400">
-                          IP: <span className="font-mono text-slate-300">{session.ipAddress}</span> •{" "}
+                          IP: <span className="font-mono text-slate-300">{formatIpAddress(session.ipAddress)}</span> •{" "}
                           Last active: {formatRelativeTime(session.lastUsedAt || session.createdAt)}
                         </p>
                       </div>

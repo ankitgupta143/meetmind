@@ -34,6 +34,10 @@ export async function getCurrentUser(userId) {
     profile: user.profile,
     avatar: user.avatar,
     settings: user.settings,
+    twoFactor: {
+      enabled: !!user.twoFactor?.enabled,
+      enabledAt: user.twoFactor?.enabledAt || null,
+    },
     lastLoginAt: user.lastLoginAt,
     createdAt: user.createdAt,
     updatedAt: user.updatedAt,
@@ -136,6 +140,10 @@ export async function updateCurrentUser(
     profile: user.profile,
     avatar: user.avatar,
     settings: user.settings,
+    twoFactor: {
+      enabled: !!user.twoFactor?.enabled,
+      enabledAt: user.twoFactor?.enabledAt || null,
+    },
     lastLoginAt: user.lastLoginAt,
     createdAt: user.createdAt,
     updatedAt: user.updatedAt,
@@ -203,6 +211,10 @@ export async function updateUserSettings(userId, settingsUpdates) {
     profile: user.profile,
     avatar: user.avatar,
     settings: user.settings,
+    twoFactor: {
+      enabled: !!user.twoFactor?.enabled,
+      enabledAt: user.twoFactor?.enabledAt || null,
+    },
     lastLoginAt: user.lastLoginAt,
     createdAt: user.createdAt,
     updatedAt: user.updatedAt,

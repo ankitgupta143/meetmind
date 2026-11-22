@@ -14,7 +14,9 @@ const ProfileAvatar = ({ avatarUrl, onAvatarChange, name }) => {
   const fileInputRef = useRef(null);
 
   useEffect(() => {
-    setMounted(true);
+    queueMicrotask(() => {
+      setMounted(true);
+    });
   }, []);
 
   const handleFileSelect = async (e) => {

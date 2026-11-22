@@ -200,6 +200,8 @@ const ProfileForm = ({ user, updateUser }) => {
       <TwoFactorModal
         isOpen={twoFactorOpen}
         onClose={() => setTwoFactorOpen(false)}
+        user={user}
+        onUpdateUser={updateUser}
       />
     </div>
   );

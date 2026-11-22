@@ -12,12 +12,12 @@ export default function MessageBubble({
   const isUser = message.role === "user";
   const [copied, setCopied] = useState(false);
 
-  const formattedTime = new Date(
-    message.createdAt || Date.now()
-  ).toLocaleTimeString([], {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  const formattedTime = message.createdAt
+    ? new Date(message.createdAt).toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : "";
 
   const copyMessage = async () => {
     try {

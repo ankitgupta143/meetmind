@@ -8,6 +8,12 @@ import {
   verifyEmailWithToken,
   resendVerificationEmail,
   changeUserPassword,
+  setupTwoFactor,
+  verifyAndEnableTwoFactor,
+  disableTwoFactor,
+  getTwoFactorStatus,
+  completeTwoFactorLogin,
+  regenerateBackupCodes,
 } from "../services/auth.service.js";
 import {
   revokeSessionByRefreshToken,
@@ -55,6 +61,18 @@ export async function loginController(req, res, next) {
       userAgent: req.headers["user-agent"],
       ipAddress: req.ip,
     });
+
+    if (result.requiresTwoFactor) {
+      return res.status(200).json({
+        success: true,
+        requiresTwoFactor: true,
+        message: result.message,
+        data: {
+          twoFactorToken: result.twoFactorToken,
+        },
+      });
+    }
+
     res.cookie("refreshToken", result.refreshToken, refreshTokenCookieOptions);
     return res.status(200).json({
       success: true,
@@ -351,5 +369,92 @@ export async function revokeOtherSessionsController(req, res, next) {
     next(error);
   }
 }
+
+export async function setupTwoFactorController(req, res, next) {
+  try {
+    const data = await setupTwoFactor(req.user.id);
+    return res.status(200).json({
+      success: true,
+      message: "Two-Factor Authentication setup initialized.",
+      data,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function verifyTwoFactorController(req, res, next) {
+  try {
+    const result = await verifyAndEnableTwoFactor(req.user.id, req.body.code);
+    return res.status(200).json({
+      success: true,
+      message: result.message,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function disableTwoFactorController(req, res, next) {
+  try {
+    const result = await disableTwoFactor(req.user.id, req.body);
+    return res.status(200).json({
+      success: true,
+      message: result.message,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getTwoFactorStatusController(req, res, next) {
+  try {
+    const data = await getTwoFactorStatus(req.user.id);
+    return res.status(200).json({
+      success: true,
+      data,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function completeTwoFactorLoginController(req, res, next) {
+  try {
+    const result = await completeTwoFactorLogin({
+      ...req.body,
+      userAgent: req.headers["user-agent"],
+      ipAddress: req.ip,
+    });
+
+    res.cookie("refreshToken", result.refreshToken, refreshTokenCookieOptions);
+    return res.status(200).json({
+      success: true,
+      message: "Two-factor authentication verified successfully.",
+      data: {
+        accessToken: result.accessToken,
+        user: result.user,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function regenerateBackupCodesController(req, res, next) {
+  try {
+    const result = await regenerateBackupCodes(req.user.id);
+    return res.status(200).json({
+      success: true,
+      message: result.message,
+      data: {
+        backupCodes: result.backupCodes,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 
 
