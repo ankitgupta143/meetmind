@@ -57,6 +57,9 @@ const messageSchema = new Schema(
       type: String,
       required: [true, "Message content is required"],
       trim: true,
+      default: function () {
+        return this.role === "assistant" ? "No response generated." : undefined;
+      },
     },
     sources: {
       type: [sourceSchema],

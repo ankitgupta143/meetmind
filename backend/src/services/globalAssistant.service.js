@@ -247,6 +247,14 @@ export function parseAndVerifySources({ rawContent, meetings, sourceRegistry }) 
   // Also clean up any unclosed trailing backticks
   cleanMessage = cleanMessage.replace(/```(?:sources|json)?\s*$/i, "").trim();
 
+  // If the model only emitted a sources block or whitespace, provide a meaningful response
+  if (!cleanMessage) {
+    cleanMessage =
+      citedTags.size > 0
+        ? "Based on your recorded meetings, here are the relevant references found:"
+        : "I reviewed your workspace meetings, but did not find specific notes or action items matching that query.";
+  }
+
   // Map cited tags to verified database records
   const verifiedSources = [];
   const addedExcerpts = new Set();

@@ -194,9 +194,14 @@ export async function sendConversationMessage({
   }
 
   // 3. Save assistant message and update title if this was the first user message
+  const fallbackMessage =
+    "I reviewed your workspace meetings, but was unable to find specific details to answer this query. Try rephrasing or asking about a specific meeting topic.";
+  const rawAnswer = (aiResult?.message || "").trim();
+  const finalContent = rawAnswer || fallbackMessage;
+
   const assistantMessage = {
     role: "assistant",
-    content: aiResult.message || "",
+    content: finalContent,
     sources: aiResult.sources || [],
     createdAt: new Date(),
   };
@@ -335,7 +340,11 @@ export async function streamConversationMessage({
     });
 
     // 3. Persist assistant message in MongoDB
-    const finalContent = aiResult.message || accumulatedText || "";
+    const fallbackMessage =
+      "I reviewed your workspace meetings, but was unable to find specific details to answer this query. Try rephrasing or asking about a specific meeting topic.";
+    const rawAnswer = (aiResult?.message || accumulatedText || "").trim();
+    const finalContent = rawAnswer || fallbackMessage;
+
     const assistantMessage = {
       role: "assistant",
       content: finalContent,
@@ -376,8 +385,12 @@ export async function streamConversationMessage({
     console.error("[Stream Conversation] Error during streaming:", error);
 
     if (res.headersSent) {
+      const userFriendlyMessage =
+        error.code === "AI_SERVICE_ERROR" && error.message
+          ? error.message
+          : "Unable to complete AI assistant response. Please try again.";
       sendEvent("error", {
-        message: error.message || "Failed to generate AI response.",
+        message: userFriendlyMessage,
       });
       res.end();
     } else {
