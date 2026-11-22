@@ -14,7 +14,6 @@ const PUBLIC_ROUTES = [
   "/forgot-password",
   "/reset-password",
   "/verify-email",
-  "/onboarding",
 ];
 
 export function AuthProvider({ children }) {
@@ -63,14 +62,33 @@ export function AuthProvider({ children }) {
       pathname?.startsWith("/reset-password") ||
       pathname?.startsWith("/verify-email");
 
+    // Case 1: Unauthenticated user trying to access any protected route (including /onboarding)
     if (!user && !isPublic) {
       const returnUrl =
         pathname && pathname !== "/dashboard"
           ? `?redirect=${encodeURIComponent(pathname)}`
           : "";
       router.replace(`/login${returnUrl}`);
-    } else if (user && (pathname === "/login" || pathname === "/register")) {
+      return;
+    }
+
+    // Case 2: Authenticated user visiting /login or /register
+    if (user && (pathname === "/login" || pathname === "/register")) {
+      const destination = user.onboardingCompleted ? "/dashboard" : "/onboarding";
+      router.replace(destination);
+      return;
+    }
+
+    // Case 3: Authenticated user visiting /onboarding when already completed
+    if (user && user.onboardingCompleted && pathname === "/onboarding") {
       router.replace("/dashboard");
+      return;
+    }
+
+    // Case 4: Authenticated user with incomplete onboarding trying to access internal app routes
+    if (user && !user.onboardingCompleted && !isPublic && pathname !== "/onboarding") {
+      router.replace("/onboarding");
+      return;
     }
   }, [user, loading, pathname, router]);
 
@@ -168,6 +186,21 @@ export function AuthProvider({ children }) {
     }
   };
 
+  const completeOnboarding = async (onboardingData) => {
+    try {
+      const response = await api.post("/users/me/onboarding", onboardingData);
+      if (response.data?.success) {
+        const updatedUser = response.data.data.user;
+        setUser(updatedUser);
+        return { success: true, user: updatedUser, message: response.data.message };
+      }
+    } catch (error) {
+      const message =
+        error.response?.data?.message || "Failed to complete onboarding.";
+      throw new Error(message);
+    }
+  };
+
   const updateUser = (updatedUser) => {
     setUser(updatedUser);
   };
@@ -179,6 +212,7 @@ export function AuthProvider({ children }) {
         loading,
         login,
         completeTwoFactorLogin,
+        completeOnboarding,
         register,
         logout,
         updateUser,

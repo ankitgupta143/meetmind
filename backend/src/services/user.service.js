@@ -29,6 +29,7 @@ export async function getCurrentUser(userId) {
     authProvider: user.authProvider,
     emailVerifiedAt: user.emailVerifiedAt,
     onboardingCompleted: user.onboardingCompleted,
+    onboarding: user.onboarding || null,
     role: user.role,
     status: user.status,
     profile: user.profile,
@@ -135,6 +136,7 @@ export async function updateCurrentUser(
     authProvider: user.authProvider,
     emailVerifiedAt: user.emailVerifiedAt,
     onboardingCompleted: user.onboardingCompleted,
+    onboarding: user.onboarding || null,
     role: user.role,
     status: user.status,
     profile: user.profile,
@@ -206,6 +208,84 @@ export async function updateUserSettings(userId, settingsUpdates) {
     authProvider: user.authProvider,
     emailVerifiedAt: user.emailVerifiedAt,
     onboardingCompleted: user.onboardingCompleted,
+    onboarding: user.onboarding || null,
+    role: user.role,
+    status: user.status,
+    profile: user.profile,
+    avatar: user.avatar,
+    settings: user.settings,
+    twoFactor: {
+      enabled: !!user.twoFactor?.enabled,
+      enabledAt: user.twoFactor?.enabledAt || null,
+    },
+    lastLoginAt: user.lastLoginAt,
+    createdAt: user.createdAt,
+    updatedAt: user.updatedAt,
+  };
+}
+
+/**
+ * Complete onboarding flow for user
+ */
+export async function completeUserOnboarding(
+  userId,
+  { role, platform, connectedApps = [] } = {}
+) {
+  const user = await User.findById(userId);
+
+  if (!user) {
+    const error = new Error("User not found.");
+    error.code = "USER_NOT_FOUND";
+    error.status = 404;
+    throw error;
+  }
+
+  if (user.status === "deleted") {
+    const error = new Error("User account no longer exists.");
+    error.code = "USER_DELETED";
+    error.status = 410;
+    throw error;
+  }
+
+  // Map role to standard job title if not already populated
+  const roleTitleMap = {
+    developer: "Software Engineer",
+    manager: "Engineering / Product Manager",
+    founder: "Founder / Executive",
+    student: "Student / Researcher",
+  };
+
+  const normalizedRole = typeof role === "string" ? role.trim().toLowerCase() : "";
+  if (normalizedRole && (!user.profile?.jobTitle || user.profile.jobTitle === "User")) {
+    if (!user.profile) user.profile = {};
+    user.profile.jobTitle = roleTitleMap[normalizedRole] || role.trim();
+  }
+
+  // Update onboarding state
+  if (!user.onboarding) {
+    user.onboarding = {};
+  }
+  if (normalizedRole) user.onboarding.role = normalizedRole;
+  if (typeof platform === "string" && platform.trim()) {
+    user.onboarding.platform = platform.trim();
+  }
+  if (Array.isArray(connectedApps)) {
+    user.onboarding.connectedApps = connectedApps.map((a) => String(a).trim());
+  }
+  user.onboarding.completedAt = new Date();
+  user.onboardingCompleted = true;
+
+  await user.save();
+
+  return {
+    id: user._id,
+    firstName: user.firstName,
+    lastName: user.lastName,
+    email: user.email,
+    authProvider: user.authProvider,
+    emailVerifiedAt: user.emailVerifiedAt,
+    onboardingCompleted: user.onboardingCompleted,
+    onboarding: user.onboarding,
     role: user.role,
     status: user.status,
     profile: user.profile,

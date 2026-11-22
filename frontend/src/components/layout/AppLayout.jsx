@@ -11,7 +11,7 @@ import { useAuth } from "@/context/AuthContext";
 
 const AppLayout = ({ children }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { loading, isAuthenticated } = useAuth();
+  const { loading, isAuthenticated, user } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
 
@@ -22,8 +22,10 @@ const AppLayout = ({ children }) => {
           ? `?redirect=${encodeURIComponent(pathname)}`
           : "";
       router.replace(`/login${returnUrl}`);
+    } else if (!loading && user && !user.onboardingCompleted) {
+      router.replace("/onboarding");
     }
-  }, [loading, isAuthenticated, pathname, router]);
+  }, [loading, isAuthenticated, user, pathname, router]);
 
   if (loading || !isAuthenticated) {
     return (

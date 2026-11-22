@@ -6,6 +6,7 @@ import {
   getCurrentUser,
   updateCurrentUser,
   updateUserSettings,
+  completeUserOnboarding,
 } from "../services/user.service.js";
 import { isValidImageSignature } from "../utils/fileSignature.js";
 
@@ -185,6 +186,22 @@ export async function removeAvatarController(req, res, next) {
       message: "Avatar removed successfully.",
       data: {
         user: updatedUser,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function completeOnboardingController(req, res, next) {
+  try {
+    const user = await completeUserOnboarding(req.user.id, req.body);
+
+    return res.status(200).json({
+      success: true,
+      message: "Onboarding completed successfully.",
+      data: {
+        user,
       },
     });
   } catch (error) {

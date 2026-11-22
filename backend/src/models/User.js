@@ -144,6 +144,27 @@ const userSchema = new Schema(
       default: false,
     },
 
+    onboarding: {
+      role: {
+        type: String,
+        default: null,
+        trim: true,
+      },
+      platform: {
+        type: String,
+        default: null,
+        trim: true,
+      },
+      connectedApps: {
+        type: [String],
+        default: [],
+      },
+      completedAt: {
+        type: Date,
+        default: null,
+      },
+    },
+
     lastLoginAt: {
       type: Date,
       default: null,

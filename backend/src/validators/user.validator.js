@@ -118,3 +118,25 @@ export const updateSettingsSchema = z
       message: "At least one settings field must be provided.",
     }
   );
+
+export const completeOnboardingSchema = z
+  .object({
+    role: z
+      .string()
+      .trim()
+      .max(50, "Role cannot exceed 50 characters")
+      .optional()
+      .nullable(),
+    platform: z
+      .string()
+      .trim()
+      .max(50, "Platform cannot exceed 50 characters")
+      .optional()
+      .nullable(),
+    connectedApps: z
+      .array(z.string().trim().max(50))
+      .max(20, "Cannot specify more than 20 connected apps")
+      .optional()
+      .nullable(),
+  })
+  .strict();

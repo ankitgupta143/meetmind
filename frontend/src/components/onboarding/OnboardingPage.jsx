@@ -9,13 +9,22 @@ import {
   Check,
   CheckCircle2,
   CloudUpload,
+  FileAudio,
+  Loader2,
   Sparkles,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { useAuth } from "@/context/AuthContext";
 import { apps, platforms, roles } from "./data/onboarding";
+import { uploadFirstMeetingApi } from "./services/onboarding.service";
+
+const MAX_FILE_SIZE = 25 * 1024 * 1024; // 25 MB (Groq Whisper limit)
+const ALLOWED_EXTENSIONS = [".mp3", ".wav", ".m4a", ".mp4", ".mov"];
 
 const Card = ({ selected, onClick, children }) => (
   <button
+    type="button"
     onClick={onClick}
     className={`relative rounded-2xl border p-4 text-left transition-all duration-200 cursor-pointer ${
       selected
@@ -37,20 +46,88 @@ export default function OnboardingPage() {
   const [role, setRole] = useState("");
   const [platform, setPlatform] = useState("");
   const [connected, setConnected] = useState([]);
-  const [file, setFile] = useState("");
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const { user, loading, completeOnboarding } = useAuth();
   const router = useRouter();
 
-  const next = () => {
-    if (step === 2 && !role)
-      return toast.error("Choose the role that best fits you.");
-    if (step === 3 && !platform)
-      return toast.error("Choose your primary meeting platform.");
-    if (step === 5 && !file)
-      return toast.error("Upload a meeting or choose Skip for now.");
-    if (step === 5) {
-      toast.success("Workspace initialized!");
-      router.push("/dashboard");
+  if (loading || !user) {
+    return (
+      <main className="relative flex min-h-screen items-center justify-center bg-[#080c14] p-4">
+        <div className="flex flex-col items-center gap-3">
+          <Loader2 className="size-8 animate-spin text-indigo-400" />
+          <p className="text-xs text-slate-400">Verifying session...</p>
+        </div>
+      </main>
+    );
+  }
+
+  const handleFileSelect = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (file.size > MAX_FILE_SIZE) {
+      toast.error("File exceeds 25 MB limit. Please select a smaller recording.");
       return;
+    }
+
+    const ext = "." + (file.name.split(".").pop() || "").toLowerCase();
+    if (!ALLOWED_EXTENSIONS.includes(ext)) {
+      toast.error("Unsupported format. Please select an MP3, WAV, M4A, MP4, or MOV file.");
+      return;
+    }
+
+    setSelectedFile(file);
+    toast.success(`Selected "${file.name}" (${(file.size / (1024 * 1024)).toFixed(1)} MB)`);
+  };
+
+  const removeFile = (e) => {
+    e.stopPropagation();
+    setSelectedFile(null);
+    setUploadProgress(0);
+  };
+
+  const finishOnboarding = async (uploadRecording = false) => {
+    setIsSubmitting(true);
+    try {
+      // 1. If file is selected and user opted to upload, ingest the meeting
+      if (uploadRecording && selectedFile) {
+        toast.info("Uploading your first recording...");
+        await uploadFirstMeetingApi(selectedFile, (progress) => {
+          setUploadProgress(progress);
+        });
+      }
+
+      // 2. Persist onboarding preferences in MongoDB
+      await completeOnboarding({
+        role: role || undefined,
+        platform: platform || undefined,
+        connectedApps: connected,
+      });
+
+      toast.success("Workspace configured! Welcome to MeetMind.");
+      router.push("/dashboard");
+    } catch (err) {
+      console.error("Onboarding completion error:", err);
+      toast.error(
+        err.response?.data?.message || err.message || "Failed to complete onboarding."
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const next = () => {
+    if (step === 2 && !role) {
+      return toast.error("Choose the role that best fits you.");
+    }
+    if (step === 3 && !platform) {
+      return toast.error("Choose your primary meeting platform.");
+    }
+    if (step === 5) {
+      return finishOnboarding(!!selectedFile);
     }
     setStep((current) => current + 1);
   };
@@ -59,7 +136,7 @@ export default function OnboardingPage() {
     setConnected((current) =>
       current.includes(id)
         ? current.filter((item) => item !== id)
-        : [...current, id],
+        : [...current, id]
     );
 
   const screens = {
@@ -187,22 +264,67 @@ export default function OnboardingPage() {
       <div className="text-center">
         <h2 className="text-2xl font-bold tracking-tight text-white">Upload your first recording</h2>
         <p className="mt-1 text-xs text-slate-400">
-          Upload an audio or video file to test transcription & AI summary generation.
+          Upload an audio or video file to test transcription & AI summary generation (or skip to dashboard).
         </p>
-        <label className="mt-6 flex cursor-pointer flex-col items-center justify-center rounded-[2rem] border-2 border-dashed border-white/15 bg-slate-900/40 p-8 transition hover:border-indigo-500/40 hover:bg-slate-900/70">
-          <CloudUpload className="size-10 text-indigo-400 animate-bounce" />
-          <span className="mt-3 text-xs font-bold text-white">
-            {file || "Choose an audio or video file"}
-          </span>
-          <span className="mt-0.5 font-mono text-[10px] text-slate-500">
-            MP3, MP4, WAV or M4A • Up to 500MB
-          </span>
-          <input
-            type="file"
-            className="sr-only"
-            onChange={(event) => setFile(event.target.files?.[0]?.name || "")}
-          />
-        </label>
+
+        {selectedFile ? (
+          <div className="mt-6 rounded-2xl border border-indigo-500/40 bg-indigo-500/10 p-5 text-left transition">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <span className="flex size-10 items-center justify-center rounded-xl bg-indigo-600/20 border border-indigo-500/30 text-indigo-400 shrink-0">
+                  <FileAudio className="size-5" />
+                </span>
+                <div>
+                  <p className="text-xs font-bold text-white truncate max-w-[260px] sm:max-w-[340px]">
+                    {selectedFile.name}
+                  </p>
+                  <p className="text-[11px] text-slate-400">
+                    {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB &bull; Ready to ingest
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={removeFile}
+                disabled={isSubmitting}
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-white/10 hover:text-white transition cursor-pointer disabled:opacity-50"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+
+            {isSubmitting && (
+              <div className="mt-4">
+                <div className="flex items-center justify-between text-[11px] text-indigo-300 font-semibold mb-1">
+                  <span>Uploading to Whisper AI pipeline...</span>
+                  <span>{uploadProgress}%</span>
+                </div>
+                <div className="h-1.5 w-full rounded-full bg-black/40 overflow-hidden">
+                  <div
+                    className="h-full bg-gradient-to-r from-indigo-500 to-cyan-400 transition-all duration-300"
+                    style={{ width: `${uploadProgress}%` }}
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+        ) : (
+          <label className="mt-6 flex cursor-pointer flex-col items-center justify-center rounded-[2rem] border-2 border-dashed border-white/15 bg-slate-900/40 p-8 transition hover:border-indigo-500/40 hover:bg-slate-900/70">
+            <CloudUpload className="size-10 text-indigo-400 animate-bounce" />
+            <span className="mt-3 text-xs font-bold text-white">
+              Choose an audio or video file
+            </span>
+            <span className="mt-0.5 font-mono text-[10px] text-slate-500">
+              MP3, MP4, WAV, M4A or MOV &bull; Up to 25MB
+            </span>
+            <input
+              type="file"
+              accept=".mp3,.wav,.m4a,.mp4,.mov,audio/*,video/*"
+              className="sr-only"
+              onChange={handleFileSelect}
+            />
+          </label>
+        )}
       </div>
     ),
   };
@@ -239,8 +361,10 @@ export default function OnboardingPage() {
 
         <div className="mt-8 flex items-center justify-between border-t border-white/[0.06] pt-5">
           <button
+            type="button"
             onClick={() => step > 1 && setStep((current) => current - 1)}
-            className={`inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-white ${
+            disabled={isSubmitting}
+            className={`inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-white transition disabled:opacity-50 cursor-pointer ${
               step === 1 ? "invisible" : ""
             }`}
           >
@@ -251,23 +375,35 @@ export default function OnboardingPage() {
           <div className="flex gap-2.5">
             {(step === 4 || step === 5) && (
               <button
-                onClick={() =>
-                  step === 5 ? router.push("/dashboard") : setStep(5)
-                }
-                className="px-3 text-xs font-semibold text-slate-400 hover:text-white"
+                type="button"
+                onClick={() => finishOnboarding(false)}
+                disabled={isSubmitting}
+                className="px-3 text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer disabled:opacity-50"
               >
-                Skip
+                Skip for now
               </button>
             )}
             <button
+              type="button"
               onClick={next}
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-indigo-600/25 transition hover:shadow-indigo-600/40 active:scale-95 cursor-pointer"
+              disabled={isSubmitting}
+              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-indigo-600/25 transition hover:shadow-indigo-600/40 active:scale-95 disabled:opacity-50 cursor-pointer"
             >
-              <span>{step === 5 ? "Finish Setup" : "Continue"}</span>
-              {step === 5 ? (
-                <CheckCircle2 className="size-3.5" />
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="size-3.5 animate-spin" />
+                  <span>Configuring workspace...</span>
+                </>
+              ) : step === 5 ? (
+                <>
+                  <span>{selectedFile ? "Upload & Finish" : "Finish Setup"}</span>
+                  <CheckCircle2 className="size-3.5" />
+                </>
               ) : (
-                <ArrowRight className="size-3.5" />
+                <>
+                  <span>Continue</span>
+                  <ArrowRight className="size-3.5" />
+                </>
               )}
             </button>
           </div>
