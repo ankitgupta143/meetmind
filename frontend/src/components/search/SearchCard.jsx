@@ -10,6 +10,7 @@ import {
   Clock3,
   ArrowRight,
 } from "lucide-react";
+import { SpotlightCard } from "@/components/motion/MotionPrimitives";
 
 const icons = {
   meeting: Calendar,
@@ -52,9 +53,10 @@ export default function SearchCard({ item }) {
   };
 
   return (
-    <button
+    <SpotlightCard
+      as="button"
       onClick={handleClick}
-      className="group flex w-full items-start gap-2 sm:gap-4 rounded-2xl border border-white/[0.08] bg-slate-950/60 p-4 sm:p-5 text-left transition-all duration-300 hover:border-indigo-500/40 hover:bg-slate-900/80 hover:-translate-y-0.5 cursor-pointer shadow-sm backdrop-blur-xl"
+      className="group flex w-full items-start gap-2 sm:gap-4 rounded-2xl border border-white/[0.08] bg-slate-950/60 p-4 sm:p-5 text-left transition-colors duration-200 hover:border-indigo-500/40 hover:bg-slate-900/80 cursor-pointer shadow-sm backdrop-blur-xl"
     >
       <div
         className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border shadow-sm transition-transform duration-300 group-hover:scale-105 ${colorClass}`}
@@ -120,6 +122,6 @@ export default function SearchCard({ item }) {
           )}
         </div>
       </div>
-    </button>
+    </SpotlightCard>
   );
 }

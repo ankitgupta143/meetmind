@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { motion } from "framer-motion";
 import { Search, X, ChevronDown, Sparkles, UserCheck, Pencil, Play } from "lucide-react";
 import api from "@/lib/api";
 import SpeakerRenameModal from "./modals/SpeakerRenameModal";
 import { useMeetingAudio } from "@/context/MeetingAudioContext";
+import { LiveEqualizer, MOTION_EASE } from "@/components/motion/MotionPrimitives";
 
 function formatTranscriptTime(seconds = 0) {
   const totalSeconds = Math.max(Math.floor(Number(seconds) || 0), 0);
@@ -371,16 +373,23 @@ export default function Transcript({ meetingId, participants = [], onSpeakerUpda
                   currentTime < (item.endTime ?? Infinity);
 
                 return (
-                  <div
+                  <motion.div
                     key={`${item.startTime}-${index}`}
                     ref={isActive ? activeSegmentRef : null}
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{
+                      duration: 0.24,
+                      delay: Math.min(index, 12) * 0.02,
+                      ease: MOTION_EASE,
+                    }}
                     onClick={(e) => {
                       if (e.target.closest("button")) return;
                       seekAndPlay(item.startTime);
                     }}
                     className={`group flex gap-2 px-2 py-3 sm:gap-4 sm:px-5 sm:py-4 transition-all duration-300 border-l-4 cursor-pointer ${
                       isActive
-                        ? "border-indigo-400 bg-indigo-500/[0.08] shadow-md shadow-indigo-500/10 sm:pl-6"
+                        ? "border-indigo-400 bg-indigo-500/[0.09] shadow-md shadow-indigo-500/10 sm:pl-6"
                         : "border-transparent hover:bg-white/[0.03] sm:hover:pl-6 hover:border-slate-700"
                     }`}
                   >
@@ -408,10 +417,8 @@ export default function Transcript({ meetingId, participants = [], onSpeakerUpda
 
                           {/* Sound Equalizer Pill when this speaker is actively talking */}
                           {isActive && isPlaying && (
-                            <div className="flex items-end gap-[2px] h-3.5 px-1.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/30">
-                              <span className="h-1.5 w-0.5 rounded-full bg-emerald-400 animate-pulse" />
-                              <span className="h-3 w-0.5 rounded-full bg-emerald-400 animate-pulse delay-75" />
-                              <span className="h-2 w-0.5 rounded-full bg-emerald-400 animate-pulse delay-150" />
+                            <div className="flex items-center px-1.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/30">
+                              <LiveEqualizer active bars={3} barClassName="bg-emerald-400" className="h-3" />
                             </div>
                           )}
 
@@ -458,7 +465,7 @@ export default function Transcript({ meetingId, participants = [], onSpeakerUpda
                         />
                       </p>
                     </div>
-                  </div>
+                  </motion.div>
                 );
               })}
             </div>

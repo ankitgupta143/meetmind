@@ -23,6 +23,7 @@ import { UploadModalProvider } from "@/context/UploadModalContext";
 import { ExportDrawerProvider } from "@/context/ExportDrawerContext";
 import { AuthProvider } from "@/context/AuthContext";
 import ThemeProvider from "@/components/providers/ThemeProvider";
+import MotionProvider from "@/components/providers/MotionProvider";
 
 export default function RootLayout({ children }) {
   return (
@@ -31,14 +32,16 @@ export default function RootLayout({ children }) {
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
         <ThemeProvider>
-          <AuthProvider>
-            <UploadModalProvider>
-              <ExportDrawerProvider>
-                {children}
-                <Toaster richColors position="top-right" mobileOffset="12px" />
-              </ExportDrawerProvider>
-            </UploadModalProvider>
-          </AuthProvider>
+          <MotionProvider>
+            <AuthProvider>
+              <UploadModalProvider>
+                <ExportDrawerProvider>
+                  {children}
+                  <Toaster richColors position="top-right" mobileOffset="12px" />
+                </ExportDrawerProvider>
+              </UploadModalProvider>
+            </AuthProvider>
+          </MotionProvider>
         </ThemeProvider>
       </body>
     </html>

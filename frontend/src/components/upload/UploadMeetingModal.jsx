@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import { Dialog } from "@base-ui/react/dialog";
 import { X } from "lucide-react";
 import { useUploadModal } from "@/context/UploadModalContext";
@@ -9,6 +10,7 @@ import UploadDropzone from "./UploadDropzone";
 import UploadProgress from "./UploadProgress";
 import AIProcessing from "./AIProcessing";
 import UploadSuccess from "./UploadSuccess";
+import { MOTION_EASE } from "@/components/motion/MotionPrimitives";
 
 export default function UploadMeetingModal() {
   const { open, setOpen } = useUploadModal();
@@ -35,11 +37,19 @@ function UploadMeetingSteps({ onClose }) {
   const [meeting, setMeeting] = useState(null);
 
   return (
-    <div key={step} className="motion-enter">
-      {step === UPLOAD_STEPS.IDLE && <UploadDropzone setStep={setStep} setSelectedFile={setSelectedFile} />}
-      {step === UPLOAD_STEPS.UPLOADING && <UploadProgress file={selectedFile} setStep={setStep} setMeeting={setMeeting} />}
-      {step === UPLOAD_STEPS.PROCESSING && <AIProcessing meeting={meeting} setStep={setStep} />}
-      {step === UPLOAD_STEPS.SUCCESS && <UploadSuccess meeting={meeting} onClose={onClose} />}
-    </div>
+    <AnimatePresence mode="wait">
+      <motion.div
+        key={step}
+        initial={{ opacity: 0, y: 10, scale: 0.99 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: -8, scale: 0.99 }}
+        transition={{ duration: 0.22, ease: MOTION_EASE }}
+      >
+        {step === UPLOAD_STEPS.IDLE && <UploadDropzone setStep={setStep} setSelectedFile={setSelectedFile} />}
+        {step === UPLOAD_STEPS.UPLOADING && <UploadProgress file={selectedFile} setStep={setStep} setMeeting={setMeeting} />}
+        {step === UPLOAD_STEPS.PROCESSING && <AIProcessing meeting={meeting} setStep={setStep} />}
+        {step === UPLOAD_STEPS.SUCCESS && <UploadSuccess meeting={meeting} onClose={onClose} />}
+      </motion.div>
+    </AnimatePresence>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowLeft,
   CalendarDays,
@@ -22,6 +23,7 @@ import api from "@/lib/api";
 import PostToSlackModal from "./modals/PostToSlackModal";
 import EditMeetingModal from "./modals/EditMeetingModal";
 import DeleteMeetingModal from "./modals/DeleteMeetingModal";
+import { Reveal, SPRING_BOUNCY, SPRING_SNAPPY } from "@/components/motion/MotionPrimitives";
 
 export default function MeetingDetailsHeader({
   meeting,
@@ -170,7 +172,7 @@ export default function MeetingDetailsHeader({
   };
 
   return (
-    <div className="relative rounded-xl border border-border bg-card p-5 sm:p-6">
+    <Reveal mode="mount" className="relative rounded-xl border border-border bg-card p-5 sm:p-6">
       <div className="relative flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <button
@@ -226,56 +228,89 @@ export default function MeetingDetailsHeader({
 
         <div className="flex min-w-0 w-full flex-wrap items-center gap-2.5 sm:gap-3 lg:w-auto lg:max-w-[min(24rem,40%)] lg:shrink-0">
           {/* Favorite Toggle Button */}
-          <button
+          <motion.button
+            whileTap={{ scale: 0.93 }}
             onClick={handleToggleFavorite}
-            className={`flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition active:scale-95 cursor-pointer ${
+            className={`flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition cursor-pointer ${
               isFavorite
                 ? "border-amber-500/30 bg-amber-500/15 text-amber-300 shadow-sm shadow-amber-500/20"
                 : "border-white/[0.08] bg-white/[0.04] text-slate-200 hover:bg-white/10 hover:text-white"
             }`}
             title={isFavorite ? "Remove from Favorites" : "Add to Favorites"}
           >
-            <Star
-              size={15}
-              className={isFavorite ? "fill-amber-400 text-amber-400" : ""}
-            />
+            <motion.span
+              key={isFavorite ? "fav" : "unfav"}
+              initial={isFavorite ? { scale: 0.6, rotate: -35 } : false}
+              animate={{ scale: 1, rotate: 0 }}
+              transition={SPRING_BOUNCY}
+              className="inline-flex"
+            >
+              <Star
+                size={15}
+                className={isFavorite ? "fill-amber-400 text-amber-400" : ""}
+              />
+            </motion.span>
             <span>{isFavorite ? "Favorited" : "Favorite"}</span>
-          </button>
+          </motion.button>
 
           {/* Pin Toggle Button */}
-          <button
+          <motion.button
+            whileTap={{ scale: 0.93 }}
             onClick={handleTogglePin}
-            className={`flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition active:scale-95 cursor-pointer ${
+            className={`flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition cursor-pointer ${
               isPinned
                 ? "border-indigo-500/30 bg-indigo-500/15 text-indigo-300 shadow-sm shadow-indigo-500/20"
                 : "border-white/[0.08] bg-white/[0.04] text-slate-200 hover:bg-white/10 hover:text-white"
             }`}
             title={isPinned ? "Unpin from Workspace" : "Pin to Workspace"}
           >
-            <Pin
-              size={15}
-              className={isPinned ? "fill-indigo-400 text-indigo-400 rotate-45" : ""}
-            />
+            <motion.span
+              animate={{ rotate: isPinned ? 45 : 0, scale: isPinned ? 1.1 : 1 }}
+              transition={SPRING_BOUNCY}
+              className="inline-flex"
+            >
+              <Pin
+                size={15}
+                className={isPinned ? "fill-indigo-400 text-indigo-400" : ""}
+              />
+            </motion.span>
             <span>{isPinned ? "Pinned" : "Pin"}</span>
-          </button>
+          </motion.button>
 
-          <button
+          <motion.button
+            whileTap={{ scale: 0.94 }}
             onClick={handleShare}
-            className="flex items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.04] px-4 py-2.5 text-xs font-semibold text-slate-200 transition hover:bg-white/10 hover:text-white active:scale-95 cursor-pointer"
+            className="flex items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.04] px-4 py-2.5 text-xs font-semibold text-slate-200 transition hover:bg-white/10 hover:text-white cursor-pointer"
             title="Share Link"
           >
-            {copiedLink ? (
-              <>
-                <Check size={16} className="text-emerald-400" />
-                <span className="text-emerald-400">Copied</span>
-              </>
-            ) : (
-              <>
-                <Share2 size={16} />
-                <span>Share</span>
-              </>
-            )}
-          </button>
+            <AnimatePresence mode="wait" initial={false}>
+              {copiedLink ? (
+                <motion.span
+                  key="copied"
+                  initial={{ scale: 0.7, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.7, opacity: 0 }}
+                  transition={SPRING_SNAPPY}
+                  className="inline-flex items-center gap-2"
+                >
+                  <Check size={16} className="text-emerald-400" />
+                  <span className="text-emerald-400">Copied</span>
+                </motion.span>
+              ) : (
+                <motion.span
+                  key="share"
+                  initial={{ scale: 0.8, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.8, opacity: 0 }}
+                  transition={{ duration: 0.15 }}
+                  className="inline-flex items-center gap-2"
+                >
+                  <Share2 size={16} />
+                  <span>Share</span>
+                </motion.span>
+              )}
+            </AnimatePresence>
+          </motion.button>
 
           <button
             onClick={() => (openExport ? openExport(meeting) : setOpen(true))}
@@ -342,6 +377,6 @@ export default function MeetingDetailsHeader({
           router.push("/meetings");
         }}
       />
-    </div>
+    </Reveal>
   );
 }

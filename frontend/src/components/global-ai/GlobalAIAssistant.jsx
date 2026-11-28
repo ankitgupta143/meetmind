@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowUp,
   Bot,
@@ -21,6 +22,14 @@ import Sidebar from "./Sidebar";
 import { Sheet, SheetContent, SheetTitle, useCloseSheetAt } from "@/components/ui/sheet";
 import MarkdownRenderer from "@/components/ai-assistant/MarkdownRenderer";
 import SourceCitations from "./SourceCitations";
+import {
+  SpotlightCard,
+  StaggerGroup,
+  StaggerItem,
+  FloatingElement,
+  MOTION_EASE,
+  SPRING_SNAPPY,
+} from "@/components/motion/MotionPrimitives";
 
 const SCOPE_OPTIONS = [
   { id: "all", label: "All workspace meetings" },
@@ -160,28 +169,36 @@ export default function GlobalAIAssistant() {
                   <ChevronDown size={13} />
                 </button>
 
-                {scopeDropdownOpen && (
-                  <div className="motion-enter absolute right-0 mt-1.5 w-48 rounded-xl border border-white/[0.08] bg-slate-900/95 p-1 shadow-xl backdrop-blur-xl z-30 space-y-0.5">
-                    {SCOPE_OPTIONS.map((opt) => (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => {
-                          setScopeFilter(opt.id);
-                          setScopeDropdownOpen(false);
-                        }}
-                        className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-xs transition cursor-pointer ${
-                          scopeFilter === opt.id
-                            ? "bg-indigo-600 text-white font-medium"
-                            : "text-slate-300 hover:bg-white/[0.06] hover:text-white"
-                        }`}
-                      >
-                        <span>{opt.label}</span>
-                        {scopeFilter === opt.id && <Check size={12} />}
-                      </button>
-                    ))}
-                  </div>
-                )}
+                <AnimatePresence>
+                  {scopeDropdownOpen && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -6, scale: 0.96 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: -6, scale: 0.96 }}
+                      transition={{ duration: 0.16, ease: MOTION_EASE }}
+                      className="absolute right-0 mt-1.5 w-48 origin-top-right rounded-xl border border-white/[0.08] bg-slate-900/95 p-1 shadow-xl backdrop-blur-xl z-30 space-y-0.5"
+                    >
+                      {SCOPE_OPTIONS.map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => {
+                            setScopeFilter(opt.id);
+                            setScopeDropdownOpen(false);
+                          }}
+                          className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-xs transition cursor-pointer ${
+                            scopeFilter === opt.id
+                              ? "bg-indigo-600 text-white font-medium"
+                              : "text-slate-300 hover:bg-white/[0.06] hover:text-white"
+                          }`}
+                        >
+                          <span>{opt.label}</span>
+                          {scopeFilter === opt.id && <Check size={12} />}
+                        </button>
+                      ))}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
 
               <button
@@ -197,41 +214,60 @@ export default function GlobalAIAssistant() {
           {messages.length === 0 ? (
             <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-3 py-4 sm:px-10">
               <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center">
-                <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-violet-600 text-white shadow-xl shadow-indigo-600/30">
-                  <Bot size={28} />
-                </div>
-                <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+                <FloatingElement amplitude={4} duration={4.5} className="w-fit">
+                  <motion.div
+                    initial={{ scale: 0.75, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={SPRING_SNAPPY}
+                    className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-violet-600 text-white shadow-xl shadow-indigo-600/30"
+                  >
+                    <Bot size={28} />
+                  </motion.div>
+                </FloatingElement>
+                <motion.h2
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.35, ease: MOTION_EASE }}
+                  className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white"
+                >
                   Your entire meeting memory, connected.
-                </h2>
-                <p className="mt-2 max-w-xl text-xs sm:text-sm leading-relaxed text-slate-400">
+                </motion.h2>
+                <motion.p
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.35, delay: 0.06, ease: MOTION_EASE }}
+                  className="mt-2 max-w-xl text-xs sm:text-sm leading-relaxed text-slate-400"
+                >
                   Ask MeetMind to connect the dots across conversations,
                   decisions, speaker sentiment, and cross-team commitments.
-                </p>
-                <div className="motion-stagger mt-8 grid gap-3 sm:grid-cols-2">
+                </motion.p>
+                <StaggerGroup mode="mount" delay={0.1} stagger={0.055} className="mt-8 grid gap-3 sm:grid-cols-2">
                   {GLOBAL_ASSISTANT_PROMPTS.map(
                     ({ icon: Icon, title, subtitle }) => (
-                      <button
-                        key={title}
-                        onClick={() => sendMessage(title)}
-                        className="group rounded-2xl border border-white/[0.08] bg-slate-900/40 p-4 text-left transition-all duration-300 hover:border-indigo-500/40 hover:bg-slate-900/80 hover:-translate-y-0.5 cursor-pointer shadow-sm"
-                      >
-                        <div className="flex items-start gap-3">
-                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-400 group-hover:bg-indigo-600 group-hover:text-white transition-colors">
-                            <Icon size={16} />
+                      <StaggerItem key={title}>
+                        <SpotlightCard
+                          as="button"
+                          onClick={() => sendMessage(title)}
+                          className="group w-full h-full rounded-2xl border border-white/[0.08] bg-slate-900/40 p-4 text-left transition-colors duration-200 hover:border-indigo-500/40 hover:bg-slate-900/80 cursor-pointer shadow-sm"
+                        >
+                          <div className="relative z-10 flex items-start gap-3">
+                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-400 group-hover:bg-indigo-600 group-hover:text-white transition-colors">
+                              <Icon size={16} />
+                            </div>
+                            <div>
+                              <p className="text-xs font-bold text-slate-200 group-hover:text-white">
+                                {title}
+                              </p>
+                              <p className="mt-0.5 text-[11px] text-slate-400">
+                                {subtitle}
+                              </p>
+                            </div>
                           </div>
-                          <div>
-                            <p className="text-xs font-bold text-slate-200 group-hover:text-white">
-                              {title}
-                            </p>
-                            <p className="mt-0.5 text-[11px] text-slate-400">
-                              {subtitle}
-                            </p>
-                          </div>
-                        </div>
-                      </button>
+                        </SpotlightCard>
+                      </StaggerItem>
                     )
                   )}
-                </div>
+                </StaggerGroup>
               </div>
             </div>
           ) : (
@@ -241,9 +277,17 @@ export default function GlobalAIAssistant() {
                   const isCopied = copiedId === (message.id || message._id);
 
                   return (
-                    <div
+                    <motion.div
                       key={message.id || message._id || index}
-                      className={`motion-enter group flex gap-2 sm:gap-3.5 ${
+                      initial={{
+                        opacity: 0,
+                        y: 10,
+                        x: message.role === "user" ? 10 : -10,
+                        scale: 0.985,
+                      }}
+                      animate={{ opacity: 1, y: 0, x: 0, scale: 1 }}
+                      transition={{ duration: 0.26, ease: MOTION_EASE }}
+                      className={`group flex gap-2 sm:gap-3.5 ${
                         message.role === "user" ? "justify-end" : ""
                       }`}
                     >
@@ -326,7 +370,7 @@ export default function GlobalAIAssistant() {
                           </>
                         )}
                       </div>
-                    </div>
+                    </motion.div>
                   );
                 })}
                 <div ref={bottomRef} />

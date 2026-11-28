@@ -1,11 +1,20 @@
 "use client";
 
+import { motion } from "framer-motion";
 import {
   BrainCircuit,
   CheckCircle2,
   TrendingUp,
   Sparkles,
 } from "lucide-react";
+import {
+  Reveal,
+  StaggerGroup,
+  StaggerItem,
+  SpotlightCard,
+  AnimatedNumber,
+  SPRING_BOUNCY,
+} from "@/components/motion/MotionPrimitives";
 
 const icons = [
   BrainCircuit,
@@ -38,7 +47,10 @@ const AIInsights = ({ insights }) => {
   const items = Array.isArray(insights) && insights.length > 0 ? insights : defaultFallbackInsights;
 
   return (
-    <section className="dashboard-panel relative mt-6 overflow-hidden rounded-xl border border-white/[0.08] bg-gradient-to-b from-slate-900/70 via-slate-900/40 to-slate-950/80 p-6 sm:p-7 shadow-xl backdrop-blur-2xl">
+    <Reveal
+      as="section"
+      className="dashboard-panel relative mt-6 overflow-hidden rounded-xl border border-white/[0.08] bg-gradient-to-b from-slate-900/70 via-slate-900/40 to-slate-950/80 p-6 sm:p-7 shadow-xl backdrop-blur-2xl"
+    >
       {/* Top highlight line */}
       <div className="pointer-events-none absolute inset-x-8 top-0 h-[1px] bg-gradient-to-r from-transparent via-indigo-400/40 to-transparent" />
 
@@ -52,38 +64,44 @@ const AIInsights = ({ insights }) => {
         </p>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <StaggerGroup stagger={0.07} className="grid gap-4 lg:grid-cols-3">
         {items.map((item, index) => {
           const Icon = icons[index % icons.length];
 
           return (
-            <div
-              key={item.id || index}
-              className="dashboard-insight group relative overflow-hidden rounded-xl border border-white/[0.06] bg-slate-900/40 p-5 transition-all duration-300 hover:border-indigo-500/30 hover:bg-slate-900/80 hover:-translate-y-1"
-            >
-              {/* Subtle card top highlight */}
-              <div className="pointer-events-none absolute inset-x-4 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/10 to-transparent transition-opacity group-hover:via-indigo-400/40" />
+            <StaggerItem key={item.id || index}>
+              <SpotlightCard
+                spotlightColor="rgba(56, 189, 248, 0.14)"
+                className="dashboard-insight h-full rounded-xl border border-white/[0.06] bg-slate-900/40 p-5 transition-colors duration-200 hover:border-indigo-500/35 hover:bg-slate-900/80"
+              >
+                {/* Subtle card top highlight */}
+                <div className="pointer-events-none absolute inset-x-4 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/10 to-transparent transition-opacity group-hover:via-indigo-400/40" />
 
-              <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500/20 to-cyan-500/20 border border-indigo-500/30 text-indigo-400 shadow-md transition-transform duration-300 group-hover:scale-110 group-hover:text-cyan-300">
-                <Icon size={18} />
-              </div>
+                <motion.div
+                  whileHover={{ scale: 1.1, rotate: 4 }}
+                  transition={SPRING_BOUNCY}
+                  className="relative z-10 mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500/20 to-cyan-500/20 border border-indigo-500/30 text-indigo-400 shadow-md transition-colors duration-300 group-hover:text-cyan-300"
+                >
+                  <Icon size={18} />
+                </motion.div>
 
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                {item.title}
-              </h3>
+                <h3 className="relative z-10 text-xs font-semibold uppercase tracking-wider text-slate-400">
+                  {item.title}
+                </h3>
 
-              <h2 className="mt-1 text-xl font-bold text-white">
-                {item.value}
-              </h2>
+                <h2 className="relative z-10 mt-1 text-xl font-bold text-white">
+                  <AnimatedNumber value={item.value} />
+                </h2>
 
-              <p className="mt-2 text-xs leading-relaxed text-slate-400">
-                {item.description}
-              </p>
-            </div>
+                <p className="relative z-10 mt-2 text-xs leading-relaxed text-slate-400">
+                  {item.description}
+                </p>
+              </SpotlightCard>
+            </StaggerItem>
           );
         })}
-      </div>
-    </section>
+      </StaggerGroup>
+    </Reveal>
   );
 };
 

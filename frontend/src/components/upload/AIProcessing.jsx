@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { motion } from "framer-motion";
 import {
   BrainCircuit,
   CheckCircle2,
   LoaderCircle,
   AlertCircle,
-  Sparkles,
 } from "lucide-react";
+import { SPRING_BOUNCY, MOTION_EASE } from "@/components/motion/MotionPrimitives";
 
 import api from "@/lib/api";
 import { UPLOAD_STEPS } from "@/constants/upload";
@@ -171,10 +172,17 @@ export default function AIProcessing({
                   </span>
 
                   {completed && (
-                    <CheckCircle2
-                      className="text-emerald-400"
-                      size={18}
-                    />
+                    <motion.span
+                      initial={{ scale: 0.5, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      transition={SPRING_BOUNCY}
+                      className="inline-flex"
+                    >
+                      <CheckCircle2
+                        className="text-emerald-400"
+                        size={18}
+                      />
+                    </motion.span>
                   )}
 
                   {active && (
@@ -186,13 +194,16 @@ export default function AIProcessing({
                 </div>
 
                 <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-slate-800">
-                  <div
-                    className={`h-full rounded-full transition-all duration-700 ${
+                  <motion.div
+                    initial={{ width: "0%" }}
+                    animate={{ width: completed ? "100%" : active ? "72%" : "0%" }}
+                    transition={{ duration: 0.65, ease: MOTION_EASE }}
+                    className={`h-full rounded-full ${
                       completed
-                        ? "w-full bg-emerald-400"
+                        ? "bg-emerald-400"
                         : active
-                        ? "w-full animate-pulse bg-indigo-500"
-                        : "w-0"
+                        ? "animate-pulse bg-indigo-500"
+                        : ""
                     }`}
                   />
                 </div>

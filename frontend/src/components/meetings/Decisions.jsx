@@ -16,7 +16,9 @@ import {
 import { useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useParams } from "next/navigation";
+import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
+import { MOTION_EASE, SPRING_SNAPPY } from "@/components/motion/MotionPrimitives";
 
 import api from "@/lib/api";
 import AddDecisionModal from "./modals/AddDecisionModal";
@@ -253,10 +255,16 @@ export default function Decisions({ insights, participants = [] }) {
           </div>
         ) : (
           <div className="divide-y divide-white/[0.05]">
+            <AnimatePresence initial={false}>
             {decisions.map((decision, index) => (
-              <div
+              <motion.div
+                layout
                 key={`${decision.title}-${index}`}
-                className="group flex items-start justify-between gap-4 p-5 transition-all duration-200 hover:bg-white/[0.03]"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, height: 0, overflow: "hidden" }}
+                transition={{ duration: 0.22, ease: MOTION_EASE }}
+                className="group flex items-start justify-between gap-4 p-5 transition-colors duration-200 hover:bg-white/[0.03]"
               >
                 <div className="flex items-start gap-3.5">
                   <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-violet-500/15 border border-violet-500/30 text-violet-400">
@@ -304,8 +312,9 @@ export default function Decisions({ insights, participants = [] }) {
                     <Trash2 size={13} />
                   </button>
                 </div>
-              </div>
+              </motion.div>
             ))}
+            </AnimatePresence>
           </div>
         )}
       </div>

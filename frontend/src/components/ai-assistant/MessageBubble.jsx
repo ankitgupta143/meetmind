@@ -2,8 +2,10 @@
 
 import { Bot, Copy, RotateCcw, User, Check } from "lucide-react";
 import { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 import MarkdownRenderer from "./MarkdownRenderer";
+import { MOTION_EASE, SPRING_SNAPPY } from "@/components/motion/MotionPrimitives";
 
 export default function MessageBubble({
   message,
@@ -31,8 +33,11 @@ export default function MessageBubble({
   };
 
   return (
-    <div
-      className={`motion-enter mb-6 flex gap-2 sm:gap-3.5 ${
+    <motion.div
+      initial={{ opacity: 0, y: 10, x: isUser ? 10 : -10, scale: 0.985 }}
+      animate={{ opacity: 1, y: 0, x: 0, scale: 1 }}
+      transition={{ duration: 0.28, ease: MOTION_EASE }}
+      className={`mb-6 flex gap-2 sm:gap-3.5 ${
         isUser ? "flex-row-reverse" : ""
       }`}
     >
@@ -84,19 +89,35 @@ export default function MessageBubble({
           <div className="mt-2 flex items-center gap-2">
             <button
               onClick={copyMessage}
-              className="flex items-center gap-1 rounded-lg border border-border bg-surface-raised px-2 py-1 text-[11px] font-medium text-muted-foreground transition hover:bg-surface-hover hover:text-foreground cursor-pointer"
+              className="motion-press flex items-center gap-1 rounded-lg border border-border bg-surface-raised px-2 py-1 text-[11px] font-medium text-muted-foreground transition hover:bg-surface-hover hover:text-foreground cursor-pointer"
             >
-              {copied ? (
-                <>
-                  <Check size={12} className="text-emerald-500" />
-                  <span className="text-emerald-500">Copied</span>
-                </>
-              ) : (
-                <>
-                  <Copy size={12} />
-                  <span>Copy</span>
-                </>
-              )}
+              <AnimatePresence mode="wait" initial={false}>
+                {copied ? (
+                  <motion.span
+                    key="copied"
+                    initial={{ scale: 0.7, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    exit={{ scale: 0.7, opacity: 0 }}
+                    transition={SPRING_SNAPPY}
+                    className="inline-flex items-center gap-1"
+                  >
+                    <Check size={12} className="text-emerald-500" />
+                    <span className="text-emerald-500">Copied</span>
+                  </motion.span>
+                ) : (
+                  <motion.span
+                    key="copy"
+                    initial={{ scale: 0.85, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    exit={{ scale: 0.85, opacity: 0 }}
+                    transition={{ duration: 0.14 }}
+                    className="inline-flex items-center gap-1"
+                  >
+                    <Copy size={12} />
+                    <span>Copy</span>
+                  </motion.span>
+                )}
+              </AnimatePresence>
             </button>
 
             {onRegenerate && (
@@ -111,6 +132,6 @@ export default function MessageBubble({
           </div>
         )}
       </div>
-    </div>
+    </motion.div>
   );
 }

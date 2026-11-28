@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { motion } from "framer-motion";
 import {
   CalendarDays,
   Clock3,
@@ -18,6 +19,7 @@ import api from "@/lib/api";
 import { useExportDrawer } from "@/context/ExportDrawerContext";
 import EditMeetingModal from "./modals/EditMeetingModal";
 import DeleteMeetingModal from "./modals/DeleteMeetingModal";
+import { SpotlightCard, LiveEqualizer, SPRING_BOUNCY } from "@/components/motion/MotionPrimitives";
 
 const statusStyles = {
   Completed: "bg-emerald-500/15 border-emerald-500/30 text-emerald-300",
@@ -91,7 +93,7 @@ export default function MeetingCard({
   };
 
   return (
-    <div
+    <SpotlightCard
       onClick={handleClick}
       role="button"
       tabIndex={0}
@@ -100,7 +102,7 @@ export default function MeetingCard({
           handleClick();
         }
       }}
-      className="group relative overflow-hidden rounded-xl border border-border bg-card p-5 transition-colors duration-200 hover:border-indigo-300/30 hover:bg-surface-raised cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="group relative overflow-hidden rounded-xl border border-border bg-card p-5 transition-colors duration-200 hover:border-indigo-300/35 hover:bg-surface-raised cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0 flex-1">
@@ -118,8 +120,9 @@ export default function MeetingCard({
             </span>
 
             {/* Favorite Star Button */}
-            <button
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.85 }}
               onClick={handleToggleFavorite}
               className={`rounded-lg p-1.5 transition cursor-pointer ${
                 isFavorite
@@ -128,15 +131,24 @@ export default function MeetingCard({
               }`}
               title={isFavorite ? "Favorited (Click to remove)" : "Add to workspace favorites"}
             >
-              <Star
-                size={14}
-                className={isFavorite ? "fill-amber-400 text-amber-400" : ""}
-              />
-            </button>
+              <motion.span
+                key={isFavorite ? "fav" : "unfav"}
+                initial={isFavorite ? { scale: 0.6, rotate: -35 } : false}
+                animate={{ scale: 1, rotate: 0 }}
+                transition={SPRING_BOUNCY}
+                className="inline-flex"
+              >
+                <Star
+                  size={14}
+                  className={isFavorite ? "fill-amber-400 text-amber-400" : ""}
+                />
+              </motion.span>
+            </motion.button>
 
             {/* Pin Button */}
-            <button
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.85 }}
               onClick={handleTogglePin}
               className={`rounded-lg p-1.5 transition cursor-pointer ${
                 isPinned
@@ -145,11 +157,17 @@ export default function MeetingCard({
               }`}
               title={isPinned ? "Pinned (Click to unpin)" : "Pin to workspace"}
             >
-              <Pin
-                size={14}
-                className={isPinned ? "fill-indigo-400 text-indigo-400 rotate-45" : ""}
-              />
-            </button>
+              <motion.span
+                animate={{ rotate: isPinned ? 45 : 0, scale: isPinned ? 1.1 : 1 }}
+                transition={SPRING_BOUNCY}
+                className="inline-flex"
+              >
+                <Pin
+                  size={14}
+                  className={isPinned ? "fill-indigo-400 text-indigo-400" : ""}
+                />
+              </motion.span>
+            </motion.button>
 
             {/* Quick Export Button */}
             <button
@@ -208,14 +226,9 @@ export default function MeetingCard({
             </span>
 
             {/* Audio waveform micro-indicator */}
-            <div className="hidden md:flex items-center gap-1 text-[11px] font-mono text-slate-500">
-              <div className="flex items-end gap-0.5 h-3.5">
-                <span className="w-0.5 h-2 bg-indigo-400 rounded-full wave-bar-1" />
-                <span className="w-0.5 h-3.5 bg-indigo-400 rounded-full wave-bar-2" />
-                <span className="w-0.5 h-1.5 bg-indigo-400 rounded-full wave-bar-3" />
-                <span className="w-0.5 h-3 bg-indigo-400 rounded-full wave-bar-4" />
-              </div>
-              <span className="ml-1 text-[10px]">AI Diarized</span>
+            <div className="hidden md:flex items-center gap-1.5 text-[11px] font-mono text-slate-500">
+              <LiveEqualizer active bars={4} barClassName="bg-indigo-400" />
+              <span className="text-[10px]">AI Diarized</span>
             </div>
           </div>
         </div>
@@ -245,6 +258,6 @@ export default function MeetingCard({
           onMeetingDeleted?.(deletedId);
         }}
       />
-    </div>
+    </SpotlightCard>
   );
 }

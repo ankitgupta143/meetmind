@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { Sheet, SheetContent, SheetTitle, useCloseSheetAt } from "@/components/ui/sheet";
+import { MOTION_EASE, SPRING_SNAPPY } from "@/components/motion/MotionPrimitives";
 import {
   LayoutDashboard,
   CalendarDays,
@@ -118,8 +119,8 @@ function SidebarContent({ collapsed, setCollapsed, onClose }) {
                 {isActive && (
                   <motion.div
                     layoutId="sidebarActivePill"
-                    className="absolute inset-0 rounded-lg border border-indigo-300/15 bg-indigo-300/10"
-                    transition={{ type: "spring", stiffness: 350, damping: 30 }}
+                    className="absolute inset-0 rounded-lg border border-indigo-300/20 bg-indigo-300/12 shadow-[0_0_20px_-6px_rgba(129,140,248,0.45)]"
+                    transition={SPRING_SNAPPY}
                   />
                 )}
 
@@ -133,14 +134,19 @@ function SidebarContent({ collapsed, setCollapsed, onClose }) {
                 </div>
 
                 {!collapsed && (
-                  <div className="relative z-10 flex flex-1 items-center justify-between">
+                  <motion.div
+                    initial={{ opacity: 0, x: -4 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ duration: 0.2, ease: MOTION_EASE }}
+                    className="relative z-10 flex flex-1 items-center justify-between"
+                  >
                     <span className="text-sm">{item.title}</span>
                     {item.badge && (
                       <span className="rounded-full bg-gradient-to-r from-cyan-500/20 to-indigo-500/20 border border-cyan-500/30 px-2 py-0.5 text-[10px] font-bold text-cyan-300">
                         {item.badge}
                       </span>
                     )}
-                  </div>
+                  </motion.div>
                 )}
               </Link>
             );
@@ -150,17 +156,25 @@ function SidebarContent({ collapsed, setCollapsed, onClose }) {
 
       {/* Footer */}
       <div className="px-3 pb-4">
-        {!collapsed && (
-            <div className="mb-3 rounded-xl border border-border bg-surface-raised p-3.5">
-            <div className="flex items-center gap-2 text-foreground">
-              <Zap size={15} className="text-indigo-300" />
-              <span className="text-xs font-semibold">AI Copilot Ready</span>
-            </div>
-            <p className="mt-1 text-[11px] text-slate-400 leading-relaxed">
-              Auto-diarization & sentiment analytics active.
-            </p>
-          </div>
-        )}
+        <AnimatePresence initial={false}>
+          {!collapsed && (
+            <motion.div
+              initial={{ opacity: 0, height: 0, marginBottom: 0 }}
+              animate={{ opacity: 1, height: "auto", marginBottom: 12 }}
+              exit={{ opacity: 0, height: 0, marginBottom: 0 }}
+              transition={{ duration: 0.22, ease: MOTION_EASE }}
+              className="overflow-hidden rounded-xl border border-border bg-surface-raised p-3.5"
+            >
+              <div className="flex items-center gap-2 text-foreground">
+                <Zap size={15} className="text-indigo-300 animate-pulse" />
+                <span className="text-xs font-semibold">AI Copilot Ready</span>
+              </div>
+              <p className="mt-1 text-[11px] text-slate-400 leading-relaxed">
+                Auto-diarization & sentiment analytics active.
+              </p>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <div className="border-t border-border pt-3">
           <Link
@@ -168,15 +182,28 @@ function SidebarContent({ collapsed, setCollapsed, onClose }) {
             aria-label={collapsed ? "Settings" : undefined}
             aria-current={pathname === "/settings" ? "page" : undefined}
             onClick={onClose ?? undefined}
-            className={`group flex items-center rounded-xl py-2.5 text-slate-400 transition-all duration-200 hover:bg-white/[0.05] hover:text-white ${
+            className={`relative group flex items-center rounded-xl py-2.5 transition-all duration-200 ${
               collapsed ? "justify-center px-0" : "gap-3.5 px-3.5"
+            } ${
+              pathname === "/settings"
+                ? "text-foreground font-medium"
+                : "text-slate-400 hover:bg-white/[0.05] hover:text-white"
             }`}
           >
+            {pathname === "/settings" && (
+              <motion.div
+                layoutId="sidebarActivePill"
+                className="absolute inset-0 rounded-lg border border-indigo-300/20 bg-indigo-300/12 shadow-[0_0_20px_-6px_rgba(129,140,248,0.45)]"
+                transition={SPRING_SNAPPY}
+              />
+            )}
             <Settings
               size={19}
-              className="transition-transform duration-300 group-hover:rotate-90 text-slate-400 group-hover:text-white"
+              className={`relative z-10 transition-transform duration-300 group-hover:rotate-90 ${
+                pathname === "/settings" ? "text-white" : "text-slate-400 group-hover:text-white"
+              }`}
             />
-            {!collapsed && <span className="text-sm font-medium">Settings</span>}
+            {!collapsed && <span className="relative z-10 text-sm font-medium">Settings</span>}
           </Link>
         </div>
       </div>
@@ -194,7 +221,7 @@ const Sidebar = ({ mobileOpen, setMobileOpen, menuButton }) => {
       {/* Desktop sidebar - instant snappy toggle */}
       <aside
         data-app-sidebar={collapsed ? "collapsed" : "expanded"}
-        className={`sticky top-5 self-start hidden h-[calc(100dvh-40px)] flex-shrink-0 rounded-xl border border-border bg-sidebar p-2 text-sidebar-foreground lg:flex lg:flex-col ${
+        className={`sticky top-5 self-start hidden h-[calc(100dvh-40px)] flex-shrink-0 rounded-xl border border-border bg-sidebar p-2 text-sidebar-foreground transition-[width] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] lg:flex lg:flex-col ${
           collapsed ? "w-20" : "w-[260px]"
         }`}
       >

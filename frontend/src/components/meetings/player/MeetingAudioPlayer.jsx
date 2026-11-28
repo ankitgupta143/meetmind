@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Play,
   Pause,
@@ -13,6 +14,7 @@ import {
   ChevronUp,
 } from "lucide-react";
 import { useMeetingAudio } from "@/context/MeetingAudioContext";
+import { MOTION_EASE, SPRING_SNAPPY } from "@/components/motion/MotionPrimitives";
 
 function formatPlayerTime(seconds = 0) {
   const totalSeconds = Math.max(Math.floor(Number(seconds) || 0), 0);
@@ -95,7 +97,12 @@ export default function MeetingAudioPlayer() {
   };
 
   return (
-    <div className="meeting-player sticky bottom-[max(.25rem,env(safe-area-inset-bottom))] z-30 mt-4 w-full min-w-0 lg:fixed lg:mt-0">
+    <motion.div
+      initial={{ opacity: 0, y: 24 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4, ease: MOTION_EASE }}
+      className="meeting-player sticky bottom-[max(.25rem,env(safe-area-inset-bottom))] z-30 mt-4 w-full min-w-0 lg:fixed lg:mt-0"
+    >
       <div className="relative rounded-xl sm:rounded-[2rem] border border-border bg-card/95 dark:bg-slate-950/85 p-2.5 sm:p-3.5 shadow-2xl shadow-indigo-950/10 dark:shadow-black/50 backdrop-blur-2xl sm:px-6 sm:py-3.5">
         {/* Glow ambient background spot (clipped inside its own container) */}
         <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[2rem]">
@@ -128,11 +135,31 @@ export default function MeetingAudioPlayer() {
                 className="motion-press flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-violet-500 text-white shadow-lg shadow-indigo-600/30 motion-safe:enabled:hover:scale-105 cursor-pointer"
                 title={isPlaying ? "Pause" : "Play"}
               >
-                {isPlaying ? (
-                  <Pause key="pause" size={18} className="motion-confirm fill-white" />
-                ) : (
-                  <Play key="play" size={18} className="motion-confirm fill-white ml-0.5" />
-                )}
+                <AnimatePresence mode="wait" initial={false}>
+                  {isPlaying ? (
+                    <motion.span
+                      key="pause"
+                      initial={{ scale: 0.6, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      exit={{ scale: 0.6, opacity: 0 }}
+                      transition={SPRING_SNAPPY}
+                      className="inline-flex"
+                    >
+                      <Pause size={18} className="fill-white" />
+                    </motion.span>
+                  ) : (
+                    <motion.span
+                      key="play"
+                      initial={{ scale: 0.6, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      exit={{ scale: 0.6, opacity: 0 }}
+                      transition={SPRING_SNAPPY}
+                      className="inline-flex"
+                    >
+                      <Play size={18} className="fill-white ml-0.5" />
+                    </motion.span>
+                  )}
+                </AnimatePresence>
               </button>
 
               <button
@@ -277,28 +304,36 @@ export default function MeetingAudioPlayer() {
                 />
               </button>
 
-              {speedMenuOpen && (
-                <div className="absolute bottom-full right-0 mb-3 w-28 rounded-2xl border border-border bg-popover p-1.5 shadow-2xl backdrop-blur-2xl z-50">
-                  {SPEED_OPTIONS.map((speed) => (
-                    <button
-                      key={speed}
-                      type="button"
-                      onClick={() => {
-                        changePlaybackRate(speed);
-                        setSpeedMenuOpen(false);
-                      }}
-                      className={`flex w-full items-center justify-between rounded-xl px-2.5 py-1.5 text-xs font-medium transition cursor-pointer ${
-                        playbackRate === speed
-                          ? "bg-primary text-primary-foreground font-semibold"
-                          : "text-foreground/80 hover:bg-surface-hover hover:text-foreground"
-                      }`}
-                    >
-                      <span>{speed}x</span>
-                      {playbackRate === speed && <span>✓</span>}
-                    </button>
-                  ))}
-                </div>
-              )}
+              <AnimatePresence>
+                {speedMenuOpen && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 8, scale: 0.95 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 8, scale: 0.95 }}
+                    transition={{ duration: 0.16, ease: MOTION_EASE }}
+                    className="absolute bottom-full right-0 mb-3 w-28 origin-bottom-right rounded-2xl border border-border bg-popover p-1.5 shadow-2xl backdrop-blur-2xl z-50"
+                  >
+                    {SPEED_OPTIONS.map((speed) => (
+                      <button
+                        key={speed}
+                        type="button"
+                        onClick={() => {
+                          changePlaybackRate(speed);
+                          setSpeedMenuOpen(false);
+                        }}
+                        className={`flex w-full items-center justify-between rounded-xl px-2.5 py-1.5 text-xs font-medium transition cursor-pointer ${
+                          playbackRate === speed
+                            ? "bg-primary text-primary-foreground font-semibold"
+                            : "text-foreground/80 hover:bg-surface-hover hover:text-foreground"
+                        }`}
+                      >
+                        <span>{speed}x</span>
+                        {playbackRate === speed && <span>✓</span>}
+                      </button>
+                    ))}
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
 
             {/* Volume Control */}
@@ -321,6 +356,6 @@ export default function MeetingAudioPlayer() {
           </div>
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 }

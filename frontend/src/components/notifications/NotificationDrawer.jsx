@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { motion } from "framer-motion";
 import { Bell } from "lucide-react";
 
 import {
@@ -128,7 +129,13 @@ export default function NotificationDrawer() {
           />
         }
       >
-        <Bell size={18} />
+        <motion.span
+          animate={unreadCount > 0 ? { rotate: [0, -12, 12, -8, 8, 0] } : { rotate: 0 }}
+          transition={{ duration: 0.6, repeat: unreadCount > 0 ? Infinity : 0, repeatDelay: 5 }}
+          className="inline-flex"
+        >
+          <Bell size={18} />
+        </motion.span>
         {unreadCount > 0 && (
           <span className="absolute right-2 top-2 flex h-2 w-2">
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-indigo-400 opacity-75"></span>

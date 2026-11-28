@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { motion } from "framer-motion";
 import {
   ArrowRight,
   CalendarDays,
@@ -11,6 +12,12 @@ import {
   Upload,
 } from "lucide-react";
 import { useUploadModal } from "@/context/UploadModalContext";
+import {
+  Reveal,
+  StaggerGroup,
+  StaggerItem,
+  SPRING_SNAPPY,
+} from "@/components/motion/MotionPrimitives";
 
 const statusStyles = {
   Completed:
@@ -30,7 +37,11 @@ const RecentMeetings = ({ meetings = [] }) => {
   const { setOpen } = useUploadModal();
 
   return (
-    <section className="dashboard-panel mt-6 min-w-0 rounded-xl border border-white/[0.08] bg-slate-950/60 p-4 sm:p-7 shadow-xl backdrop-blur-2xl">
+    <Reveal
+      as="section"
+      delay={0.05}
+      className="dashboard-panel mt-6 min-w-0 rounded-xl border border-white/[0.08] bg-slate-950/60 p-4 sm:p-7 shadow-xl backdrop-blur-2xl"
+    >
       <div className="mb-6 flex items-start justify-between gap-3 sm:items-center">
         <div className="min-w-0">
           <h2 className="text-xl font-bold tracking-tight text-white flex items-center gap-2">
@@ -44,7 +55,7 @@ const RecentMeetings = ({ meetings = [] }) => {
 
         <button
           onClick={() => router.push("/meetings")}
-          className="min-h-11 shrink-0 whitespace-nowrap text-xs font-semibold text-indigo-400 hover:text-indigo-300 transition"
+          className="motion-press min-h-11 shrink-0 whitespace-nowrap text-xs font-semibold text-indigo-400 hover:text-indigo-300 transition"
         >
           View all
         </button>
@@ -52,7 +63,7 @@ const RecentMeetings = ({ meetings = [] }) => {
 
       {meetings.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/10 bg-slate-900/30 p-8 text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-500/15 border border-indigo-500/20 text-indigo-400 mb-3">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-500/15 border border-indigo-500/20 text-indigo-400 mb-3 animate-float">
             <CalendarDays size={22} />
           </div>
           <h3 className="text-sm font-bold text-white">No meetings recorded yet</h3>
@@ -61,62 +72,65 @@ const RecentMeetings = ({ meetings = [] }) => {
           </p>
           <button
             onClick={() => setOpen(true)}
-            className="mt-4 flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-md shadow-indigo-600/30 transition hover:bg-indigo-500 active:scale-95"
+            className="motion-shimmer motion-press mt-4 flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-md shadow-indigo-600/30 transition hover:bg-indigo-500"
           >
             <Upload size={14} />
             <span>Upload Your First Meeting</span>
           </button>
         </div>
       ) : (
-        <div className="space-y-3">
+        <StaggerGroup stagger={0.05} className="space-y-3">
           {meetings.map((meeting) => (
-            <Link
-              key={meeting.id || meeting._id}
-              href={`/meetings/${meeting.id || meeting._id}`}
-              className="dashboard-row group flex flex-col gap-4 rounded-xl border border-white/[0.06] bg-slate-900/40 p-4 text-left transition-all duration-300 hover:border-indigo-500/30 hover:bg-slate-900/80 hover:-translate-y-0.5 cursor-pointer sm:flex-row sm:items-center sm:justify-between"
-            >
-              <div className="min-w-0">
-                <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3">
-                  <h3 title={meeting.title} className="min-w-0 wrap-anywhere text-sm font-bold text-white group-hover:text-indigo-300 transition-colors max-sm:line-clamp-3">
-                    {meeting.title}
-                  </h3>
+            <StaggerItem key={meeting.id || meeting._id}>
+              <motion.div whileHover={{ x: 4, y: -1 }} transition={SPRING_SNAPPY}>
+                <Link
+                  href={`/meetings/${meeting.id || meeting._id}`}
+                  className="dashboard-row group flex flex-col gap-4 rounded-xl border border-white/[0.06] bg-slate-900/40 p-4 text-left transition-colors duration-200 hover:border-indigo-500/35 hover:bg-slate-900/80 cursor-pointer sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="min-w-0">
+                    <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3">
+                      <h3 title={meeting.title} className="min-w-0 wrap-anywhere text-sm font-bold text-white group-hover:text-indigo-300 transition-colors max-sm:line-clamp-3">
+                        {meeting.title}
+                      </h3>
 
-                  <span
-                    className={`shrink-0 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${
-                      statusStyles[meeting.status] || "bg-white/10 text-white"
-                    }`}
-                  >
-                    {meeting.status}
-                  </span>
-                </div>
+                      <span
+                        className={`shrink-0 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${
+                          statusStyles[meeting.status] || "bg-white/10 text-white"
+                        }`}
+                      >
+                        {meeting.status}
+                      </span>
+                    </div>
 
-                <div className="mt-2.5 flex flex-wrap gap-4 text-xs text-slate-400">
-                  <span className="flex items-center gap-1.5">
-                    <Users size={13} className="text-cyan-400" />
-                    {meeting.participants} Participant{meeting.participants === 1 ? "" : "s"}
-                  </span>
+                    <div className="mt-2.5 flex flex-wrap gap-4 text-xs text-slate-400">
+                      <span className="flex items-center gap-1.5">
+                        <Users size={13} className="text-cyan-400" />
+                        {meeting.participants} Participant{meeting.participants === 1 ? "" : "s"}
+                      </span>
 
-                  <span className="flex items-center gap-1.5">
-                    <Clock3 size={13} className="text-amber-400" />
-                    {meeting.duration}
-                  </span>
+                      <span className="flex items-center gap-1.5">
+                        <Clock3 size={13} className="text-amber-400" />
+                        {meeting.duration}
+                      </span>
 
-                  <span className="flex items-center gap-1.5">
-                    <CalendarDays size={13} className="text-indigo-400" />
-                    {meeting.date}
-                  </span>
-                </div>
-              </div>
+                      <span className="flex items-center gap-1.5">
+                        <CalendarDays size={13} className="text-indigo-400" />
+                        {meeting.date}
+                      </span>
+                    </div>
+                  </div>
 
-              <div className="flex items-center gap-2 self-end sm:self-center text-xs font-semibold text-slate-400 group-hover:text-indigo-300">
-                <span className="hidden sm:inline">Workspace</span>
-                <ArrowRight size={15} className="transition-transform duration-300 group-hover:translate-x-1" />
-              </div>
-            </Link>
+                  <div className="flex items-center gap-2 self-end sm:self-center text-xs font-semibold text-slate-400 group-hover:text-indigo-300">
+                    <span className="hidden sm:inline">Workspace</span>
+                    <ArrowRight size={15} className="transition-transform duration-300 group-hover:translate-x-1" />
+                  </div>
+                </Link>
+              </motion.div>
+            </StaggerItem>
           ))}
-        </div>
+        </StaggerGroup>
       )}
-    </section>
+    </Reveal>
   );
 };
 

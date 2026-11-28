@@ -2,6 +2,11 @@
 
 import { motion } from "framer-motion";
 import {
+  SpotlightCard,
+  AnimatedNumber,
+  SPRING_BOUNCY,
+} from "@/components/motion/MotionPrimitives";
+import {
   BrainCircuit,
   Clock3,
   MessageSquare,
@@ -155,42 +160,47 @@ export default function OverviewCards({ analytics }) {
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3, delay: index * 0.05 }}
-              className={`group relative overflow-hidden rounded-2xl border border-white/[0.08] bg-slate-950/60 p-5 shadow-lg backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 ${item.hoverGlow}`}
             >
-              {/* Subtle ambient light glow spot */}
-              <div className={`pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full blur-2xl transition-opacity duration-300 group-hover:opacity-100 opacity-60 ${item.glowSpot}`} />
+              <SpotlightCard
+                className={`h-full rounded-2xl border border-white/[0.08] bg-slate-950/60 p-5 shadow-lg backdrop-blur-xl transition-colors duration-300 ${item.hoverGlow}`}
+              >
+                {/* Subtle ambient light glow spot */}
+                <div className={`pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full blur-2xl transition-opacity duration-300 group-hover:opacity-100 opacity-60 ${item.glowSpot}`} />
 
-              <div className="relative z-10 flex flex-col justify-between h-full">
-                <div>
-                  <div className="flex items-center justify-between">
-                    <div
-                      className={`flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br border shadow-md transition-transform duration-300 group-hover:scale-105 ${item.bgClass}`}
-                    >
-                      <Icon size={20} />
+                <div className="relative z-10 flex flex-col justify-between h-full">
+                  <div>
+                    <div className="flex items-center justify-between">
+                      <motion.div
+                        whileHover={{ scale: 1.1, rotate: -5 }}
+                        transition={SPRING_BOUNCY}
+                        className={`flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br border shadow-md ${item.bgClass}`}
+                      >
+                        <Icon size={20} />
+                      </motion.div>
+
+                      <span
+                        className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold tracking-wide ${item.badgeClass}`}
+                      >
+                        {item.badge}
+                      </span>
                     </div>
 
-                    <span
-                      className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold tracking-wide ${item.badgeClass}`}
-                    >
-                      {item.badge}
-                    </span>
+                    <div className="mt-4">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                        {item.title}
+                      </p>
+
+                      <h3 className="mt-1 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+                        <AnimatedNumber value={item.value} />
+                      </h3>
+                    </div>
                   </div>
 
-                  <div className="mt-4">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                      {item.title}
-                    </p>
-
-                    <h3 className="mt-1 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-                      {item.value}
-                    </h3>
-                  </div>
+                  <p className="mt-3 text-xs leading-relaxed text-slate-400">
+                    {item.description}
+                  </p>
                 </div>
-
-                <p className="mt-3 text-xs leading-relaxed text-slate-400">
-                  {item.description}
-                </p>
-              </div>
+              </SpotlightCard>
             </motion.div>
           );
         })}

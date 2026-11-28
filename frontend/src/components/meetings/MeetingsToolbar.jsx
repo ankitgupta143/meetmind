@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import { Search, ArrowUpDown, X, Check, ChevronDown } from "lucide-react";
+import { MOTION_EASE, SPRING_SNAPPY } from "@/components/motion/MotionPrimitives";
 
 export default function MeetingsToolbar({
   search = "",
@@ -103,30 +105,42 @@ export default function MeetingsToolbar({
           />
         </button>
 
-        {sortOpen && (
-          <div className="absolute right-0 top-12 z-50 w-52 max-w-full rounded-xl border border-white/[0.12] bg-slate-900/98 p-1.5 shadow-[0_20px_50px_rgba(0,0,0,0.8)] backdrop-blur-2xl ring-1 ring-white/10 animate-in fade-in zoom-in-95 duration-150">
-            {sortOptions.map((opt) => {
-              const isSelected = opt.by === sortBy && opt.order === sortOrder;
-              return (
-                <button
-                  key={opt.label}
-                  onClick={() => {
-                    onSortChange?.(opt.by, opt.order);
-                    setSortOpen(false);
-                  }}
-                  className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-medium transition cursor-pointer ${
-                    isSelected
-                      ? "bg-indigo-600/25 text-indigo-300 font-semibold"
-                      : "text-slate-300 hover:bg-white/[0.08] hover:text-white"
-                  }`}
-                >
-                  <span>{opt.label}</span>
-                  {isSelected && <Check size={14} className="text-indigo-400" />}
-                </button>
-              );
-            })}
-          </div>
-        )}
+        <AnimatePresence>
+          {sortOpen && (
+            <motion.div
+              initial={{ opacity: 0, y: -6, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -6, scale: 0.96 }}
+              transition={{ duration: 0.16, ease: MOTION_EASE }}
+              className="absolute right-0 top-12 z-50 w-52 max-w-full origin-top-right rounded-xl border border-white/[0.12] bg-slate-900/98 p-1.5 shadow-[0_20px_50px_rgba(0,0,0,0.8)] backdrop-blur-2xl ring-1 ring-white/10"
+            >
+              {sortOptions.map((opt) => {
+                const isSelected = opt.by === sortBy && opt.order === sortOrder;
+                return (
+                  <button
+                    key={opt.label}
+                    onClick={() => {
+                      onSortChange?.(opt.by, opt.order);
+                      setSortOpen(false);
+                    }}
+                    className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-medium transition cursor-pointer ${
+                      isSelected
+                        ? "bg-indigo-600/25 text-indigo-300 font-semibold"
+                        : "text-slate-300 hover:bg-white/[0.08] hover:text-white"
+                    }`}
+                  >
+                    <span>{opt.label}</span>
+                    {isSelected && (
+                      <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={SPRING_SNAPPY}>
+                        <Check size={14} className="text-indigo-400" />
+                      </motion.span>
+                    )}
+                  </button>
+                );
+              })}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </div>
   );

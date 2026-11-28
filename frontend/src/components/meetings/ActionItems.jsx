@@ -18,7 +18,9 @@ import {
 import { useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useParams } from "next/navigation";
+import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
+import { MOTION_EASE, SPRING_BOUNCY, SPRING_SNAPPY } from "@/components/motion/MotionPrimitives";
 
 import api from "@/lib/api";
 import AddActionItemModal from "./modals/AddActionItemModal";
@@ -437,15 +439,21 @@ export default function ActionItems({ insights, participants = [] }) {
           </div>
         ) : (
           <div className="divide-y divide-white/[0.05]">
+            <AnimatePresence initial={false}>
             {filteredItems.map(({ item: task, index }) => {
               const isUpdating = updatingIndex === index;
               const isCompleted = task.status === "completed";
               const isInProgress = task.status === "in-progress";
 
               return (
-                <div
+                <motion.div
+                  layout
                   key={`${task.title}-${index}`}
-                  className="group flex items-start justify-between gap-4 p-5 transition-all duration-200 hover:bg-white/[0.03]"
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, height: 0, overflow: "hidden" }}
+                  transition={{ duration: 0.22, ease: MOTION_EASE }}
+                  className="group flex items-start justify-between gap-4 p-5 transition-colors duration-200 hover:bg-white/[0.03]"
                 >
                   <div className="flex items-start gap-3.5">
                     <button
@@ -460,7 +468,7 @@ export default function ActionItems({ insights, participants = [] }) {
                       {isUpdating ? (
                         <LoaderCircle size={20} className="animate-spin text-indigo-400" />
                       ) : isCompleted ? (
-                        <CheckCircle2 size={20} className="text-emerald-400 drop-shadow-sm" />
+                        <CheckCircle2 size={20} className="motion-confirm text-emerald-400 drop-shadow-sm" />
                       ) : isInProgress ? (
                         <Circle size={20} className="fill-indigo-500/20 text-indigo-400" />
                       ) : (
@@ -549,9 +557,10 @@ export default function ActionItems({ insights, participants = [] }) {
                       {formatStatus(task.status)}
                     </button>
                   </div>
-                </div>
+                </motion.div>
               );
             })}
+            </AnimatePresence>
           </div>
         )}
       </div>

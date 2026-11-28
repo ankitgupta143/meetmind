@@ -1,9 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { motion } from "framer-motion";
-import { Sparkles, Lightbulb, Target, CheckCircle2, Copy, Check, ArrowRight } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Sparkles, Lightbulb, Target, CheckCircle2, Copy, Check } from "lucide-react";
 import { toast } from "sonner";
+import {
+  SpotlightCard,
+  StaggerGroup,
+  StaggerItem,
+  SPRING_SNAPPY,
+} from "@/components/motion/MotionPrimitives";
 
 export default function AISummary({ insights }) {
   const [copied, setCopied] = useState(false);
@@ -61,19 +67,35 @@ export default function AISummary({ insights }) {
 
             <button
               onClick={handleCopyOverview}
-              className="flex items-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.04] px-3.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-white/10 hover:text-white active:scale-95"
+              className="motion-press flex items-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.04] px-3.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-white/10 hover:text-white"
             >
-              {copied ? (
-                <>
-                  <Check size={14} className="text-emerald-400" />
-                  <span className="text-emerald-400 font-semibold">Copied</span>
-                </>
-              ) : (
-                <>
-                  <Copy size={14} />
-                  <span>Copy Summary</span>
-                </>
-              )}
+              <AnimatePresence mode="wait" initial={false}>
+                {copied ? (
+                  <motion.span
+                    key="copied"
+                    initial={{ scale: 0.75, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    exit={{ scale: 0.75, opacity: 0 }}
+                    transition={SPRING_SNAPPY}
+                    className="inline-flex items-center gap-1.5"
+                  >
+                    <Check size={14} className="text-emerald-400" />
+                    <span className="text-emerald-400 font-semibold">Copied</span>
+                  </motion.span>
+                ) : (
+                  <motion.span
+                    key="copy"
+                    initial={{ scale: 0.85, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    exit={{ scale: 0.85, opacity: 0 }}
+                    transition={{ duration: 0.14 }}
+                    className="inline-flex items-center gap-1.5"
+                  >
+                    <Copy size={14} />
+                    <span>Copy Summary</span>
+                  </motion.span>
+                )}
+              </AnimatePresence>
             </button>
           </div>
 
@@ -106,21 +128,23 @@ export default function AISummary({ insights }) {
         </div>
 
         {keyTakeaways.length > 0 ? (
-          <div className="grid gap-3 sm:grid-cols-2">
+          <StaggerGroup mode="mount" stagger={0.045} className="grid gap-3 sm:grid-cols-2">
             {keyTakeaways.map((takeaway, index) => (
-              <div
-                key={`${takeaway}-${index}`}
-                className="group flex gap-3 rounded-2xl border border-white/[0.06] bg-slate-900/40 p-4 transition-all duration-200 hover:border-amber-500/30 hover:bg-slate-900/70"
-              >
-                <div className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-amber-500/20 text-amber-400 text-xs font-bold">
-                  {index + 1}
-                </div>
-                <p className="text-sm leading-6 text-slate-300 group-hover:text-white">
-                  {takeaway}
-                </p>
-              </div>
+              <StaggerItem key={`${takeaway}-${index}`}>
+                <SpotlightCard
+                  spotlightColor="rgba(245, 158, 11, 0.12)"
+                  className="group flex h-full gap-3 rounded-2xl border border-white/[0.06] bg-slate-900/40 p-4 transition-colors duration-200 hover:border-amber-500/35 hover:bg-slate-900/70"
+                >
+                  <div className="relative z-10 mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-amber-500/20 text-amber-400 text-xs font-bold">
+                    {index + 1}
+                  </div>
+                  <p className="relative z-10 text-sm leading-6 text-slate-300 group-hover:text-white">
+                    {takeaway}
+                  </p>
+                </SpotlightCard>
+              </StaggerItem>
             ))}
-          </div>
+          </StaggerGroup>
         ) : (
           <div className="rounded-2xl border border-white/[0.04] bg-slate-900/20 p-6 text-center text-xs text-slate-500">
             No key takeaways were identified.

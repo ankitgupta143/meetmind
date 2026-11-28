@@ -2,6 +2,8 @@
 
 import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
+import { motion } from "framer-motion";
+import { SPRING_SNAPPY } from "@/components/motion/MotionPrimitives";
 import {
   ArrowUpRight,
   Bot,
@@ -158,19 +160,29 @@ export default function WorkspaceGrid({
                 id: "chats",
                 label: `AI Chats (${query ? filteredConversations.length : savedConversations.length})`,
               },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition cursor-pointer whitespace-nowrap ${
-                  activeTab === tab.id
-                    ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/30"
-                    : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
+            ].map((tab) => {
+              const isSelected = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`relative rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                    isSelected
+                      ? "text-white"
+                      : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
+                  }`}
+                >
+                  {isSelected && (
+                    <motion.span
+                      layoutId="workspaceCollectionTabPill"
+                      transition={SPRING_SNAPPY}
+                      className="absolute inset-0 rounded-lg bg-indigo-600 shadow-md shadow-indigo-600/30"
+                    />
+                  )}
+                  <span className="relative z-10">{tab.label}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>

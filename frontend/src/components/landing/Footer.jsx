@@ -1,9 +1,12 @@
+"use client";
+
 import Link from "next/link";
 import { Sparkles } from "lucide-react";
+import { Reveal } from "@/components/motion/MotionPrimitives";
 
 export default function Footer() {
   return (
-    <footer className="relative border-t border-white/[0.08] bg-card text-muted-foreground">
+    <Reveal as="footer" y={12} className="relative border-t border-white/[0.08] bg-card text-muted-foreground">
       {/* Top subtle highlight divider */}
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-indigo-500/40 to-transparent" />
 
@@ -34,6 +37,6 @@ export default function Footer() {
       <div className="border-t border-white/[0.04] py-6 text-center text-xs text-muted-foreground">
         © 2026 MeetMind All rights reserved.
       </div>
-    </footer>
+    </Reveal>
   );
 }
