@@ -21,8 +21,8 @@ export default function Navbar() {
               <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-cyan-500"></span>
             </span>
           </div>
-          <span className="text-base font-extrabold sm:text-xl tracking-tight text-white">
-            Meet<span className="bg-gradient-to-r from-indigo-400 via-violet-300 to-cyan-300 bg-clip-text text-transparent">Mind</span>
+          <span className="text-base font-extrabold sm:text-xl tracking-tight text-foreground">
+            Meet<span className="text-primary">Mind</span>
           </span>
         </Link>
 
@@ -30,7 +30,7 @@ export default function Navbar() {
           {navLinks.map((link) => (
             <a
               key={link}
-              className="text-sm font-medium text-slate-400 transition-colors duration-200 hover:text-white"
+              className="text-sm font-medium text-muted-foreground transition-colors duration-200 hover:text-foreground"
               href={`#${link.toLowerCase().replaceAll(" ", "-")}`}
             >
               {link}
@@ -41,7 +41,7 @@ export default function Navbar() {
         <div className="flex items-center gap-1.5 sm:gap-3">
           <Link
             href="/login"
-            className="hidden rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-300 transition-colors duration-200 hover:bg-white/[0.06] hover:text-white sm:block"
+            className="hidden rounded-xl px-4 py-2.5 text-sm font-semibold text-muted-foreground transition-colors duration-200 hover:bg-white/[0.06] hover:text-foreground sm:block"
           >
             Log in
           </Link>
@@ -55,12 +55,12 @@ export default function Navbar() {
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger
               aria-label="Open site menu"
-              className="flex size-11 items-center justify-center rounded-xl text-white hover:bg-white/10 md:hidden"
+              className="flex size-11 items-center justify-center rounded-xl text-foreground hover:bg-white/10 md:hidden"
             >
               <Menu size={20} />
             </SheetTrigger>
-            <SheetContent className="safe-drawer bg-slate-950 p-4 text-white md:hidden">
-              <SheetTitle className="text-white">MeetMind</SheetTitle>
+            <SheetContent className="safe-drawer bg-slate-950 p-4 text-foreground md:hidden">
+              <SheetTitle className="text-foreground">MeetMind</SheetTitle>
               <nav aria-label="Site sections" className="mt-3 flex flex-col gap-2">
                 {navLinks.map((link) => (
                   <a key={link} onClick={() => setOpen(false)} href={`#${link.toLowerCase().replaceAll(" ", "-")}`}
@@ -79,4 +79,3 @@ export default function Navbar() {
     </nav>
   );
 }
-

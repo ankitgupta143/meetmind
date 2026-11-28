@@ -2,15 +2,15 @@ import Navbar from "./Navbar";
 import HeroSection from "./HeroSection";
 import FeaturesSection from "./FeaturesSection";
 import HowItWorks from "./HowItWorks";
-import ProductPreview from "./ProductPreview";
 import AIShowcase from "./AIShowcase";
+import SlackRecapPreview from "./SlackRecapPreview";
 import FAQSection from "./FAQSection";
 import CTASection from "./CTASection";
 import Footer from "./Footer";
 
 export default function LandingPage() {
   return (
-    <main className="relative min-h-dvh bg-[#070a13] text-slate-100 selection:bg-indigo-500/30 selection:text-white">
+    <main className="relative min-h-dvh bg-background text-foreground selection:bg-indigo-500/30 selection:text-foreground">
       {/* Top Ambient Glow Beam */}
       <div className="pointer-events-none fixed inset-x-0 top-0 z-40 h-[1px] bg-gradient-to-r from-transparent via-indigo-500/50 via-purple-500/40 to-transparent" />
       <div className="pointer-events-none fixed top-0 left-1/2 -translate-x-1/2 z-30 h-32 w-3/4 max-w-5xl bg-gradient-to-b from-indigo-500/15 via-purple-500/5 to-transparent blur-3xl" />
@@ -29,8 +29,8 @@ export default function LandingPage() {
         <HeroSection />
         <FeaturesSection />
         <HowItWorks />
-        <ProductPreview />
         <AIShowcase />
+        <SlackRecapPreview />
         <FAQSection />
         <CTASection />
         <Footer />
@@ -38,4 +38,3 @@ export default function LandingPage() {
     </main>
   );
 }
-
