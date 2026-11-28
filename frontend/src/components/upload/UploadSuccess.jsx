@@ -15,7 +15,7 @@ export default function UploadSuccess({ meeting, onClose }) {
   return (
     <div className="p-6 sm:p-10">
       <div className="text-center">
-        <CheckCircle2 size={40} className="mx-auto text-emerald-400" />
+        <CheckCircle2 size={40} className="motion-confirm mx-auto text-emerald-400" />
         <h2 className="mt-4 text-2xl font-semibold text-white">Meeting recap ready</h2>
         <p className="mt-2 text-sm text-slate-400">
           Review the transcript, decisions, and action items before sharing.

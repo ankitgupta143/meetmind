@@ -7,7 +7,7 @@ const steps = [
 
 export default function HowItWorks() {
   return (
-    <section id="how-it-works" className="scroll-mt-24 border-y border-border bg-card py-14 sm:py-20">
+    <section id="how-it-works" className="motion-scroll scroll-mt-24 border-y border-border bg-card py-14 sm:py-20">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <h2 className="max-w-xl text-balance text-3xl font-semibold tracking-tight sm:text-5xl">
           From recording to follow-up

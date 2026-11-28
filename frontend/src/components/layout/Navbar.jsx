@@ -73,7 +73,7 @@ const Navbar = ({ onMenuClick, menuButton, menuOpen }) => {
         <button
           onClick={() => setOpen(true)}
           aria-label="Upload meeting"
-          className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg bg-primary px-2.5 py-2.5 sm:px-3.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-indigo-200 active:scale-[0.98]"
+          className="motion-press flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg bg-primary px-2.5 py-2.5 sm:px-3.5 text-sm font-semibold text-primary-foreground hover:bg-indigo-200"
         >
           <UploadCloud size={17} />
           <span className="hidden sm:inline">Upload Meeting</span>

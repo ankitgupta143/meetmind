@@ -56,7 +56,7 @@ export default function SearchResults({
         </span>
       </div>
 
-      <div className="space-y-3">
+      <div className="motion-stagger space-y-3">
         {results.map((item) => (
           <SearchCard key={item.id} item={item} />
         ))}

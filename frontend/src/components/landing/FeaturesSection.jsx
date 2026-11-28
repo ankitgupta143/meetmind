@@ -2,7 +2,7 @@ import { features } from "./data/features";
 
 export default function FeaturesSection() {
   return (
-    <section id="features" className="relative mx-auto max-w-7xl px-6 py-24 sm:py-32">
+    <section id="features" className="motion-scroll relative mx-auto max-w-7xl px-6 py-24 sm:py-32">
       {/* Background radial glow */}
       <div className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-[400px] w-full max-w-3xl bg-indigo-600/10 blur-[130px]" />
 

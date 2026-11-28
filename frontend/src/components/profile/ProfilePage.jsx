@@ -166,7 +166,7 @@ const ProfileForm = ({ user, updateUser }) => {
   };
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8 pb-10">
+    <div className="motion-stagger mx-auto max-w-6xl space-y-8 pb-10">
       <ProfileHeader />
 
       <ProfileAvatar

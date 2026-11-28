@@ -3,7 +3,7 @@ import { ArrowRight, Sparkles } from "lucide-react";
 
 export default function CTASection() {
   return (
-    <section className="relative px-6 pb-24 sm:pb-32">
+    <section className="motion-scroll relative px-6 pb-24 sm:pb-32">
       <div className="relative mx-auto max-w-7xl overflow-hidden rounded-[3rem] border border-indigo-500/30 bg-gradient-to-r from-primary/15 via-card to-primary/10 px-7 py-16 text-center text-foreground shadow-[0_25px_70px_-15px_rgba(99,102,241,0.3)] backdrop-blur-2xl sm:px-14 sm:py-24">
         {/* Top specular highlight */}
         <div className="pointer-events-none absolute inset-x-12 top-0 h-[1px] bg-gradient-to-r from-transparent via-indigo-400/50 to-transparent" />

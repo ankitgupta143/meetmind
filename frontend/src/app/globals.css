@@ -612,9 +612,102 @@ body {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     scroll-behavior: auto !important;
+    animation-delay: 0ms !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+    transition-delay: 0ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+.motion-faq-answer {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+
+.motion-faq-answer[aria-hidden="true"] {
+  grid-template-rows: 0fr;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    --motion-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  @keyframes content-enter {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes confirm-enter {
+    0% { opacity: 0; scale: 0.75; }
+    65% { scale: 1.08; }
+    100% { opacity: 1; scale: 1; }
+  }
+
+  .motion-enter,
+  .motion-stagger > :nth-child(-n+6):not(.animate-pulse) {
+    animation: content-enter 280ms var(--motion-ease-out) backwards;
+  }
+
+  .motion-stagger > :nth-child(2) { animation-delay: 35ms; }
+  .motion-stagger > :nth-child(3) { animation-delay: 70ms; }
+  .motion-stagger > :nth-child(4) { animation-delay: 105ms; }
+  .motion-stagger > :nth-child(5) { animation-delay: 140ms; }
+  .motion-stagger > :nth-child(6) { animation-delay: 175ms; }
+
+  .motion-enter:focus-within,
+  .motion-stagger > :focus-within {
+    animation: none;
+  }
+
+  .motion-press {
+    transition: color 150ms, background-color 150ms, border-color 150ms,
+      box-shadow 150ms, scale 140ms var(--motion-ease-out);
+  }
+
+  .motion-press:active:not(:disabled, [aria-disabled="true"]) {
+    scale: 0.97;
+  }
+
+  .motion-dialog-backdrop {
+    transition: opacity 180ms ease-out;
+  }
+
+  .motion-dialog-backdrop:is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+  }
+
+  .motion-dialog-popup {
+    transition: opacity 180ms ease-out, scale 240ms var(--motion-ease-out);
+  }
+
+  .motion-dialog-popup[data-starting-style] {
+    opacity: 0;
+    scale: 0.97;
+  }
+
+  .motion-confirm {
+    animation: confirm-enter 380ms var(--motion-ease-out) backwards;
+  }
+
+  .motion-faq-answer {
+    transition: grid-template-rows 240ms var(--motion-ease-out);
+  }
+
+  @supports (animation-timeline: view()) and (animation-range: entry 0% entry 30%) {
+    @keyframes section-enter {
+      from { opacity: 0.75; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .motion-scroll {
+      animation: section-enter linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 30%;
+    }
+
+    .motion-scroll:focus-within { animation: none; }
   }
 }
 

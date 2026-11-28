@@ -8,7 +8,7 @@ export default function FAQSection() {
   const [open, setOpen] = useState(0);
 
   return (
-    <section id="faq" className="relative mx-auto max-w-4xl px-6 py-24 sm:py-32">
+    <section id="faq" className="motion-scroll relative mx-auto max-w-4xl px-6 py-24 sm:py-32">
       {/* Ambient glow */}
       <div className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-[300px] w-3/4 max-w-2xl bg-indigo-600/10 blur-[130px]" />
 
@@ -38,6 +38,9 @@ export default function FAQSection() {
               }`}
             >
               <button
+                type="button"
+                aria-expanded={isOpen}
+                aria-controls={`faq-answer-${index}`}
                 onClick={() => setOpen(isOpen ? -1 : index)}
                 className="flex w-full items-center justify-between p-5 sm:p-6 text-left font-semibold text-sm sm:text-base text-foreground"
               >
@@ -48,11 +51,13 @@ export default function FAQSection() {
                   }`}
                 />
               </button>
-              {isOpen && (
-                <div className="px-5 sm:px-6 pb-6 pt-1 text-xs sm:text-sm leading-relaxed text-muted-foreground border-t border-white/[0.04]">
-                  {item.answer}
+              <div id={`faq-answer-${index}`} aria-hidden={!isOpen} className="motion-faq-answer">
+                <div className="min-h-0 overflow-hidden">
+                  <div className="px-5 sm:px-6 pb-6 pt-1 text-xs sm:text-sm leading-relaxed text-muted-foreground border-t border-white/[0.04]">
+                    {item.answer}
+                  </div>
                 </div>
-              )}
+              </div>
             </div>
           );
         })}

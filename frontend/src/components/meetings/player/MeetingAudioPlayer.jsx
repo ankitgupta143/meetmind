@@ -125,13 +125,13 @@ export default function MeetingAudioPlayer() {
                 type="button"
                 onClick={togglePlay}
                 disabled={recordingLoading || Boolean(recordingError)}
-                className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-violet-500 text-white shadow-lg shadow-indigo-600/30 transition hover:scale-105 active:scale-95 cursor-pointer"
+                className="motion-press flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-violet-500 text-white shadow-lg shadow-indigo-600/30 motion-safe:enabled:hover:scale-105 cursor-pointer"
                 title={isPlaying ? "Pause" : "Play"}
               >
                 {isPlaying ? (
-                  <Pause size={18} className="fill-white" />
+                  <Pause key="pause" size={18} className="motion-confirm fill-white" />
                 ) : (
-                  <Play size={18} className="fill-white ml-0.5" />
+                  <Play key="play" size={18} className="motion-confirm fill-white ml-0.5" />
                 )}
               </button>
 

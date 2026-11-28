@@ -2,7 +2,7 @@ import { Bot, Quote } from "lucide-react";
 
 export default function AIShowcase() {
   return (
-    <section className="border-y border-border bg-card py-14 sm:py-20">
+    <section className="motion-scroll border-y border-border bg-card py-14 sm:py-20">
       <div className="mx-auto grid max-w-7xl items-center gap-7 px-4 sm:gap-10 sm:px-6 lg:grid-cols-2 lg:gap-12">
         <div className="min-w-0">
           <h2 className="max-w-lg text-balance text-3xl font-semibold tracking-tight sm:text-5xl">

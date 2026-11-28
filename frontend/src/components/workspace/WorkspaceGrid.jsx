@@ -236,7 +236,7 @@ export default function WorkspaceGrid({
                   )}
                 </div>
               ) : (
-                <div className="grid gap-3.5 md:grid-cols-2">
+                <div className="motion-stagger grid gap-3.5 md:grid-cols-2">
                   {filteredPinned.map((item) => (
                     <div
                       key={`pinned-${item.id}`}
@@ -343,7 +343,7 @@ export default function WorkspaceGrid({
                   )}
                 </div>
               ) : (
-                <div className="grid gap-3.5 md:grid-cols-2">
+                <div className="motion-stagger grid gap-3.5 md:grid-cols-2">
                   {filteredFavorites.map((item) => (
                     <div
                       key={`fav-${item.id}`}
@@ -461,7 +461,7 @@ export default function WorkspaceGrid({
                   <p>{query ? "No deliverables match your search." : "No action items found across your meetings yet."}</p>
                 </div>
               ) : (
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="motion-stagger grid gap-3 sm:grid-cols-2">
                   {filteredActions.map((item, idx) => {
                     const isCompleted = item.status === "completed";
                     const priorityColors = {
@@ -599,7 +599,7 @@ export default function WorkspaceGrid({
                   )}
                 </div>
               ) : (
-                <div className="grid gap-3.5 md:grid-cols-2">
+                <div className="motion-stagger grid gap-3.5 md:grid-cols-2">
                   {filteredConversations.map((chat) => (
                     <button
                       key={chat.id}

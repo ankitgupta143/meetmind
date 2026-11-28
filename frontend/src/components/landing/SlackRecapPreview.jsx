@@ -2,7 +2,7 @@ import { ArrowUpRight, Check, Hash, Sparkles } from "lucide-react";
 
 export default function SlackRecapPreview() {
   return (
-    <section aria-labelledby="share-recap-heading" className="py-14 sm:py-20">
+    <section aria-labelledby="share-recap-heading" className="motion-scroll py-14 sm:py-20">
       <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 sm:px-6 lg:grid-cols-2 lg:gap-16">
         <div className="min-w-0">
           <h2 id="share-recap-heading" className="max-w-lg text-balance text-3xl font-semibold tracking-tight sm:text-5xl">

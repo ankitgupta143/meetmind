@@ -32,7 +32,7 @@ export default function MessageBubble({
 
   return (
     <div
-      className={`mb-6 flex gap-2 sm:gap-3.5 ${
+      className={`motion-enter mb-6 flex gap-2 sm:gap-3.5 ${
         isUser ? "flex-row-reverse" : ""
       }`}
     >

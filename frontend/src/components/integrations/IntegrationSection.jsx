@@ -10,7 +10,7 @@ const IntegrationSection = ({ section, onOpen }) => (
         <p className="mt-0.5 text-xs text-slate-400">{section.description}</p>
       )}
     </div>
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    <div className="motion-stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {section.integrations.map((integration) => (
         <IntegrationCard
           key={integration.id}

@@ -161,7 +161,7 @@ export default function GlobalAIAssistant() {
                 </button>
 
                 {scopeDropdownOpen && (
-                  <div className="absolute right-0 mt-1.5 w-48 rounded-xl border border-white/[0.08] bg-slate-900/95 p-1 shadow-xl backdrop-blur-xl z-30 space-y-0.5">
+                  <div className="motion-enter absolute right-0 mt-1.5 w-48 rounded-xl border border-white/[0.08] bg-slate-900/95 p-1 shadow-xl backdrop-blur-xl z-30 space-y-0.5">
                     {SCOPE_OPTIONS.map((opt) => (
                       <button
                         key={opt.id}
@@ -207,7 +207,7 @@ export default function GlobalAIAssistant() {
                   Ask MeetMind to connect the dots across conversations,
                   decisions, speaker sentiment, and cross-team commitments.
                 </p>
-                <div className="mt-8 grid gap-3 sm:grid-cols-2">
+                <div className="motion-stagger mt-8 grid gap-3 sm:grid-cols-2">
                   {GLOBAL_ASSISTANT_PROMPTS.map(
                     ({ icon: Icon, title, subtitle }) => (
                       <button
@@ -243,7 +243,7 @@ export default function GlobalAIAssistant() {
                   return (
                     <div
                       key={message.id || message._id || index}
-                      className={`group flex gap-2 sm:gap-3.5 ${
+                      className={`motion-enter group flex gap-2 sm:gap-3.5 ${
                         message.role === "user" ? "justify-end" : ""
                       }`}
                     >

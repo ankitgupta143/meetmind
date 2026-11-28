@@ -132,7 +132,7 @@ export default function UploadProgress({
         <div className="mt-5 h-2.5 overflow-hidden rounded-full bg-slate-800/80 border border-white/[0.06]">
           <div
             style={{ width: `${progress}%` }}
-            className="h-full rounded-full bg-gradient-to-r from-indigo-500 via-violet-500 to-cyan-400 transition-all duration-500 ease-out shadow-md"
+            className="h-full rounded-full bg-gradient-to-r from-indigo-500 via-violet-500 to-cyan-400 transition-[width] duration-500 ease-out shadow-md"
           />
         </div>
 
