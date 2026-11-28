@@ -31,14 +31,14 @@ export function MeetingAudioProvider({ meeting, children }) {
   useEffect(() => {
     if (!meetingId || !hasRecording) return;
     const controller = new AbortController();
-    let objectUrl;
-    api.get(`/meetings/${meetingId}/recording`, {
-      responseType: "blob",
+    const path = `/meetings/${encodeURIComponent(meetingId)}/recording/playback`;
+    api.post(path, {}, {
       signal: controller.signal,
     }).then(({ data }) => {
       if (controller.signal.aborted) return;
-      objectUrl = URL.createObjectURL(data);
-      setRecording({ meetingId, attempt: loadAttempt, url: objectUrl });
+      if (!data?.token) throw new Error("Missing playback authorization.");
+      const url = api.getUri({ url: path, params: { token: data.token } });
+      setRecording({ meetingId, attempt: loadAttempt, url });
     }).catch(() => {
       if (!controller.signal.aborted) {
         setRecording({ meetingId, attempt: loadAttempt, error: "Recording playback is unavailable." });
@@ -46,7 +46,6 @@ export function MeetingAudioProvider({ meeting, children }) {
     });
     return () => {
       controller.abort();
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
   }, [meetingId, hasRecording, loadAttempt]);
   const fallbackDuration = Math.max(
@@ -294,7 +293,7 @@ export function MeetingAudioProvider({ meeting, children }) {
           preload="metadata"
           onError={() => {
             setIsPlaying(false);
-            setRecording({ meetingId, attempt: loadAttempt, error: "This recording could not be played." });
+            setRecording({ meetingId, attempt: loadAttempt, error: "This recording could not be played. Try loading it again." });
           }}
           className="hidden"
         />

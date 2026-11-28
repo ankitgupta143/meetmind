@@ -3,7 +3,11 @@ import { once } from "node:events";
 import { PassThrough } from "node:stream";
 import test from "node:test";
 import cloudinary from "../src/config/cloudinary.js";
-import { streamRecordingController } from "../src/controllers/recording.controller.js";
+import {
+  authenticateRecordingPlayback,
+  recordingPlaybackTicketController,
+  streamRecordingController,
+} from "../src/controllers/recording.controller.js";
 import { authenticate } from "../src/middlewares/auth.middleware.js";
 import { errorHandler } from "../src/middlewares/error.middleware.js";
 import Meeting from "../src/models/Meeting.js";
@@ -26,10 +30,14 @@ const recording = {
 };
 const mockSignedUrl = "https://api.cloudinary.com/v1_1/test/video/download?signature=fixture";
 
-async function endpointRequest(userId) {
+async function endpointRequest(userId, { ticket, range, issueTicket = false, id = meetingId } = {}) {
   const req = {
-    headers: userId ? { authorization: `Bearer ${generateAccessToken({ userId, role: "user" })}` } : {},
-    params: { id: meetingId },
+    headers: {
+      ...(userId ? { authorization: `Bearer ${generateAccessToken({ userId, role: "user" })}` } : {}),
+      ...(range ? { range } : {}),
+    },
+    params: { id },
+    query: { token: ticket },
   };
   const res = new PassThrough();
   const headers = new Map();
@@ -42,9 +50,10 @@ async function endpointRequest(userId) {
   res.json = (value) => res.end(JSON.stringify(value));
 
   const finished = once(res, "finish");
-  authenticate(req, res, () => streamRecordingController(
-    req, res, (error) => errorHandler(error, req, res),
-  ));
+  const auth = ticket !== undefined ? authenticateRecordingPlayback : authenticate;
+  const controller = issueTicket ? recordingPlaybackTicketController : streamRecordingController;
+  auth(req, res, () => controller(req, res, (error) => errorHandler(error, req, res))
+    .catch((error) => errorHandler(error, req, res)));
   await finished;
   return {
     status: res.statusCode,
@@ -94,6 +103,34 @@ test("only account A can retrieve its recording; account B and anonymous callers
   assert.equal(lookup.mock.callCount(), 3);
   assert.equal(sign.mock.callCount(), 1);
   assert.equal(fetchRecording.mock.callCount(), 1);
+
+  deleted = false;
+  const playback = await endpointRequest(ownerId, { issueTicket: true });
+  assert.equal(playback.status, 200);
+  const { token } = JSON.parse(playback.body);
+  assert.equal((await endpointRequest(otherId, { issueTicket: true })).status, 404);
+  assert.equal((await endpointRequest(null, { issueTicket: true })).status, 401);
+  assert.equal((await endpointRequest(null, { ticket: token, id: "000000000000000000000004" })).status, 401);
+  assert.equal((await endpointRequest(null, { ticket: token + "invalid" })).status, 401);
+  fetchRecording.mock.mockImplementation(async (url, options) => {
+    assert.equal(url, mockSignedUrl);
+    assert.equal(options.headers.Range, "bytes=2-5");
+    return new Response("ivat", {
+      status: 206,
+      headers: {
+        "Content-Type": "video/mp4",
+        "Content-Range": "bytes 2-5/13",
+        "Content-Length": "4",
+      },
+    });
+  });
+  const partial = await endpointRequest(null, { ticket: token, range: "bytes=2-5" });
+  assert.equal(partial.status, 206);
+  assert.equal(partial.headers.get("content-range"), "bytes 2-5/13");
+  assert.equal(partial.headers.get("content-length"), "4");
+  assert.equal(partial.body, "ivat");
+  deleted = true;
+  assert.equal((await endpointRequest(null, { ticket: token })).status, 404);
 });
 
 test("a non-owner cannot queue deletion, and the owner gets an immediate cleanup receipt", async (t) => {

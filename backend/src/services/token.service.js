@@ -41,6 +41,26 @@ export function verifyAccessToken(token) {
   });
 }
 
+export function createRecordingPlaybackToken(userId, meetingId) {
+  return jwt.sign({ meetingId }, getAccessTokenSecret(), {
+    subject: String(userId),
+    issuer: JWT_ISSUER,
+    audience: "meetmind-recording-playback",
+    expiresIn: "2h",
+    algorithm: "HS256",
+  });
+}
+
+export function verifyRecordingPlaybackToken(token, meetingId) {
+  const claims = jwt.verify(token, getAccessTokenSecret(), {
+    issuer: JWT_ISSUER,
+    audience: "meetmind-recording-playback",
+    algorithms: ["HS256"],
+  });
+  if (claims.meetingId !== meetingId || !claims.sub) throw new Error("Invalid playback token.");
+  return claims.sub;
+}
+
 export function generateRefreshToken(){
     return crypto.randomBytes(64).toString("hex");
 }

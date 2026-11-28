@@ -84,10 +84,14 @@ function storageUnavailable() {
   });
 }
 
-export async function openRecording(recording, signal) {
+export async function openRecording(recording, signal, range) {
   try {
-    const response = await fetch(signedRecordingUrl(recording), { signal, redirect: "error" });
-    if (response.ok && response.body) return response;
+    const response = await fetch(signedRecordingUrl(recording), {
+      signal,
+      redirect: "error",
+      headers: range ? { Range: range } : undefined,
+    });
+    if ((response.ok || response.status === 416) && response.body) return response;
     throw new Error("Cloudinary did not return recording bytes.");
   } catch {
     throw storageUnavailable();
