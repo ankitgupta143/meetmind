@@ -53,6 +53,24 @@ test("a connection without a valid webhook cannot dispatch", async (t) => {
   assert.equal(update.mock.callCount(), 0);
 });
 
+test("a meeting awaiting cleanup cannot be posted to Slack", async (t) => {
+  const { update, fetchStub } = stubSlack(t, webhook, async () => new Response("ok"));
+  Meeting.findOne.mock.mockImplementation((filter) => ({
+    lean: async () => {
+      assert.deepEqual(filter, {
+        _id: request.meetingId,
+        ownerId: request.userId,
+        status: { $ne: "deleted" },
+      });
+      return null;
+    },
+  }));
+  await assert.rejects(postMeetingToSlack(request), { code: "MEETING_NOT_FOUND" });
+  assert.equal(MeetingInsights.findOne.mock.callCount(), 0);
+  assert.equal(fetchStub.mock.callCount(), 0);
+  assert.equal(update.mock.callCount(), 0);
+});
+
 test("the integration list exposes only webhook configuration status", async (t) => {
   t.mock.method(Integration, "find", () => ({
     lean: async () => [{ provider: "slack", config: { webhookUrl: webhook } }],

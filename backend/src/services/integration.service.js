@@ -249,7 +249,11 @@ export async function postMeetingToSlack({
   }
 
   // 2. Fetch meeting and insights
-  const meeting = await Meeting.findOne({ _id: meetingId, ownerId: userId }).lean();
+  const meeting = await Meeting.findOne({
+    _id: meetingId,
+    ownerId: userId,
+    status: { $ne: "deleted" },
+  }).lean();
   if (!meeting) {
     const error = new Error("Meeting not found.");
     error.code = "MEETING_NOT_FOUND";
