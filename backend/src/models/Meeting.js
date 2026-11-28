@@ -51,6 +51,7 @@ const meetingSchema = new Schema(
     recording: {
       url: {
         type: String,
+        select: false,
         default: null,
       },
 
@@ -58,6 +59,10 @@ const meetingSchema = new Schema(
         type: String,
         default: null,
       },
+
+      deliveryType: String,
+      resourceType: String,
+      format: String,
 
       fileName: {
         type: String,
@@ -114,6 +119,10 @@ const meetingSchema = new Schema(
       maxlength: 2000,
     },
 
+    deletionRetryAt: { type: Date, select: false },
+    deletionAttempts: { type: Number, select: false },
+    deletionLease: { type: String, select: false },
+
     isFavorite: {
       type: Boolean,
       default: false,
@@ -134,6 +143,8 @@ meetingSchema.index({ ownerId: 1, isFavorite: 1 });
 meetingSchema.index({ ownerId: 1, isPinned: 1 });
 
 meetingSchema.index({ source: 1, processingStatus: 1, createdAt: 1 });
+
+meetingSchema.index({ status: 1, deletionRetryAt: 1 });
 
 const Meeting = mongoose.model("Meeting", meetingSchema);
 export default Meeting;

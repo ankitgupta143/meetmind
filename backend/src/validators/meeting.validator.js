@@ -47,7 +47,7 @@ export const updateMeetingSchema = z.object({
 
   isPinned: z.boolean().optional(),
 
-  status: z.enum(["draft", "ready", "archived", "deleted"]).optional(),
+  status: z.enum(["draft", "ready", "archived"]).optional(),
 }).strict();
 
 export const assistantMessageSchema = z.object({

@@ -1,4 +1,5 @@
 import express from "express";
+import { streamRecordingController } from "../controllers/recording.controller.js";
 import { authenticate } from "../middlewares/auth.middleware.js";
 import {
   createMeetingController,
@@ -51,6 +52,7 @@ router.patch(
 );
 router.delete("/:id", authenticate, deleteMeetingController);
 router.post("/:id/retry-processing", authenticate, retryMeetingProcessingController);
+router.get("/:id/recording", authenticate, streamRecordingController);
 router.get("/:id/transcript", authenticate, getMeetingTranscriptController);
 router.get("/:id/insights", authenticate, getMeetingInsightsController);
 router.post(

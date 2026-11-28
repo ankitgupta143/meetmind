@@ -41,6 +41,9 @@ const WAVEFORM_BARS = [
 export default function MeetingAudioPlayer() {
   const {
     duration,
+    recordingLoading,
+    recordingError,
+    retryRecording,
     currentTime,
     progressPercentage,
     isPlaying,
@@ -108,6 +111,12 @@ export default function MeetingAudioPlayer() {
           <div className="absolute -bottom-10 left-1/2 -translate-x-1/2 h-32 w-96 rounded-full bg-gradient-to-t from-indigo-500/10 via-violet-500/5 to-transparent dark:from-indigo-500/20 dark:via-violet-500/10 blur-2xl" />
         </div>
 
+        {recordingLoading && <p role="status" className="mb-2 text-xs text-muted-foreground">Loading recording...</p>}
+        {recordingError && (
+          <p role="alert" className="mb-2 text-xs text-foreground">
+            {recordingError} <button type="button" onClick={retryRecording} className="font-semibold underline">Retry</button>
+          </p>
+        )}
         <div className="relative z-10 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           {/* Left: Controls & Current Speaker Pill */}
           <div className="flex items-center justify-between sm:justify-start gap-3 sm:gap-4">
@@ -124,6 +133,7 @@ export default function MeetingAudioPlayer() {
               <button
                 type="button"
                 onClick={togglePlay}
+                disabled={recordingLoading || Boolean(recordingError)}
                 className="flex size-11 items-center justify-center rounded-2xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-violet-500 text-white shadow-lg shadow-indigo-600/30 transition hover:scale-105 active:scale-95 cursor-pointer"
                 title={isPlaying ? "Pause" : "Play"}
               >

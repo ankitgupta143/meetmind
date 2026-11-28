@@ -135,6 +135,12 @@ export function errorHandler(err, req, res, next) {
     });
   }
 
+  if (err.code === "RECORDING_STORAGE_UNAVAILABLE" || err.code === "MEETING_DELETE_REQUIRED") {
+    return res.status(err.code === "RECORDING_STORAGE_UNAVAILABLE" ? 502 : 400).json({
+      success: false, message: err.message,
+    });
+  }
+
   if (err.code === "MEETING_PROCESSING") {
     return res.status(409).json({ success: false, message: err.message });
   }

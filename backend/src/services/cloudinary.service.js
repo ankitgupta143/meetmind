@@ -41,8 +41,9 @@ export const uploadMeetingToCloudinary = (buffer, options = {}) => {
     const uploadStream = cloudinary.uploader.upload_stream(
       {
         folder: "meetmind/meetings",
-        resource_type: "auto",
+        resource_type: "video",
         ...options,
+        type: "authenticated",
       },
       (error, result) => {
         if (error) {
@@ -55,37 +56,25 @@ export const uploadMeetingToCloudinary = (buffer, options = {}) => {
   });
 };
 
-export const deleteMeetingFromCloudinary = async (
-  publicId,
-  resourceType = "video",
-) => {
-  if (!publicId) return { result: "no_public_id" };
+export async function deleteMeetingFromCloudinary(recording) {
+  if (!recording?.publicId) return;
 
-  try {
-    const res = await cloudinary.uploader.destroy(publicId, {
-      resource_type: resourceType,
-    });
-
-    if (res?.result === "ok") {
-      return res;
-    }
-
-    // Fallback: If Cloudinary stored an audio file as "raw", destroy with raw
-    if (res?.result === "not found" && resourceType !== "raw") {
-      const fallback = await cloudinary.uploader.destroy(publicId, {
-        resource_type: "raw",
+  const resourceTypes = recording.resourceType ? [recording.resourceType] : ["video", "raw"];
+  // Legacy records can have been moved to authenticated delivery before their metadata was saved.
+  const types = ["authenticated", "private"].includes(recording.deliveryType)
+    ? [recording.deliveryType]
+    : ["upload", "authenticated"];
+  for (const type of types) {
+    for (const resourceType of resourceTypes) {
+      const response = await cloudinary.uploader.destroy(recording.publicId, {
+        resource_type: resourceType,
+        type,
+        invalidate: true,
+        timeout: 30_000,
       });
-      return fallback;
-    }
-
-    return res;
-  } catch (error) {
-    try {
-      return await cloudinary.uploader.destroy(publicId, {
-        resource_type: "raw",
-      });
-    } catch (_) {
-      throw error;
+      if (!["ok", "not found"].includes(response?.result)) {
+        throw new Error("Cloudinary did not confirm recording deletion.");
+      }
     }
   }
-};
+}

@@ -70,7 +70,7 @@ export default function DeleteMeetingModal({
     setIsDeleting(true);
     try {
       await api.delete(`/meetings/${meetingId}`);
-      toast.success(`"${meetingTitle}" has been deleted.`);
+      toast.success(`"${meetingTitle}" was removed. Recording cleanup is queued.`);
 
       if (onDeleted) {
         onDeleted(meetingId);

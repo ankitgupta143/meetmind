@@ -1,7 +1,5 @@
 import mongoose from "mongoose";
 import Meeting from "../models/Meeting.js";
-import Transcript from "../models/Transcript.js";
-import MeetingInsights from "../models/MeetingInsights.js";
 import { deleteMeetingFromCloudinary, uploadMeetingToCloudinary } from "./cloudinary.service.js";
 
 function escapeRegex(text) {
@@ -113,12 +111,17 @@ export async function createMeeting({ userId, file }) {
 
   const result = await uploadMeetingToCloudinary(file.buffer, {
     folder: "meetmind/meetings",
-    resource_type: "auto",
+    resource_type: "video",
   });
 
   const title = file.originalname.replace(/\.[^/.]+$/, "").trim();
 
   try {
+    if (result.type !== "authenticated" || !result.public_id || !result.format || !result.resource_type) {
+      const error = new Error("Private recording storage could not be confirmed.");
+      error.code = "RECORDING_STORAGE_UNAVAILABLE";
+      throw error;
+    }
     const meeting = await Meeting.create({
       ownerId: new mongoose.Types.ObjectId(userId),
       title: title || "Untitled Meeting",
@@ -128,7 +131,9 @@ export async function createMeeting({ userId, file }) {
       processingStatus: "pending",
       durationSeconds: result.duration || 0,
       recording: {
-        url: result.secure_url || result.url,
+        deliveryType: "authenticated",
+        resourceType: result.resource_type,
+        format: result.format,
         publicId: result.public_id,
         fileName: file.originalname,
         fileSize: file.size,
@@ -143,15 +148,13 @@ export async function createMeeting({ userId, file }) {
     // an orphaned file in Cloudinary.
     if (result.public_id) {
       try {
-        await deleteMeetingFromCloudinary(
-          result.public_id,
-          result.resource_type
-        );
-      } catch (cleanupError) {
-        console.error(
-          "Failed to clean up Cloudinary recording:",
-          cleanupError
-        );
+        await deleteMeetingFromCloudinary({
+          publicId: result.public_id,
+          resourceType: result.resource_type,
+          deliveryType: result.type,
+        });
+      } catch {
+        console.error("Failed to clean up a recording after meeting creation failed.");
       }
     }
 
@@ -225,9 +228,12 @@ export async function updateMeeting({ meetingId, userId, updates = {} }) {
     setOperations.isPinned = Boolean(updates.isPinned);
   }
 
-  if (updates.status !== undefined) {
-    setOperations.status = updates.status;
+  if (updates.status === "deleted") {
+    const error = new Error("Use the meeting deletion endpoint to delete a meeting.");
+    error.code = "MEETING_DELETE_REQUIRED";
+    throw error;
   }
+  if (updates.status !== undefined) setOperations.status = updates.status;
 
   if (Object.keys(setOperations).length === 0) {
     const error = new Error("No fields provided to update.");
@@ -269,47 +275,24 @@ export async function deleteMeeting({ meetingId, userId }) {
   const meetingObjectId = new mongoose.Types.ObjectId(meetingId);
   const userObjectId = new mongoose.Types.ObjectId(userId);
 
-  // 1. Permanently remove meeting document from MongoDB
-  const meeting = await Meeting.findOneAndDelete({
-    _id: meetingObjectId,
-    ownerId: userObjectId,
+  const ownerFilter = { _id: meetingObjectId, ownerId: userObjectId };
+  const meeting = await Meeting.findOneAndUpdate({
+    ...ownerFilter,
+    status: { $ne: "deleted" },
     processingStatus: { $ne: "processing" },
-  }).lean();
+  }, {
+    $set: { status: "deleted", deletionRetryAt: new Date(), deletionAttempts: 0 },
+  }, { new: true }).select("_id").lean();
 
-  if (!meeting) {
-    if (await Meeting.exists({ _id: meetingObjectId, ownerId: userObjectId, processingStatus: "processing" })) {
-      const error = new Error("Wait for processing to finish before deleting this meeting.");
-      error.code = "MEETING_PROCESSING";
-      throw error;
-    }
-    const error = new Error("Meeting not found.");
-    error.code = "MEETING_NOT_FOUND";
+  if (meeting || await Meeting.exists({ ...ownerFilter, status: "deleted", deletionRetryAt: { $exists: true } })) {
+    return { id: meetingObjectId, deleted: true, cleanupPending: true };
+  }
+  if (await Meeting.exists({ ...ownerFilter, processingStatus: "processing", status: { $ne: "deleted" } })) {
+    const error = new Error("Wait for processing to finish before deleting this meeting.");
+    error.code = "MEETING_PROCESSING";
     throw error;
   }
-
-  // 2. Cascade delete associated Transcripts & MeetingInsights from MongoDB
-  await Promise.allSettled([
-    Transcript.deleteMany({ meetingId: meetingObjectId }),
-    MeetingInsights.deleteMany({ meetingId: meetingObjectId }),
-  ]);
-
-  // 3. Safely clean up Cloudinary storage if recording was uploaded
-  if (meeting.recording?.publicId) {
-    try {
-      const resourceType = meeting.recording.mimeType?.startsWith("video")
-        ? "video"
-        : "video";
-      await deleteMeetingFromCloudinary(meeting.recording.publicId, resourceType);
-    } catch (cleanupError) {
-      console.warn(
-        `[Meeting Delete] Cloudinary cleanup failed for ${meeting._id}:`,
-        cleanupError.message
-      );
-    }
-  }
-
-  return {
-    id: meeting._id,
-    deleted: true,
-  };
+  const error = new Error("Meeting not found.");
+  error.code = "MEETING_NOT_FOUND";
+  throw error;
 }

@@ -32,7 +32,7 @@ export async function processNextMeeting() {
     {
       source: "upload",
       status: { $ne: "deleted" },
-      "recording.url": { $type: "string", $ne: "" },
+      "recording.publicId": { $type: "string", $ne: "" },
       $or: [
         { processingStatus: "pending", processingRetryAt: null },
         { processingStatus: "pending", processingRetryAt: { $lte: now } },

@@ -1,5 +1,5 @@
 import { DeepgramClient } from "@deepgram/sdk";
-import Meeting from "../models/Meeting.js";
+import { getRecordingForOwner, signedRecordingUrl } from "./recording.service.js";
 
 const deepgram = new DeepgramClient({
   apiKey: process.env.DEEPGRAM_API_KEY,
@@ -16,27 +16,9 @@ export async function diarizeMeeting(meetingIdOrOptions, maybeUserId) {
       ? meetingIdOrOptions.userId
       : maybeUserId;
 
-  const meeting = await Meeting.findOne({
-    _id: meetingId,
-    ownerId: userId,
-    status: { $ne: "deleted" },
-  });
-
-  if (!meeting) {
-    throw new Error("Meeting not found.");
-  }
-
-  if (!meeting.recording?.url) {
-    throw new Error("Meeting recording not found.");
-  }
-
-  const recordingUrl = new URL(meeting.recording.url);
-  if (recordingUrl.protocol !== "https:" || !recordingUrl.hostname.endsWith("cloudinary.com")) {
-    throw new Error("Invalid or untrusted recording URL source.");
-  }
-
+  const recording = await getRecordingForOwner({ meetingId, userId });
   const response = await deepgram.listen.v1.media.transcribeUrl({
-    url: meeting.recording.url,
+    url: signedRecordingUrl(recording),
     model: "nova-3",
     diarize_model: "latest",
     utterances: true,

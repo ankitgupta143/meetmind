@@ -1,4 +1,5 @@
 import Groq from "groq-sdk";
+import { getRecordingForOwner, openRecording } from "./recording.service.js";
 import Meeting from "../models/Meeting.js";
 import Transcript from "../models/Transcript.js";
 
@@ -20,22 +21,8 @@ export async function transcribeMeeting({
     throw new Error("Meeting not found.");
   }
 
-  if (!meeting.recording?.url) {
-    throw new Error("Meeting recording not found.");
-  }
-
-  const recordingUrl = new URL(meeting.recording.url);
-  if (recordingUrl.protocol !== "https:" || !recordingUrl.hostname.endsWith("cloudinary.com")) {
-    throw new Error("Invalid or untrusted recording URL source.");
-  }
-
-  const response = await fetch(meeting.recording.url, { signal: AbortSignal.timeout(30_000), redirect: "error" });
-
-  if (!response.ok) {
-    throw Object.assign(new Error("Failed to download the recording from Cloudinary."), {
-      status: response.status,
-    });
-  }
+  const recording = await getRecordingForOwner({ meetingId, userId });
+  const response = await openRecording(recording, AbortSignal.timeout(30_000));
 
   const arrayBuffer = await response.arrayBuffer();
   const buffer = Buffer.from(arrayBuffer);
@@ -58,10 +45,10 @@ export async function transcribeMeeting({
 
   const file = new File(
     [buffer],
-    meeting.recording.fileName || "meeting-recording.mp4",
+    recording.fileName || "meeting-recording.mp4",
     {
       type:
-        meeting.recording.mimeType ||
+        recording.mimeType ||
         "application/octet-stream",
     }
   );

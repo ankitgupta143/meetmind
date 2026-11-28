@@ -10,13 +10,45 @@ import {
   useMemo,
 } from "react";
 
+import api from "@/lib/api";
+
 const MeetingAudioContext = createContext(null);
 
 export function MeetingAudioProvider({ meeting, children }) {
   const audioRef = useRef(null);
   const syntheticTimerRef = useRef(null);
 
-  const audioUrl = meeting?.recording?.url || null;
+  const meetingId = meeting?._id || meeting?.id;
+  const hasRecording = Boolean(meeting?.recording?.publicId);
+  const [recording, setRecording] = useState(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const currentRecording = recording?.meetingId === meetingId && recording?.attempt === loadAttempt
+    ? recording : null;
+  const audioUrl = currentRecording?.url || null;
+  const recordingError = currentRecording?.error || "";
+  const recordingLoading = hasRecording && !currentRecording;
+
+  useEffect(() => {
+    if (!meetingId || !hasRecording) return;
+    const controller = new AbortController();
+    let objectUrl;
+    api.get(`/meetings/${meetingId}/recording`, {
+      responseType: "blob",
+      signal: controller.signal,
+    }).then(({ data }) => {
+      if (controller.signal.aborted) return;
+      objectUrl = URL.createObjectURL(data);
+      setRecording({ meetingId, attempt: loadAttempt, url: objectUrl });
+    }).catch(() => {
+      if (!controller.signal.aborted) {
+        setRecording({ meetingId, attempt: loadAttempt, error: "Recording playback is unavailable." });
+      }
+    });
+    return () => {
+      controller.abort();
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [meetingId, hasRecording, loadAttempt]);
   const fallbackDuration = Math.max(
     Number(meeting?.durationSeconds || meeting?.recording?.durationSeconds) || 1680,
     30
@@ -58,7 +90,7 @@ export function MeetingAudioProvider({ meeting, children }) {
 
   // Synthetic timer ticker for meetings without an external audio URL
   useEffect(() => {
-    if (!audioUrl) {
+    if (!hasRecording) {
       if (isPlaying) {
         const intervalMs = 100;
         const increment = (intervalMs / 1000) * playbackRate;
@@ -85,7 +117,7 @@ export function MeetingAudioProvider({ meeting, children }) {
         }
       };
     }
-  }, [audioUrl, isPlaying, playbackRate, duration]);
+  }, [hasRecording, isPlaying, playbackRate, duration]);
 
   // Handle HTML5 Audio element event listeners if audioUrl is present
   useEffect(() => {
@@ -120,13 +152,14 @@ export function MeetingAudioProvider({ meeting, children }) {
 
   // Play / Pause controls
   const play = useCallback(() => {
-    if (audioUrl && audioRef.current) {
-      audioRef.current.play().catch((err) => {
-        console.warn("Audio play prevented:", err);
-      });
+    if (!hasRecording) {
+      setIsPlaying(true);
+      return;
     }
-    setIsPlaying(true);
-  }, [audioUrl]);
+    if (audioUrl && audioRef.current) {
+      audioRef.current.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
+    }
+  }, [audioUrl, hasRecording]);
 
   const pause = useCallback(() => {
     if (audioUrl && audioRef.current) {
@@ -220,6 +253,12 @@ export function MeetingAudioProvider({ meeting, children }) {
   const value = {
     audioUrl,
     hasRealAudio: Boolean(audioUrl),
+    recordingLoading,
+    recordingError,
+    retryRecording: () => {
+      setIsPlaying(false);
+      setLoadAttempt((attempt) => attempt + 1);
+    },
     duration,
     currentTime,
     progressPercentage: duration > 0 ? (currentTime / duration) * 100 : 0,
@@ -253,6 +292,10 @@ export function MeetingAudioProvider({ meeting, children }) {
           ref={audioRef}
           src={audioUrl}
           preload="metadata"
+          onError={() => {
+            setIsPlaying(false);
+            setRecording({ meetingId, attempt: loadAttempt, error: "This recording could not be played." });
+          }}
           className="hidden"
         />
       )}

@@ -5,6 +5,7 @@ import MeetingInsights from "../src/models/MeetingInsights.js";
 import Notification from "../src/models/Notification.js";
 import Transcript from "../src/models/Transcript.js";
 import User from "../src/models/User.js";
+import cloudinary from "../src/config/cloudinary.js";
 
 process.env.GROQ_API_KEY = "test-only";
 process.env.DEEPGRAM_API_KEY = "test-only";
@@ -156,10 +157,13 @@ test("retry rejects invalid IDs and meetings outside the owner's eligible upload
 });
 
 test("transcription saves the transcript and duration without completing the meeting", async (t) => {
-  const recordingUrl = "https://res.cloudinary.com/test/video/upload/meeting.mp4";
+  const recordingUrl = "https://api.cloudinary.com/v1_1/test/video/download?signature=mock";
   const meeting = {
     _id: meetingId,
-    recording: { url: recordingUrl, fileName: "meeting.mp4" },
+    recording: {
+      fileName: "meeting.mp4", publicId: "meetmind/meetings/test",
+      deliveryType: "authenticated", resourceType: "video", format: "mp4",
+    },
     processingStatus: "processing",
     processingStage: "transcription",
     async save() {
@@ -168,10 +172,12 @@ test("transcription saves the transcript and duration without completing the mee
       assert.equal(this.durationSeconds, 12);
     },
   };
-  t.mock.method(Meeting, "findOne", async (filter) => {
+  t.mock.method(Meeting, "findOne", (filter) => {
     assert.equal(filter.ownerId, "owner");
-    return meeting;
+    if (filter["recording.publicId"]) return { select: () => ({ lean: async () => meeting }) };
+    return Promise.resolve(meeting);
   });
+  t.mock.method(cloudinary.utils, "private_download_url", () => recordingUrl);
   const transcript = t.mock.method(Transcript, "findOneAndUpdate", async (filter, data, options) => {
     assert.equal(filter.meetingId, meetingId);
     assert.equal(data.rawText, "The transcript");

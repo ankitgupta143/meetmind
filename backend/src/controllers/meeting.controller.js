@@ -228,9 +228,9 @@ export async function deleteMeetingController(req, res, next) {
       userId: req.user.id,
     });
 
-    return res.status(200).json({
+    return res.status(202).json({
       success: true,
-      message: "Meeting deleted successfully.",
+      message: "Meeting removed. Recording cleanup is queued.",
       data: result,
     });
   } catch (error) {
@@ -248,7 +248,7 @@ export async function retryMeetingProcessingController(req, res, next) {
       {
         _id: req.params.id, ownerId: req.user.id, status: { $ne: "deleted" },
         source: "upload", processingStatus: "failed",
-        "recording.url": { $type: "string", $ne: "" },
+        "recording.publicId": { $type: "string", $ne: "" },
       },
       { $set: { processingStatus: "pending", processingAttempts: 0, processingError: null, processingRetryAt: null } },
       { new: true },
