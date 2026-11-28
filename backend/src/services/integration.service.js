@@ -129,14 +129,6 @@ export async function syncUserIntegration({ userId, provider }) {
 
   const normalizedProvider = provider.trim().toLowerCase();
 
-  if (normalizedProvider === "slack" && config.webhookUrl) {
-    if (!validateSlackWebhookUrl(config.webhookUrl)) {
-      const error = new Error("Invalid Slack webhook URL. It must be a valid https://hooks.slack.com URL.");
-      error.code = "INVALID_WEBHOOK_URL";
-      throw error;
-    }
-  }
-
   const integration = await Integration.findOneAndUpdate(
     {
       userId,
