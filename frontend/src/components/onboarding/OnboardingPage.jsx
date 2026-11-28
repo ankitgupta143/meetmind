@@ -16,10 +16,11 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
+import { MAX_UPLOAD_MB, MAX_UPLOAD_SIZE } from "@/constants/upload";
 import { apps, platforms, roles } from "./data/onboarding";
 import { uploadFirstMeetingApi } from "./services/onboarding.service";
 
-const MAX_FILE_SIZE = 25 * 1024 * 1024; // 25 MB (Groq Whisper limit)
+
 const ALLOWED_EXTENSIONS = [".mp3", ".wav", ".m4a", ".mp4", ".mov"];
 
 const Card = ({ selected, onClick, children }) => (
@@ -68,8 +69,8 @@ export default function OnboardingPage() {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (file.size > MAX_FILE_SIZE) {
-      toast.error("File exceeds 25 MB limit. Please select a smaller recording.");
+    if (file.size > MAX_UPLOAD_SIZE) {
+      toast.error(`Choose a recording up to ${MAX_UPLOAD_MB} MB.`);
       return;
     }
 
@@ -315,7 +316,7 @@ export default function OnboardingPage() {
               Choose an audio or video file
             </span>
             <span className="mt-0.5 font-mono text-[10px] text-slate-500">
-              MP3, MP4, WAV, M4A or MOV &bull; Up to 25MB
+              MP3, MP4, WAV, M4A or MOV &bull; Up to {MAX_UPLOAD_MB} MB
             </span>
             <input
               type="file"

@@ -21,6 +21,8 @@ export default function MeetingDetailsPage() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [retryError, setRetryError] = useState("");
+  const [retrying, setRetrying] = useState(false);
 
   const refreshMeetingData = useCallback(async () => {
     if (!meetingId) return;
@@ -50,7 +52,6 @@ export default function MeetingDetailsPage() {
     }
 
     let isMounted = true;
-    let pollTimer = null;
 
     const fetchMeetingData = async () => {
       try {
@@ -75,25 +76,7 @@ export default function MeetingDetailsPage() {
             setInsights(insightsData);
           }
         } catch {
-          console.log("Insights still processing, will poll for updates...");
-          // Poll every 4 seconds if insights are not ready yet
-          const pollInsights = async () => {
-            if (!isMounted) return;
-            try {
-              const res = await api.get(`/meetings/${meetingId}/insights`);
-              if (res.data?.data?.insights && isMounted) {
-                setInsights(res.data.data.insights);
-                return;
-              }
-            } catch {
-              // still processing
-            }
-            if (isMounted) {
-              pollTimer = setTimeout(pollInsights, 4000);
-            }
-          };
-
-          pollTimer = setTimeout(pollInsights, 4000);
+          if (isMounted) setInsights(null);
         }
       } catch (error) {
         console.error(
@@ -118,15 +101,39 @@ export default function MeetingDetailsPage() {
 
     return () => {
       isMounted = false;
-      if (pollTimer) {
-        clearTimeout(pollTimer);
-      }
     };
   }, [
     authLoading,
     isAuthenticated,
     meetingId,
   ]);
+
+  const processing = ["pending", "processing"].includes(meeting?.processingStatus) &&
+    meeting?.source === "upload";
+  useEffect(() => {
+    if (!processing) return;
+    let active = true;
+    let timer;
+    async function poll() {
+      await refreshMeetingData();
+      if (active) timer = setTimeout(poll, 4000);
+    }
+    timer = setTimeout(poll, 4000);
+    return () => { active = false; clearTimeout(timer); };
+  }, [processing, refreshMeetingData]);
+
+  async function retryProcessing() {
+    setRetrying(true);
+    setRetryError("");
+    try {
+      const response = await api.post(`/meetings/${meetingId}/retry-processing`);
+      setMeeting(response.data.data.meeting);
+    } catch (requestError) {
+      setRetryError(requestError.response?.data?.message || "Could not retry processing.");
+    } finally {
+      setRetrying(false);
+    }
+  }
 
   if (loading) {
     return (
@@ -160,6 +167,18 @@ export default function MeetingDetailsPage() {
           insights={insights}
           onMeetingUpdated={(updated) => setMeeting(updated)}
         />
+
+        {processing && <p role="status" className="text-sm text-muted-foreground">
+          {meeting.processingStatus === "pending" ? "Recording queued." : "Processing recording. This page updates automatically."}
+        </p>}
+        {meeting.processingStatus === "failed" && meeting.source === "upload" && (
+          <div className="rounded-xl border border-rose-500/30 p-4 text-sm">
+            <p>{retryError || "MeetMind could not finish processing this recording."}</p>
+            <button type="button" onClick={retryProcessing} disabled={retrying} className="mt-2 font-semibold underline">
+              {retrying ? "Queueing..." : "Retry processing"}
+            </button>
+          </div>
+        )}
 
         <MeetingWorkspace
           meeting={meeting}

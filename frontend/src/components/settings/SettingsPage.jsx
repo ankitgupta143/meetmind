@@ -11,7 +11,6 @@ import {
   Bot,
   Check,
   ChevronRight,
-  Cpu,
   Info,
   KeyRound,
   Laptop,
@@ -28,7 +27,6 @@ import { updateSettingsApi } from "./services/settings.service";
 import ChangePasswordModal from "./modals/ChangePasswordModal";
 import ActiveSessionsModal from "./modals/ActiveSessionsModal";
 import TwoFactorModal from "./modals/TwoFactorModal";
-import StorageEncryptionModal from "./modals/StorageEncryptionModal";
 import { fetchUserIntegrations } from "../integrations/services/integration.service";
 
 const tabs = [
@@ -107,7 +105,6 @@ function SettingsContent({ user, updateUser }) {
   const [changePasswordOpen, setChangePasswordOpen] = useState(false);
   const [activeSessionsOpen, setActiveSessionsOpen] = useState(false);
   const [twoFactorOpen, setTwoFactorOpen] = useState(false);
-  const [storageEncryptionOpen, setStorageEncryptionOpen] = useState(false);
 
   const [integrationsList, setIntegrationsList] = useState([]);
 
@@ -454,7 +451,7 @@ function SettingsContent({ user, updateUser }) {
       <>
         <SectionHeading
           title="Security & Access"
-          description="Manage encryption, active sessions, and access keys."
+          description="Manage your password, two-factor authentication, and active sessions."
         />
         <div className="divide-y divide-border rounded-2xl border border-border bg-surface-raised/40 px-5">
           {[
@@ -475,12 +472,6 @@ function SettingsContent({ user, updateUser }) {
               "Review current signed-in devices.",
               Laptop,
               () => setActiveSessionsOpen(true),
-            ],
-            [
-              "Storage Encryption",
-              "End-to-end media storage encryption.",
-              Cpu,
-              () => setStorageEncryptionOpen(true),
             ],
           ].map(([title, description, Icon, onClickHandler]) => (
             <button
@@ -648,10 +639,6 @@ function SettingsContent({ user, updateUser }) {
         onClose={() => setTwoFactorOpen(false)}
         user={user}
         onUpdateUser={updateUser}
-      />
-      <StorageEncryptionModal
-        isOpen={storageEncryptionOpen}
-        onClose={() => setStorageEncryptionOpen(false)}
       />
     </div>
   );

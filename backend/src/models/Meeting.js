@@ -98,6 +98,16 @@ const meetingSchema = new Schema(
       default: "pending",
     },
 
+    processingStage: {
+      type: String,
+      enum: ["transcription", "speakers", "insights"],
+      default: null,
+    },
+    processingAttempts: { type: Number, default: 0, select: false },
+    processingRetryAt: { type: Date, select: false },
+    processingLeaseId: { type: String, select: false },
+    processingLeaseUntil: { type: Date, select: false },
+
     processingError: {
       type: String,
       default: null,
@@ -122,6 +132,8 @@ const meetingSchema = new Schema(
 meetingSchema.index({ ownerId: 1, createdAt: -1 });
 meetingSchema.index({ ownerId: 1, isFavorite: 1 });
 meetingSchema.index({ ownerId: 1, isPinned: 1 });
+
+meetingSchema.index({ source: 1, processingStatus: 1, createdAt: 1 });
 
 const Meeting = mongoose.model("Meeting", meetingSchema);
 export default Meeting;

@@ -32,14 +32,6 @@ function useIsClient() {
 
 const PRODUCTIVITY_PROVIDERS = [
   {
-    id: "linear",
-    name: "Linear",
-    description: "Sync as Issues to your engineering team backlog",
-    defaultBoard: "Engineering Backlog",
-    color: "from-indigo-600 to-violet-600",
-    badgeColor: "bg-indigo-500/20 text-indigo-300",
-  },
-  {
     id: "notion",
     name: "Notion",
     description: "Export as rows to your team Tasks Database",
@@ -73,8 +65,8 @@ export default function SyncTasksModal({
 }) {
   const isClient = useIsClient();
 
-  const [selectedProviderId, setSelectedProviderId] = useState("linear");
-  const [targetList, setTargetList] = useState("Engineering Backlog");
+  const [selectedProviderId, setSelectedProviderId] = useState(PRODUCTIVITY_PROVIDERS[0].id);
+  const [targetList, setTargetList] = useState(PRODUCTIVITY_PROVIDERS[0].defaultBoard);
   const [connectedMap, setConnectedMap] = useState({});
   const [isLoadingIntegrations, setIsLoadingIntegrations] = useState(true);
   const [isConnecting, setIsConnecting] = useState(false);

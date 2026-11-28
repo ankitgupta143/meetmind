@@ -1,12 +1,9 @@
 import Navbar from "./Navbar";
 import HeroSection from "./HeroSection";
-import TrustedCompanies from "./TrustedCompanies";
 import FeaturesSection from "./FeaturesSection";
 import HowItWorks from "./HowItWorks";
 import ProductPreview from "./ProductPreview";
 import AIShowcase from "./AIShowcase";
-import Testimonials from "./Testimonials";
-import PricingSection from "./PricingSection";
 import FAQSection from "./FAQSection";
 import CTASection from "./CTASection";
 import Footer from "./Footer";
@@ -30,13 +27,10 @@ export default function LandingPage() {
       <div className="relative z-10">
         <Navbar />
         <HeroSection />
-        <TrustedCompanies />
         <FeaturesSection />
         <HowItWorks />
         <ProductPreview />
         <AIShowcase />
-        <Testimonials />
-        <PricingSection />
         <FAQSection />
         <CTASection />
         <Footer />

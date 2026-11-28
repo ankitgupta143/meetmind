@@ -4,15 +4,23 @@ import { useEffect, useRef, useState } from "react";
 import { UploadCloud, FileAudio, FileVideo, Sparkles } from "lucide-react";
 import { UPLOAD_STEPS } from "@/constants/upload";
 import api from "@/lib/api";
+import { useUploadModal } from "@/context/UploadModalContext";
 
 export default function UploadProgress({
   file,
   setStep,
   setMeeting,
 }) {
+  const { setUploadVersion } = useUploadModal();
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState("");
   const hasStartedRef = useRef(false);
+  const mounted = useRef(false);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
 
   useEffect(() => {
     if (!file) {
@@ -52,15 +60,14 @@ export default function UploadProgress({
           );
         }
 
+        setUploadVersion((version) => version + 1);
+        if (!mounted.current) return;
         setMeeting(meeting);
         setProgress(100);
-
-        setTimeout(() => {
-          setStep(UPLOAD_STEPS.PROCESSING);
-        }, 500);
+        setStep(UPLOAD_STEPS.PROCESSING);
       } catch (error) {
         hasStartedRef.current = false;
-        console.error("Meeting upload failed:", error);
+        if (!mounted.current) return;
 
         setError(
           error.response?.data?.message ||
@@ -71,7 +78,7 @@ export default function UploadProgress({
     };
 
     uploadMeeting();
-  }, [file, setMeeting, setStep]);
+  }, [file, setMeeting, setStep, setUploadVersion]);
 
   const isVideo = file?.type?.startsWith("video");
 
@@ -92,7 +99,7 @@ export default function UploadProgress({
         </h2>
 
         <p className="mt-1 text-xs text-slate-400">
-          Encrypting and securely uploading to MeetMind AI servers.
+          Keep this window open until the recording is uploaded.
         </p>
       </div>
 

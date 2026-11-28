@@ -7,7 +7,8 @@ import {
   updateMeeting,
 } from "../services/meeting.service.js";
 import { generateMeetingInsights, getUserMeetingInsights } from "../services/meetingInsights.service.js";
-import { processMeeting } from "../services/meetingProcessing.service.js";
+import Meeting from "../models/Meeting.js";
+import mongoose from "mongoose";
 import { getDashboardOverview } from "../services/dashboard.service.js";
 import { transcribeMeeting } from "../services/transcription.service.js";
 import { isValidAudioVideoSignature } from "../utils/fileSignature.js";
@@ -106,15 +107,6 @@ export async function createMeetingController(req, res, next) {
       file: req.file,
     });
 
-    processMeeting({
-      meetingId: meeting._id,
-      userId: req.user.id,
-    }).catch((error) => {
-      console.error(
-        `Background processing failed for meeting ${meeting._id}:`,
-        error,
-      );
-    });
     return res.status(201).json({
       success: true,
       message: "Meeting uploaded successfully.",
@@ -246,3 +238,26 @@ export async function deleteMeetingController(req, res, next) {
   }
 }
 
+
+export async function retryMeetingProcessingController(req, res, next) {
+  try {
+    if (!mongoose.isObjectIdOrHexString(req.params.id)) {
+      return res.status(404).json({ success: false, message: "Meeting not found." });
+    }
+    const meeting = await Meeting.findOneAndUpdate(
+      {
+        _id: req.params.id, ownerId: req.user.id, status: { $ne: "deleted" },
+        source: "upload", processingStatus: "failed",
+        "recording.url": { $type: "string", $ne: "" },
+      },
+      { $set: { processingStatus: "pending", processingAttempts: 0, processingError: null, processingRetryAt: null } },
+      { new: true },
+    );
+    if (!meeting) {
+      return res.status(409).json({ success: false, message: "This meeting could not be queued for retry." });
+    }
+    return res.status(202).json({ success: true, data: { meeting } });
+  } catch (error) {
+    next(error);
+  }
+}

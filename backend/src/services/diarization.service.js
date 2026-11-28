@@ -43,8 +43,6 @@ export async function diarizeMeeting(meetingIdOrOptions, maybeUserId) {
     smart_format: true,
   });
 
-  console.dir(response, { depth: null });
-
   const utterances = response.results?.utterances || [];
 
   return utterances.map((utterance) => ({

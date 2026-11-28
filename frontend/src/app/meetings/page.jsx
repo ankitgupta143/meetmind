@@ -8,12 +8,14 @@ import MeetingsList from "@/components/meetings/MeetingsList";
 import MeetingsToolbar from "@/components/meetings/MeetingsToolbar";
 
 import api from "@/lib/api";
+import { useUploadModal } from "@/context/UploadModalContext";
 import { useAuth } from "@/context/AuthContext";
 import { mapMeetingToCard } from "@/utils/meeting";
 
 export default function MeetingsPage() {
   const { loading: authLoading, isAuthenticated } = useAuth();
 
+  const { uploadVersion } = useUploadModal();
   const [meetings, setMeetings] = useState([]);
   const [pagination, setPagination] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -86,7 +88,7 @@ export default function MeetingsPage() {
     return () => {
       ignore = true;
     };
-  }, [authLoading, isAuthenticated, page, debouncedSearch, status, sortBy, sortOrder]);
+  }, [authLoading, isAuthenticated, page, debouncedSearch, status, sortBy, sortOrder, uploadVersion]);
 
   const handleStatusChange = (newStatus) => {
     setStatus(newStatus);
@@ -114,12 +116,6 @@ export default function MeetingsPage() {
     setSortOrder("desc");
     setPage(1);
     setLoading(true);
-  };
-
-  const handleMeetingImported = (newMeeting) => {
-    if (newMeeting) {
-      setMeetings((prev) => [mapMeetingToCard(newMeeting), ...prev]);
-    }
   };
 
   const handleMeetingUpdated = (updatedMeeting) => {
@@ -155,7 +151,7 @@ export default function MeetingsPage() {
   return (
     <AppLayout>
       <div className="space-y-8">
-        <MeetingsHeader onImportSuccess={handleMeetingImported} />
+        <MeetingsHeader />
 
         <MeetingsToolbar
           search={search}

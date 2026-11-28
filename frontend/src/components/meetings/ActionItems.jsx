@@ -11,7 +11,6 @@ import {
   X,
   Sparkles,
   Plus,
-  Share2,
   Copy,
 } from "lucide-react";
 
@@ -22,7 +21,6 @@ import { toast } from "sonner";
 
 import api from "@/lib/api";
 import AddActionItemModal from "./modals/AddActionItemModal";
-import SyncTasksModal from "./modals/SyncTasksModal";
 
 const emptySubscribe = () => () => {};
 function useIsClient() {
@@ -48,7 +46,6 @@ export default function ActionItems({ insights, participants = [] }) {
 
   // Modals
   const [addModalOpen, setAddModalOpen] = useState(false);
-  const [syncModalOpen, setSyncModalOpen] = useState(false);
 
   const [editForm, setEditForm] = useState({
     title: "",
@@ -377,16 +374,6 @@ export default function ActionItems({ insights, participants = [] }) {
 
               <button
                 type="button"
-                onClick={() => setSyncModalOpen(true)}
-                className="flex items-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.04] px-3 py-2 text-xs font-semibold text-slate-200 transition hover:bg-white/10 hover:text-white active:scale-95 cursor-pointer"
-                title="Sync tasks to Notion, Linear, Jira, or Asana"
-              >
-                <Share2 size={14} className="text-cyan-400" />
-                <span>Sync to Workspace</span>
-              </button>
-
-              <button
-                type="button"
                 onClick={copyAsMarkdown}
                 className="flex items-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.04] px-3 py-2 text-xs font-semibold text-slate-300 transition hover:bg-white/10 hover:text-white active:scale-95 cursor-pointer"
                 title="Copy formatted checklist to clipboard"
@@ -707,13 +694,6 @@ export default function ActionItems({ insights, participants = [] }) {
         onCreated={handleTaskCreated}
       />
 
-      {/* Sync Tasks to Workspace Modal */}
-      <SyncTasksModal
-        isOpen={syncModalOpen}
-        onClose={() => setSyncModalOpen(false)}
-        meetingId={meetingId}
-        actionItems={actionItems}
-      />
     </>
   );
 }

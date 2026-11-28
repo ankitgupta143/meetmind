@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { UploadCloud, FileAudio, Sparkles, FileVideo, ShieldCheck } from "lucide-react";
 
 import {
+  MAX_UPLOAD_MB,
   MAX_UPLOAD_SIZE,
   SUPPORTED_FILE_TYPES,
   UPLOAD_STEPS,
@@ -25,7 +26,7 @@ export default function UploadDropzone({ setStep, setSelectedFile }) {
     }
 
     if (file.size > MAX_UPLOAD_SIZE) {
-      setError("Maximum upload size is 500 MB.");
+      setError(`Maximum upload size is ${MAX_UPLOAD_MB} MB.`);
       return;
     }
 
@@ -141,7 +142,7 @@ export default function UploadDropzone({ setStep, setSelectedFile }) {
         </div>
 
         <p className="mt-4 text-[11px] text-slate-500">
-          Maximum file size: <strong className="text-slate-400">500 MB</strong> • Privacy preserved
+          Maximum file size: <strong className="text-slate-400">{MAX_UPLOAD_MB} MB</strong>
         </p>
       </div>
     </div>

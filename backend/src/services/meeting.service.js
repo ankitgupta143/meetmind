@@ -273,9 +273,15 @@ export async function deleteMeeting({ meetingId, userId }) {
   const meeting = await Meeting.findOneAndDelete({
     _id: meetingObjectId,
     ownerId: userObjectId,
+    processingStatus: { $ne: "processing" },
   }).lean();
 
   if (!meeting) {
+    if (await Meeting.exists({ _id: meetingObjectId, ownerId: userObjectId, processingStatus: "processing" })) {
+      const error = new Error("Wait for processing to finish before deleting this meeting.");
+      error.code = "MEETING_PROCESSING";
+      throw error;
+    }
     const error = new Error("Meeting not found.");
     error.code = "MEETING_NOT_FOUND";
     throw error;

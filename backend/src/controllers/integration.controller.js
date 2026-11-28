@@ -5,8 +5,6 @@ import {
   syncUserIntegration,
   updateIntegrationConfig,
   postMeetingToSlack,
-  importGoogleMeetMeeting,
-  syncMeetingTasksToProvider,
 } from "../services/integration.service.js";
 
 /**
@@ -137,62 +135,6 @@ export async function postMeetingToSlackController(req, res, next) {
       userId,
       meetingId,
       customNote,
-    });
-
-    return res.status(200).json({
-      success: true,
-      message: result.message,
-      data: result,
-    });
-  } catch (error) {
-    next(error);
-  }
-}
-
-/**
- * Controller: Import Google Meet recording/intelligence into MeetMind
- */
-export async function importGoogleMeetMeetingController(req, res, next) {
-  try {
-    const userId = req.user.id || req.user._id;
-    const { meetingTitle, date, participants } = req.body || {};
-
-    const result = await importGoogleMeetMeeting({
-      userId,
-      meetingTitle,
-      date,
-      participants,
-    });
-
-    const meeting = result.meeting || result;
-
-    return res.status(201).json({
-      success: true,
-      message:
-        result.message ||
-        `Google Meet meeting '${meeting.title}' imported successfully.`,
-      data: meeting,
-    });
-  } catch (error) {
-    next(error);
-  }
-}
-
-
-/**
- * Controller: Sync meeting action items to external productivity tools (Notion, Linear, Jira, Asana)
- */
-export async function syncMeetingTasksController(req, res, next) {
-  try {
-    const userId = req.user.id || req.user._id;
-    const provider = req.params.provider;
-    const { meetingId, targetList } = req.body || {};
-
-    const result = await syncMeetingTasksToProvider({
-      userId,
-      meetingId,
-      provider,
-      targetList,
     });
 
     return res.status(200).json({

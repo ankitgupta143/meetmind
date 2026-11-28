@@ -135,6 +135,10 @@ export function errorHandler(err, req, res, next) {
     });
   }
 
+  if (err.code === "MEETING_PROCESSING") {
+    return res.status(409).json({ success: false, message: err.message });
+  }
+
   if (err.code === "MEETING_NOT_FOUND") {
     return res.status(404).json({
       success: false,

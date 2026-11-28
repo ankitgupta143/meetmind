@@ -20,11 +20,9 @@ export default function UploadMeetingModal() {
 
   const handleClose = () => {
     setOpen(false);
-    setTimeout(() => {
-      setStep(UPLOAD_STEPS.IDLE);
-      setSelectedFile(null);
-      setMeeting(null);
-    }, 300);
+    setStep(UPLOAD_STEPS.IDLE);
+    setSelectedFile(null);
+    setMeeting(null);
   };
 
   if (!open) return null;
@@ -87,14 +85,13 @@ export default function UploadMeetingModal() {
               <AIProcessing
                 meeting={meeting}
                 setStep={setStep}
-                setMeeting={setMeeting}
               />
             )}
 
             {step === UPLOAD_STEPS.SUCCESS && (
               <UploadSuccess
                 meeting={meeting}
-                setOpen={setOpen}
+                onClose={handleClose}
               />
             )}
           </div>

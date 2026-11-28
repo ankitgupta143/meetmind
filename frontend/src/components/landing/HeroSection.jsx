@@ -129,7 +129,7 @@ export default function HeroSection() {
           </h1>
 
           <p className="mt-6 max-w-xl text-base sm:text-lg leading-relaxed text-slate-300">
-            Transform chaotic meetings into instant searchable knowledge, action items, executive summaries, and decisions—without lifting a finger.
+            Upload a meeting recording and get a searchable transcript, a recap you can edit, and action items you can share.
           </p>
 
           <div className="mt-8 flex flex-wrap items-center gap-4">
@@ -142,29 +142,15 @@ export default function HeroSection() {
             </Link>
 
             <Link
-              href="/dashboard"
+              href="#how-it-works"
               className="inline-flex items-center gap-2 rounded-2xl border border-white/[0.12] bg-white/[0.04] px-6 py-4 text-sm sm:text-base font-semibold text-slate-200 backdrop-blur-xl transition-all duration-200 hover:bg-white/[0.08] hover:border-indigo-500/40 hover:text-white active:scale-95"
             >
               <Play className="size-4 fill-current text-indigo-400" />
-              <span>Watch Product Tour</span>
+              <span>See How It Works</span>
             </Link>
           </div>
 
-          <div className="mt-8 flex items-center gap-4 text-xs sm:text-sm text-slate-400">
-            <div className="flex -space-x-2">
-              {["bg-indigo-600", "bg-violet-600", "bg-cyan-600", "bg-emerald-600"].map((bg, idx) => (
-                <div
-                  key={idx}
-                  className={`flex size-7 items-center justify-center rounded-full border-2 border-[#070a13] ${bg} text-[10px] font-bold text-white shadow-sm`}
-                >
-                  {["AK", "SL", "MR", "JD"][idx]}
-                </div>
-              ))}
-            </div>
-            <p>
-              <span className="font-semibold text-white">4.9/5</span> from 10,000+ meeting leaders worldwide
-            </p>
-          </div>
+
         </div>
 
         <div className="relative mt-4 lg:mt-0">

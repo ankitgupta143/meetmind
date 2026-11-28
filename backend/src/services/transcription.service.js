@@ -24,126 +24,103 @@ export async function transcribeMeeting({
     throw new Error("Meeting recording not found.");
   }
 
-  meeting.processingStatus = "processing";
-  meeting.processingError = null;
-  await meeting.save();
+  const recordingUrl = new URL(meeting.recording.url);
+  if (recordingUrl.protocol !== "https:" || !recordingUrl.hostname.endsWith("cloudinary.com")) {
+    throw new Error("Invalid or untrusted recording URL source.");
+  }
 
-  try {
-    const recordingUrl = new URL(meeting.recording.url);
-    if (recordingUrl.protocol !== "https:" || !recordingUrl.hostname.endsWith("cloudinary.com")) {
-      throw new Error("Invalid or untrusted recording URL source.");
+  const response = await fetch(meeting.recording.url, { signal: AbortSignal.timeout(30_000), redirect: "error" });
+
+  if (!response.ok) {
+    throw Object.assign(new Error("Failed to download the recording from Cloudinary."), {
+      status: response.status,
+    });
+  }
+
+  const arrayBuffer = await response.arrayBuffer();
+  const buffer = Buffer.from(arrayBuffer);
+
+  // Groq Whisper API hard limit is 25 MB.
+  // WAV files are uncompressed and can easily exceed this.
+  // Ask the user to re-upload as MP3 or M4A.
+  const GROQ_MAX_BYTES = 25 * 1024 * 1024; // 25 MB
+  if (buffer.byteLength > GROQ_MAX_BYTES) {
+    const sizeMB = (buffer.byteLength / 1024 / 1024).toFixed(1);
+    const err = new Error(
+      `Recording is ${sizeMB} MB. Groq Whisper only accepts files up to 25 MB. ` +
+      `Please re-upload as MP3 or M4A — compressed formats are much smaller.`
+    );
+    err.code = "FILE_TOO_LARGE_FOR_TRANSCRIPTION";
+    throw err;
+  }
+
+  console.log(`[Transcription] Sending ${(buffer.byteLength / 1024 / 1024).toFixed(1)} MB to Groq Whisper...`);
+
+  const file = new File(
+    [buffer],
+    meeting.recording.fileName || "meeting-recording.mp4",
+    {
+      type:
+        meeting.recording.mimeType ||
+        "application/octet-stream",
     }
+  );
 
-    const response = await fetch(meeting.recording.url);
+  const transcription =
+    await groq.audio.transcriptions.create({
+      file,
+      model: "whisper-large-v3",
+      response_format: "verbose_json",
+    });
 
-    if (!response.ok) {
-      throw new Error(
-        `Failed to download recording from Cloudinary. Status: ${response.status}`
-      );
-    }
-
-    const arrayBuffer = await response.arrayBuffer();
-    const buffer = Buffer.from(arrayBuffer);
-
-    // Groq Whisper API hard limit is 25 MB.
-    // WAV files are uncompressed and can easily exceed this.
-    // Ask the user to re-upload as MP3 or M4A.
-    const GROQ_MAX_BYTES = 25 * 1024 * 1024; // 25 MB
-    if (buffer.byteLength > GROQ_MAX_BYTES) {
-      const sizeMB = (buffer.byteLength / 1024 / 1024).toFixed(1);
-      const err = new Error(
-        `Recording is ${sizeMB} MB. Groq Whisper only accepts files up to 25 MB. ` +
-        `Please re-upload as MP3 or M4A — compressed formats are much smaller.`
-      );
-      err.code = "FILE_TOO_LARGE_FOR_TRANSCRIPTION";
-      throw err;
-    }
-
-    console.log(`[Transcription] Sending ${(buffer.byteLength / 1024 / 1024).toFixed(1)} MB to Groq Whisper...`);
-
-    const file = new File(
-      [buffer],
-      meeting.recording.fileName || "meeting-recording.mp4",
+  const transcriptDoc =
+    await Transcript.findOneAndUpdate(
       {
-        type:
-          meeting.recording.mimeType ||
-          "application/octet-stream",
+        meetingId: meeting._id,
+      },
+      {
+        meetingId: meeting._id,
+
+        language:
+          transcription.language?.toLowerCase() || "en",
+
+        status: "completed",
+
+        provider: "groq-whisper",
+
+        rawText: transcription.text || "",
+
+        completedAt: new Date(),
+
+        segments: (transcription.segments || []).map(
+          (segment) => ({
+            speaker: "Speaker 1",
+            startTime: segment.start,
+            endTime: segment.end,
+            text: segment.text?.trim() || "",
+          })
+        ),
+      },
+      {
+        new: true,
+        upsert: true,
+        setDefaultsOnInsert: true,
       }
     );
 
-    const transcription =
-      await groq.audio.transcriptions.create({
-        file,
-        model: "whisper-large-v3",
-        response_format: "verbose_json",
-      });
+  console.log(
+    "Transcript saved:",
+    transcriptDoc._id
+  );
 
-    console.log(
-      "Transcription completed:",
-      transcription
-    );
+  // Keep meeting duration in sync with transcription.
+  meeting.durationSeconds =
+    transcription.duration || 0;
 
-    const transcriptDoc =
-      await Transcript.findOneAndUpdate(
-        {
-          meetingId: meeting._id,
-        },
-        {
-          meetingId: meeting._id,
+  await meeting.save();
 
-          language:
-            transcription.language?.toLowerCase() || "en",
-
-          status: "completed",
-
-          provider: "groq-whisper",
-
-          rawText: transcription.text || "",
-
-          completedAt: new Date(),
-
-          segments: (transcription.segments || []).map(
-            (segment) => ({
-              speaker: "Speaker 1",
-              startTime: segment.start,
-              endTime: segment.end,
-              text: segment.text?.trim() || "",
-            })
-          ),
-        },
-        {
-          new: true,
-          upsert: true,
-          setDefaultsOnInsert: true,
-        }
-      );
-
-    console.log(
-      "Transcript saved:",
-      transcriptDoc._id
-    );
-
-    // Keep meeting duration in sync with transcription.
-    meeting.durationSeconds =
-      transcription.duration || 0;
-
-    meeting.processingStatus = "completed";
-    meeting.processingError = null;
-
-    await meeting.save();
-
-    return {
-      transcript: transcriptDoc,
-      text: transcription.text || "",
-    };
-  } catch (error) {
-    meeting.processingStatus = "failed";
-
-    meeting.processingError =
-      error.message || "Transcription failed.";
-
-    await meeting.save();
-
-    throw error;
-  }
+  return {
+    transcript: transcriptDoc,
+    text: transcription.text || "",
+  };
 }

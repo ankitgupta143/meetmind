@@ -10,6 +10,7 @@ import {
   meetingAssistantController,
   testMeetingInsightsController,
   testTranscriptionController,
+  retryMeetingProcessingController,
   updateMeetingController,
 } from "../controllers/meeting.controller.js";
 import { getMeetingTranscriptController } from "../controllers/transcript.controller.js";
@@ -49,6 +50,7 @@ router.patch(
   updateMeetingController,
 );
 router.delete("/:id", authenticate, deleteMeetingController);
+router.post("/:id/retry-processing", authenticate, retryMeetingProcessingController);
 router.get("/:id/transcript", authenticate, getMeetingTranscriptController);
 router.get("/:id/insights", authenticate, getMeetingInsightsController);
 router.post(

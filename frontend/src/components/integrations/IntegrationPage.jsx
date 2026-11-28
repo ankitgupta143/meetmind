@@ -30,9 +30,13 @@ function formatSyncTime(date) {
   }
 }
 
+const availableSections = integrationSections
+  .map((section) => ({ ...section, integrations: section.integrations.filter(({ id }) => id === "slack") }))
+  .filter((section) => section.integrations.length);
+
 const IntegrationPage = () => {
   const [query, setQuery] = useState("");
-  const [sections, setSections] = useState(integrationSections);
+  const [sections, setSections] = useState(availableSections);
   const [selected, setSelected] = useState(null);
 
   const [isConnecting, setIsConnecting] = useState(false);

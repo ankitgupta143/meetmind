@@ -1,1 +1,5 @@
-export const faq = [{ question: "What is MeetMind?", answer: "MeetMind captures meeting knowledge and turns it into searchable summaries, action items, decisions, and insights." }, { question: "Which meeting tools does MeetMind support?", answer: "You can connect Google Meet, Zoom, Microsoft Teams, calendars, and popular productivity tools." }, { question: "Can I try MeetMind for free?", answer: "Yes. Start on the Free plan and upgrade whenever your meeting workflow grows." }, { question: "Is my meeting data secure?", answer: "MeetMind is designed with secure connections and account controls so you stay in control of your data." }];
+export const faq = [
+  { question: "What is MeetMind?", answer: "MeetMind turns uploaded recordings into searchable transcripts, summaries, decisions, and action items." },
+  { question: "How do I import a meeting?", answer: "Download the audio or video from your meeting tool, then upload the recording to MeetMind." },
+  { question: "How can I share a recap?", answer: "Export your recap or post it to a Slack channel configured in Integrations." },
+];

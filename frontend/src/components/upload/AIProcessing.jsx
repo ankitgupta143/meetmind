@@ -13,18 +13,19 @@ import api from "@/lib/api";
 import { UPLOAD_STEPS } from "@/constants/upload";
 
 const STEPS = [
-  "Upload Encrypted & Stored",
-  "Transcribing Acoustic Audio Stream",
-  "Generating Executive AI Summary",
-  "Extracting Action Items & Tasks",
-  "Computing Tonal Sentiment & Topics",
+  ["transcription", "Transcribe the recording"],
+  ["speakers", "Identify speaker changes"],
+  ["insights", "Generate the recap and action items"],
 ];
 
 export default function AIProcessing({
   meeting,
   setStep,
 }) {
-  const [currentStep, setCurrentStep] = useState(0);
+  const [currentStep, setCurrentStep] = useState(-1);
+  const [retrying, setRetrying] = useState(false);
+  const [pollVersion, setPollVersion] = useState(0);
+  const [failed, setFailed] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -59,6 +60,7 @@ export default function AIProcessing({
           currentMeeting.processingStatus;
 
         if (status === "failed") {
+          setFailed(true);
           setError(
             currentMeeting.processingError ||
               "Meeting processing failed."
@@ -78,12 +80,9 @@ export default function AIProcessing({
           return;
         }
 
-        setCurrentStep((previous) => {
-          if (previous >= STEPS.length - 1) {
-            return previous;
-          }
-          return previous + 1;
-        });
+        setCurrentStep(status === "processing"
+          ? STEPS.findIndex(([stage]) => stage === currentMeeting.processingStage)
+          : -1);
 
         timer = setTimeout(
           checkProcessingStatus,
@@ -110,7 +109,22 @@ export default function AIProcessing({
         clearTimeout(timer);
       }
     };
-  }, [meeting, setStep]);
+  }, [meeting, pollVersion, setStep]);
+
+  async function retryProcessing() {
+    setRetrying(true);
+    try {
+      await api.post(`/meetings/${meeting._id}/retry-processing`);
+      setError("");
+      setFailed(false);
+      setCurrentStep(-1);
+      setPollVersion((version) => version + 1);
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || "Could not retry processing.");
+    } finally {
+      setRetrying(false);
+    }
+  }
 
   return (
     <div className="p-6 sm:p-10">
@@ -124,25 +138,25 @@ export default function AIProcessing({
         </div>
 
         <h2 className="mt-5 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-          {error ? "Processing Failed" : "AI Intelligence Synthesis"}
+          {error ? "Processing Failed" : (currentStep < 0 ? "Recording queued" : "Processing recording")}
         </h2>
 
         <p className="mt-1 text-xs sm:text-sm text-slate-400 max-w-md mx-auto">
           {error
             ? error
-            : "MeetMind is analyzing speech frequencies, speaker identities, and conversational takeaways."}
+            : "You can close this window and check the meeting again from your meeting list."}
         </p>
       </div>
 
       {!error && (
         <div className="mt-8 space-y-3">
-          {STEPS.map((item, index) => {
+          {STEPS.map(([stage, item], index) => {
             const completed = index < currentStep;
             const active = index === currentStep;
 
             return (
               <div
-                key={item}
+                key={stage}
                 className={`rounded-2xl border p-4 transition-all duration-300 ${
                   completed
                     ? "border-emerald-500/30 bg-emerald-500/[0.04]"
@@ -177,7 +191,7 @@ export default function AIProcessing({
                       completed
                         ? "w-full bg-emerald-400"
                         : active
-                        ? "w-2/3 bg-gradient-to-r from-indigo-500 to-cyan-400"
+                        ? "w-full animate-pulse bg-indigo-500"
                         : "w-0"
                     }`}
                   />
@@ -191,10 +205,11 @@ export default function AIProcessing({
       {error && (
         <div className="mt-6 flex justify-end">
           <button
-            onClick={() => setStep(UPLOAD_STEPS.IDLE)}
+            onClick={failed ? retryProcessing : () => setStep(UPLOAD_STEPS.IDLE)}
+            disabled={retrying}
             className="rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-indigo-500"
           >
-            Try Again
+            {retrying ? "Queueing..." : failed ? "Retry processing" : "Upload another recording"}
           </button>
         </div>
       )}

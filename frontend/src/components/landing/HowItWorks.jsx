@@ -4,25 +4,25 @@ const steps = [
   [
     "01",
     "Upload Meeting",
-    "Drop in any MP4, MP3, WAV or sync automatically with your Google Calendar.",
+    "Upload an MP3, M4A, WAV, MP4, or MOV recording up to 25 MB.",
     Upload,
   ],
   [
     "02",
-    "AI Diarization",
-    "Whisper & Gemini distinguish speakers, tone, and extract crucial decisions.",
+    "Transcribe and Summarize",
+    "MeetMind transcribes the recording, identifies speaker changes, and drafts decisions and action items.",
     BrainCircuit,
   ],
   [
     "03",
-    "Instant Intelligence",
-    "Search across all past conversations and ask questions in plain English.",
+    "Review the Recap",
+    "Check the recap against the transcript, edit decisions, and ask questions about the meeting.",
     Search,
   ],
   [
     "04",
-    "Share & Automate",
-    "Export to Slack, Notion, or Linear with one-click automated task creation.",
+    "Share the Follow-up",
+    "Post the recap to Slack, copy the action checklist, or download an export.",
     Share2,
   ],
 ];
