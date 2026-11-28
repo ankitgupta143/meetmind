@@ -23,8 +23,8 @@ const DashboardPreview = () => (
         <span className="ml-2 sm:ml-3 h-2.5 sm:h-3 w-16 sm:w-28 rounded-full bg-white/[0.06]" />
       </div>
       <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 sm:px-2.5 py-0.5 rounded-full">
-        <span className="size-1.5 rounded-full bg-emerald-400 animate-ping" />
-        <span>Live Diarization</span>
+        <span className="size-1.5 rounded-full bg-emerald-400" />
+        <span>Speaker Diarization</span>
       </div>
     </div>
 
@@ -99,7 +99,7 @@ const DashboardPreview = () => (
         </div>
         <div className="min-w-0">
           <p className="text-[11px] sm:text-xs font-bold text-emerald-400 truncate">✦ AI Action Summary Ready</p>
-          <p className="text-[9px] sm:text-[10px] text-slate-400 truncate">12 tasks auto-assigned & synced</p>
+          <p className="text-[9px] sm:text-[10px] text-slate-400 truncate">12 action items ready for review</p>
         </div>
       </div>
     </motion.div>

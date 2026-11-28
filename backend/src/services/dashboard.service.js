@@ -80,7 +80,7 @@ function mapProcessingStatus(processingStatus) {
     case "processing":
       return "Processing";
     case "pending":
-      return "Processing";
+      return "Queued";
     case "failed":
       return "Failed";
     default:

@@ -65,7 +65,7 @@ export function formatMeetingStatus(processingStatus) {
       return "Processing";
 
     case "pending":
-      return "Processing";
+      return "Queued";
 
     case "failed":
       return "Failed";

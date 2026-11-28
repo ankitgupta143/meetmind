@@ -51,8 +51,8 @@ export default function AIShowcase() {
               <div>
                 <p className="text-sm font-bold text-white">MeetMind Copilot</p>
                 <p className="text-[11px] font-medium text-emerald-400 flex items-center gap-1.5">
-                  <span className="size-1.5 rounded-full bg-emerald-400 animate-ping" />
-                  Gemini Ultra Diarization Model
+                  <span className="size-1.5 rounded-full bg-emerald-400" />
+                  AI Transcript &amp; Recap Pipeline
                 </p>
               </div>
             </div>

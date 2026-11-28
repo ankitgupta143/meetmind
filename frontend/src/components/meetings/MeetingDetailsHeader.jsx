@@ -136,6 +136,39 @@ export default function MeetingDetailsHeader({
     }
   };
 
+  const processingStatus = meeting?.processingStatus;
+  const statusBadge = {
+    completed: {
+      label: "AI Processed & Ready",
+      wrapper: "border-emerald-500/30 bg-emerald-500/15 text-emerald-300 shadow-emerald-500/10",
+      dot: "bg-emerald-500",
+      ping: "bg-emerald-400",
+    },
+    processing: {
+      label: "Processing Recording",
+      wrapper: "border-amber-500/30 bg-amber-500/15 text-amber-300 shadow-amber-500/10",
+      dot: "bg-amber-500",
+      ping: "bg-amber-400",
+    },
+    pending: {
+      label: "Queued for Processing",
+      wrapper: "border-sky-500/30 bg-sky-500/15 text-sky-300 shadow-sky-500/10",
+      dot: "bg-sky-500",
+      ping: null,
+    },
+    failed: {
+      label: "Processing Failed",
+      wrapper: "border-rose-500/30 bg-rose-500/15 text-rose-300 shadow-rose-500/10",
+      dot: "bg-rose-500",
+      ping: null,
+    },
+  }[processingStatus] || {
+    label: "Processing",
+    wrapper: "border-amber-500/30 bg-amber-500/15 text-amber-300 shadow-amber-500/10",
+    dot: "bg-amber-500",
+    ping: null,
+  };
+
   return (
     <div className="relative rounded-xl border border-border bg-card p-5 sm:p-6">
       <div className="relative flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
@@ -153,12 +186,14 @@ export default function MeetingDetailsHeader({
           </h1>
 
           <div className="mt-3.5 flex flex-wrap items-center gap-3">
-            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-300 shadow-sm shadow-emerald-500/10">
+            <div className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold shadow-sm ${statusBadge.wrapper}`}>
               <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500"></span>
+                {statusBadge.ping && (
+                  <span className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${statusBadge.ping}`}></span>
+                )}
+                <span className={`relative inline-flex h-2 w-2 rounded-full ${statusBadge.dot}`}></span>
               </span>
-              <span>AI Processed & Ready</span>
+              <span>{statusBadge.label}</span>
             </div>
 
             {meeting?.source && (

@@ -14,6 +14,8 @@ import { useUploadModal } from "@/context/UploadModalContext";
 const statusStyles = {
   Completed:
     "bg-emerald-500/15 border-emerald-500/30 text-emerald-300",
+  Queued:
+    "bg-sky-500/15 border-sky-500/30 text-sky-300",
   Processing:
     "bg-amber-500/15 border-amber-500/30 text-amber-300",
   "Summary Ready":

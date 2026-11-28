@@ -21,6 +21,7 @@ import DeleteMeetingModal from "./modals/DeleteMeetingModal";
 
 const statusStyles = {
   Completed: "bg-emerald-500/15 border-emerald-500/30 text-emerald-300",
+  Queued: "bg-sky-500/15 border-sky-500/30 text-sky-300",
   Processing: "bg-amber-500/15 border-amber-500/30 text-amber-300",
   "Summary Ready": "bg-indigo-500/15 border-indigo-500/30 text-indigo-300",
   Failed: "bg-rose-500/15 border-rose-500/30 text-rose-300",
