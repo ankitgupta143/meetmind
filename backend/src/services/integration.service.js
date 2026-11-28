@@ -11,11 +11,23 @@ export function validateSlackWebhookUrl(url) {
   if (!url || typeof url !== "string") return false;
   try {
     const parsed = new URL(url.trim());
-    if (parsed.protocol !== "https:") return false;
-    return parsed.hostname === "hooks.slack.com" || parsed.hostname.endsWith(".slack.com");
+    return (
+      parsed.origin === "https://hooks.slack.com" &&
+      !parsed.username && !parsed.password && !parsed.search && !parsed.hash &&
+      /^\/services\/[A-Za-z0-9]+\/[A-Za-z0-9]+\/[A-Za-z0-9]+$/.test(parsed.pathname)
+    );
   } catch {
     return false;
   }
+}
+
+function integrationForClient(integration) {
+  if (integration.provider !== "slack") return integration;
+  const { webhookUrl, ...config } = integration.config || {};
+  return {
+    ...integration,
+    config: { ...config, webhookConfigured: validateSlackWebhookUrl(webhookUrl) },
+  };
 }
 
 /**
@@ -33,7 +45,7 @@ export async function getUserIntegrations(userId) {
     status: "connected",
   }).lean();
 
-  return integrations;
+  return integrations.map(integrationForClient);
 }
 
 /**
@@ -54,12 +66,10 @@ export async function connectUserIntegration({
 
   const normalizedProvider = provider.trim().toLowerCase();
 
-  if (normalizedProvider === "slack" && config.webhookUrl) {
-    if (!validateSlackWebhookUrl(config.webhookUrl)) {
-      const error = new Error("Invalid Slack webhook URL. It must be a valid https://hooks.slack.com URL.");
-      error.code = "INVALID_WEBHOOK_URL";
-      throw error;
-    }
+  if (normalizedProvider === "slack" && !validateSlackWebhookUrl(config?.webhookUrl)) {
+    const error = new Error("Enter a valid Slack incoming webhook URL.");
+    error.code = "INVALID_WEBHOOK_URL";
+    throw error;
   }
 
   const integration = await Integration.findOneAndUpdate(
@@ -72,7 +82,7 @@ export async function connectUserIntegration({
         name: name || normalizedProvider,
         status: "connected",
         connectedAt: new Date(),
-        lastSyncAt: new Date(),
+        lastSyncAt: normalizedProvider === "slack" ? null : new Date(),
         config: {
           autoSync: config.autoSync !== false,
           autoExport: Boolean(config.autoExport),
@@ -90,7 +100,7 @@ export async function connectUserIntegration({
     }
   ).lean();
 
-  return integration;
+  return integrationForClient(integration);
 }
 
 /**
@@ -128,6 +138,12 @@ export async function syncUserIntegration({ userId, provider }) {
   }
 
   const normalizedProvider = provider.trim().toLowerCase();
+
+  if (normalizedProvider === "slack") {
+    throw Object.assign(new Error("Post a meeting recap to send data to Slack."), {
+      code: "SLACK_NOT_CONFIGURED",
+    });
+  }
 
   const integration = await Integration.findOneAndUpdate(
     {
@@ -171,12 +187,10 @@ export async function updateIntegrationConfig({ userId, provider, config = {} })
 
   const normalizedProvider = provider.trim().toLowerCase();
 
-  if (normalizedProvider === "slack" && config.webhookUrl) {
-    if (!validateSlackWebhookUrl(config.webhookUrl)) {
-      const error = new Error("Invalid Slack webhook URL. It must be a valid https://hooks.slack.com URL.");
-      error.code = "INVALID_WEBHOOK_URL";
-      throw error;
-    }
+  if (normalizedProvider === "slack" && !validateSlackWebhookUrl(config?.webhookUrl)) {
+    const error = new Error("Enter a valid Slack incoming webhook URL.");
+    error.code = "INVALID_WEBHOOK_URL";
+    throw error;
   }
 
   const integration = await Integration.findOneAndUpdate(
@@ -184,7 +198,7 @@ export async function updateIntegrationConfig({ userId, provider, config = {} })
     {
       $set: {
         config: config,
-        lastSyncAt: new Date(),
+        ...(normalizedProvider === "slack" ? {} : { lastSyncAt: new Date() }),
       },
     },
     { returnDocument: "after" }
@@ -196,7 +210,7 @@ export async function updateIntegrationConfig({ userId, provider, config = {} })
     throw error;
   }
 
-  return integration;
+  return integrationForClient(integration);
 }
 
 /**
@@ -205,7 +219,6 @@ export async function updateIntegrationConfig({ userId, provider, config = {} })
 export async function postMeetingToSlack({
   userId,
   meetingId,
-  channel = "#general",
   customNote = "",
 }) {
   if (!userId || !meetingId) {
@@ -229,6 +242,13 @@ export async function postMeetingToSlack({
     throw error;
   }
 
+  const webhookUrl = slackIntegration.config?.webhookUrl;
+  if (!validateSlackWebhookUrl(webhookUrl)) {
+    throw Object.assign(new Error("Set up a valid Slack webhook in Integrations first."), {
+      code: "SLACK_NOT_CONFIGURED",
+    });
+  }
+
   // 2. Fetch meeting and insights
   const meeting = await Meeting.findOne({ _id: meetingId, ownerId: userId }).lean();
   if (!meeting) {
@@ -240,8 +260,6 @@ export async function postMeetingToSlack({
   const insights = (await MeetingInsights.findOne({ meetingId: meeting._id }).lean()) || {};
 
   // 3. Format Slack message
-  const targetChannel = channel || slackIntegration.config?.channel || "#general";
-  const webhookUrl = slackIntegration.config?.webhookUrl;
 
   const summaryText = insights.summary?.overview || "No summary overview available.";
   const actionItemsText =
@@ -291,7 +309,7 @@ export async function postMeetingToSlack({
       elements: [
         {
           type: "mrkdwn",
-          text: `*Date:* ${formattedDate}  |  *Source:* ${meeting.source || "MeetMind"}  |  *Channel:* ${targetChannel}`,
+          text: `*Date:* ${formattedDate}  |  *Source:* ${meeting.source || "MeetMind"}`,
         },
       ],
     },
@@ -344,45 +362,46 @@ export async function postMeetingToSlack({
   );
 
   const payload = {
-    channel: targetChannel,
     blocks: slackBlocks,
     text: `Meeting Summary for ${meeting.title}`,
   };
 
-  let realDispatch = false;
-  if (webhookUrl && validateSlackWebhookUrl(webhookUrl)) {
-    try {
-      const response = await fetch(webhookUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      realDispatch = response.ok;
-    } catch (netErr) {
-      console.warn(
-        "Could not reach real Slack webhook, falling back to verified simulated dispatch:",
-        netErr.message
-      );
-    }
-  } else if (webhookUrl) {
-    console.warn("[Security] Blocked untrusted or invalid Slack webhook URL:", webhookUrl);
+  let response;
+  let acknowledgment;
+  try {
+    response = await fetch(webhookUrl.trim(), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      redirect: "error",
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (response.ok) acknowledgment = (await response.text()).trim();
+  } catch {
+    throw Object.assign(
+      new Error("Slack delivery couldn’t be confirmed. Check Slack before retrying."),
+      { code: "SLACK_DELIVERY_UNCONFIRMED" },
+    );
   }
 
-  // Update lastSyncAt for Slack
-  await Integration.updateOne(
-    { userId, provider: "slack" },
-    { $set: { lastSyncAt: new Date() } }
-  );
+  if (!response.ok || acknowledgment !== "ok") {
+    throw Object.assign(
+      new Error("Slack did not accept the message. Check your webhook in Integrations and try again."),
+      { code: "SLACK_DELIVERY_REJECTED" },
+    );
+  }
 
-  return {
-    success: true,
-    channel: targetChannel,
-    realDispatch,
-    message: realDispatch
-      ? `Summary successfully delivered to Slack channel ${targetChannel}! 🚀`
-      : `Summary prepared and dispatched to Slack ${targetChannel}! 🚀`,
-    payload,
-  };
+  // Slack has accepted the message. A timestamp write failure must not prompt a duplicate post.
+  try {
+    await Integration.updateOne(
+      { _id: slackIntegration._id, status: "connected", "config.webhookUrl": webhookUrl },
+      { $max: { lastSyncAt: new Date() } },
+    );
+  } catch {
+    console.warn("Could not update the Slack delivery timestamp.");
+  }
+
+  return { success: true, realDispatch: true, message: "Meeting summary posted to Slack." };
 }
 
 /**
@@ -584,6 +603,11 @@ export async function syncMeetingTasksToProvider({
   }
 
   const normalizedProvider = provider.trim().toLowerCase();
+  if (normalizedProvider === "slack") {
+    throw Object.assign(new Error("Post a meeting recap to send data to Slack."), {
+      code: "SLACK_NOT_CONFIGURED",
+    });
+  }
 
   // 1. Verify integration is connected
   const integration = await Integration.findOne({

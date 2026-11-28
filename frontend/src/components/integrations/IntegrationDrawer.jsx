@@ -21,8 +21,7 @@ import {
 } from "@/components/ui/sheet";
 
 function IntegrationConfigSection({ integration, onSaveConfig }) {
-  const [webhookUrl, setWebhookUrl] = useState(integration?.config?.webhookUrl || "");
-  const [channel, setChannel] = useState(integration?.config?.channel || "#general");
+  const [webhookUrl, setWebhookUrl] = useState("");
   const [autoSync, setAutoSync] = useState(integration?.config?.autoSync ?? true);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -31,11 +30,8 @@ function IntegrationConfigSection({ integration, onSaveConfig }) {
     if (!onSaveConfig) return;
     setIsSaving(true);
     try {
-      await onSaveConfig(integration.id, {
-        webhookUrl: webhookUrl.trim(),
-        channel: channel.trim(),
-        autoSync,
-      });
+      const config = integration.id === "slack" ? { webhookUrl: webhookUrl.trim() } : { autoSync };
+      if (await onSaveConfig(integration.id, config)) setWebhookUrl("");
     } finally {
       setIsSaving(false);
     }
@@ -60,31 +56,20 @@ function IntegrationConfigSection({ integration, onSaveConfig }) {
         <div className="space-y-3">
           <div>
             <label className="block text-[11px] font-medium text-slate-300 mb-1">
-              Incoming Webhook URL (Optional)
+              Incoming Webhook URL
             </label>
             <input
-              type="url"
+              type="password"
+              autoComplete="off"
+              required
               value={webhookUrl}
               onChange={(e) => setWebhookUrl(e.target.value)}
               placeholder="https://hooks.slack.com/services/..."
               className="h-9 w-full rounded-xl border border-white/[0.08] bg-slate-950/80 px-3 text-xs text-white placeholder-slate-600 outline-none transition focus:border-indigo-500"
             />
-            <p className="mt-1 text-[10px] text-slate-500">
-              Leave blank to use verified instant simulated dispatch.
+            <p className="mt-1 text-[10px] text-slate-400">
+              {integration.config?.webhookConfigured ? "A webhook is saved. Enter a new URL to replace it." : "Create a Slack incoming webhook for the channel you want to post to, then paste its URL here."}
             </p>
-          </div>
-
-          <div>
-            <label className="block text-[11px] font-medium text-slate-300 mb-1">
-              Default Target Channel
-            </label>
-            <input
-              type="text"
-              value={channel}
-              onChange={(e) => setChannel(e.target.value)}
-              placeholder="#general"
-              className="h-9 w-full rounded-xl border border-white/[0.08] bg-slate-950/80 px-3 text-xs text-white placeholder-slate-600 outline-none transition focus:border-indigo-500"
-            />
           </div>
         </div>
       )}
@@ -146,7 +131,9 @@ const IntegrationDrawer = ({
   if (!integration) return null;
   const Icon = integration.icon;
 
+  const isSlack = integration.id === "slack";
   const isConnected = Boolean(integration.connected);
+  const slackConfigured = Boolean(integration.config?.webhookConfigured);
 
   return (
     <Sheet
@@ -177,10 +164,10 @@ const IntegrationDrawer = ({
                     isConnected ? "bg-emerald-400 animate-pulse" : "bg-indigo-400"
                   }`}
                 />
-                {isConnected ? "Service Connected & Active" : "Ready to Connect"}
+                {isSlack ? (slackConfigured ? "Webhook configured" : "Webhook required") : (isConnected ? "Service Connected & Active" : "Ready to Connect")}
               </p>
 
-              {isConnected && onSync && (
+              {isConnected && !isSlack && onSync && (
                 <button
                   type="button"
                   disabled={isSyncing}
@@ -198,23 +185,23 @@ const IntegrationDrawer = ({
             </div>
 
             <p className="mt-2 text-xs leading-relaxed text-slate-400">
-              {isConnected
+              {isSlack ? "Slack uses the channel selected when you created the webhook." : isConnected
                 ? integration.lastSync || "Your meeting transcripts and data are up to date."
                 : "Connect to start streaming live audio and importing meeting context into MeetMind."}
             </p>
           </div>
 
           {/* Config Settings (when connected) */}
-          {isConnected && (
+          {(isConnected || isSlack) && (
             <IntegrationConfigSection
               key={integration.id}
               integration={integration}
-              onSaveConfig={onSaveConfig}
+              onSaveConfig={isSlack && !isConnected ? (_, config) => onConnect(integration, config) : onSaveConfig}
             />
           )}
 
           {/* Features / Guarantees */}
-          <div className="space-y-4 text-xs">
+          {!isSlack && <div className="space-y-4 text-xs">
             <div className="flex gap-3">
               <div className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-400">
                 <ShieldCheck className="size-4" />
@@ -250,7 +237,7 @@ const IntegrationDrawer = ({
                 </p>
               </div>
             </div>
-          </div>
+          </div>}
         </div>
 
         {/* Footer Actions */}
@@ -259,7 +246,7 @@ const IntegrationDrawer = ({
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/15 py-2.5 text-xs font-semibold text-emerald-300">
                 <Check size={14} />
-                <span>Connected & Monitored</span>
+                <span>{isSlack ? (slackConfigured ? "Webhook configured" : "Webhook required") : "Connected & Monitored"}</span>
               </div>
 
               <button
@@ -276,7 +263,7 @@ const IntegrationDrawer = ({
                 <span>{isDisconnecting ? "Disconnecting..." : "Disconnect Service"}</span>
               </button>
             </div>
-          ) : (
+          ) : !isSlack && (
             <button
               type="button"
               disabled={isConnecting}

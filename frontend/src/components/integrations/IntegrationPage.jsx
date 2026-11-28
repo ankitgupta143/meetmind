@@ -16,7 +16,7 @@ import {
 } from "./services/integration.service";
 
 function formatSyncTime(date) {
-  if (!date) return "Synced just now";
+  if (!date) return null;
   try {
     const diffSeconds = Math.round((new Date() - new Date(date)) / 1000);
     if (diffSeconds < 60) return "Synced just now";
@@ -102,7 +102,7 @@ const IntegrationPage = () => {
     [query, sections],
   );
 
-  const handleConnect = async (integration) => {
+  const handleConnect = async (integration, config) => {
     if (integration.connected) {
       toast.info(`${integration.name} is already connected.`);
       return;
@@ -112,6 +112,7 @@ const IntegrationPage = () => {
     try {
       const saved = await connectIntegration(integration.id, {
         name: integration.name,
+        config,
       });
 
       const updatedSync = formatSyncTime(saved?.lastSyncAt);
@@ -121,7 +122,7 @@ const IntegrationPage = () => {
           ...section,
           integrations: section.integrations.map((item) =>
             item.id === integration.id
-              ? { ...item, connected: true, lastSync: updatedSync }
+              ? { ...item, connected: true, lastSync: updatedSync, config: saved.config }
               : item
           ),
         }))
@@ -133,13 +134,14 @@ const IntegrationPage = () => {
               ...prev,
               connected: true,
               lastSync: updatedSync,
+              config: saved.config,
             }
           : null
       );
 
-      toast.success(`${integration.name} connected successfully! 🎉`);
+      toast.success(`${integration.name} connected successfully.`);
+      return true;
     } catch (err) {
-      console.error("Failed to connect integration:", err);
       toast.error(
         err.response?.data?.message ||
           err.message ||
@@ -160,7 +162,7 @@ const IntegrationPage = () => {
           ...section,
           integrations: section.integrations.map((item) =>
             item.id === integration.id
-              ? { ...item, connected: false, lastSync: null }
+              ? { ...item, connected: false, lastSync: null, config: undefined }
               : item
           ),
         }))
@@ -172,6 +174,7 @@ const IntegrationPage = () => {
               ...prev,
               connected: false,
               lastSync: null,
+              config: undefined,
             }
           : null
       );
@@ -242,9 +245,9 @@ const IntegrationPage = () => {
       setSelected((prev) =>
         prev && prev.id === provider ? { ...prev, config: updated.config } : prev
       );
-      toast.success(`${provider} configuration updated! ✨`);
+      toast.success(`${provider} configuration updated.`);
+      return true;
     } catch (err) {
-      console.error("Failed to update config:", err);
       toast.error(err.response?.data?.message || "Failed to save configuration.");
     }
   };

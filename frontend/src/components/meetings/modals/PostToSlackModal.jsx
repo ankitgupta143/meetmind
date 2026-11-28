@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore, useCallback } from "react";
+import Link from "next/link";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -12,12 +13,10 @@ import {
   Hash,
   MessageSquare,
   AlertCircle,
-  ExternalLink,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
   fetchUserIntegrations,
-  connectIntegration,
   postMeetingToSlack,
 } from "@/components/integrations/services/integration.service";
 
@@ -30,16 +29,14 @@ function useIsClient() {
   );
 }
 
-const PRESET_CHANNELS = ["#general", "#engineering", "#product-updates", "#executive-sync"];
-
 export default function PostToSlackModal({ isOpen, onClose, meeting }) {
   const isClient = useIsClient();
-  const [channel, setChannel] = useState("#general");
   const [customNote, setCustomNote] = useState("");
   const [isPosting, setIsPosting] = useState(false);
   const [isCheckingSlack, setIsCheckingSlack] = useState(true);
   const [slackConnected, setSlackConnected] = useState(false);
-  const [isConnecting, setIsConnecting] = useState(false);
+  const [connectionError, setConnectionError] = useState(false);
+  const [postError, setPostError] = useState("");
   const [postResult, setPostResult] = useState(null);
 
   // Check if Slack is connected whenever modal opens
@@ -49,20 +46,18 @@ export default function PostToSlackModal({ isOpen, onClose, meeting }) {
     let ignore = false;
     async function checkSlack() {
       setIsCheckingSlack(true);
+      setConnectionError(false);
       try {
         const integrations = await fetchUserIntegrations();
         if (ignore) return;
         const slack = integrations.find(
           (i) => i.provider?.toLowerCase() === "slack" && i.status === "connected"
         );
-        setSlackConnected(Boolean(slack));
-        if (slack?.config?.channel) {
-          setChannel(slack.config.channel);
-        }
-      } catch (err) {
+        setSlackConnected(Boolean(slack?.config?.webhookConfigured));
+      } catch {
         if (!ignore) {
-          console.error("Failed to check Slack integration:", err);
           setSlackConnected(false);
+          setConnectionError(true);
         }
       } finally {
         if (!ignore) setIsCheckingSlack(false);
@@ -90,6 +85,8 @@ export default function PostToSlackModal({ isOpen, onClose, meeting }) {
   const handleClose = useCallback(() => {
     if (isPosting) return;
     setPostResult(null);
+    setPostError("");
+    setCustomNote("");
     onClose();
   }, [isPosting, onClose]);
 
@@ -104,22 +101,6 @@ export default function PostToSlackModal({ isOpen, onClose, meeting }) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, isPosting, handleClose]);
 
-  const handleConnectSlack = async () => {
-    setIsConnecting(true);
-    try {
-      await connectIntegration("slack", {
-        name: "Slack",
-        config: { channel: "#general" },
-      });
-      setSlackConnected(true);
-      toast.success("Slack connected successfully! You can now dispatch meeting summaries. 🎉");
-    } catch (err) {
-      toast.error(err.response?.data?.message || "Failed to connect Slack.");
-    } finally {
-      setIsConnecting(false);
-    }
-  };
-
   const handleSendToSlack = async () => {
     const meetingId = meeting?._id || meeting?.id;
     if (!meetingId) {
@@ -127,19 +108,20 @@ export default function PostToSlackModal({ isOpen, onClose, meeting }) {
       return;
     }
 
+    setPostError("");
     setIsPosting(true);
     try {
       const result = await postMeetingToSlack({
         meetingId,
-        channel: channel.trim().startsWith("#") ? channel.trim() : `#${channel.trim()}`,
         customNote: customNote.trim(),
       });
 
       setPostResult(result);
-      toast.success(result.message || `Summary posted to Slack ${channel}! 🚀`);
+      toast.success(result.message);
     } catch (err) {
-      toast.error(
-        err.response?.data?.message || "Failed to dispatch summary to Slack. Check your connection."
+      setPostError(
+        err.response?.data?.message ||
+          "Slack delivery could not be confirmed. Check Slack before retrying."
       );
     } finally {
       setIsPosting(false);
@@ -209,26 +191,14 @@ export default function PostToSlackModal({ isOpen, onClose, meeting }) {
                   <AlertCircle className="size-5 text-amber-400 shrink-0 mt-0.5" />
                   <div className="flex-1">
                     <h4 className="text-xs font-bold text-amber-300">
-                      Slack is not connected yet
+                      {connectionError ? "Could not check Slack setup" : "Set up Slack to post this recap"}
                     </h4>
                     <p className="mt-1 text-xs text-slate-300 leading-relaxed">
-                      Connect your Slack workspace to instantly broadcast action items, executive
-                      takeaways, and decisions with full speaker attribution.
+                      Add an incoming webhook for the channel you want to post to.
                     </p>
-
-                    <button
-                      type="button"
-                      disabled={isConnecting}
-                      onClick={handleConnectSlack}
-                      className="mt-3 flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-rose-500 px-4 py-2 text-xs font-semibold text-white shadow-md shadow-amber-500/20 hover:shadow-amber-500/35 transition cursor-pointer disabled:opacity-50"
-                    >
-                      {isConnecting ? (
-                        <LoaderCircle className="animate-spin" size={14} />
-                      ) : (
-                        <Sparkles size={14} />
-                      )}
-                      <span>{isConnecting ? "Connecting..." : "Connect Slack in 1-Click"}</span>
-                    </button>
+                    <Link href="/integrations" className="mt-3 inline-block text-xs font-semibold text-amber-300 underline">
+                      Open Integrations
+                    </Link>
                   </div>
                 </div>
               </div>
@@ -240,54 +210,16 @@ export default function PostToSlackModal({ isOpen, onClose, meeting }) {
                   <span>Summary successfully delivered to Slack!</span>
                 </div>
                 <p className="text-xs text-slate-300 leading-relaxed">
-                  Your meeting summary, action items, and strategic decisions have been posted to{" "}
-                  <span className="font-semibold text-white">{postResult.channel || channel}</span>.
+                  Slack accepted the message for the channel configured by your webhook.
                 </p>
-                <div className="pt-2 flex items-center justify-between text-[11px] text-slate-400 border-t border-white/[0.08]">
-                  <span>Status: Verified & Dispatched</span>
-                  <span>{new Date().toLocaleTimeString()}</span>
-                </div>
               </div>
             ) : (
               /* Slack Form & Preview */
               <>
-                {/* Target Channel Selector */}
-                <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-2">
-                    Target Slack Channel
-                  </label>
-                  <div className="relative">
-                    <Hash
-                      size={15}
-                      className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
-                    />
-                    <input
-                      type="text"
-                      value={channel}
-                      onChange={(e) => setChannel(e.target.value)}
-                      placeholder="#general"
-                      className="h-10 w-full rounded-xl border border-white/[0.08] bg-slate-900/80 pl-10 pr-4 text-xs text-white placeholder-slate-500 outline-none transition focus:border-indigo-500/50 focus:ring-2 focus:ring-indigo-500/20"
-                    />
-                  </div>
-
-                  {/* Channel Presets */}
-                  <div className="mt-2.5 flex flex-wrap gap-2">
-                    {PRESET_CHANNELS.map((preset) => (
-                      <button
-                        key={preset}
-                        type="button"
-                        onClick={() => setChannel(preset)}
-                        className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium transition cursor-pointer ${
-                          channel === preset
-                            ? "border-amber-500/40 bg-amber-500/20 text-amber-300"
-                            : "border-white/[0.08] bg-white/[0.03] text-slate-400 hover:text-white hover:bg-white/[0.06]"
-                        }`}
-                      >
-                        {preset}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                <p className="text-xs text-slate-300">
+                  This recap will be posted to the channel configured by your Slack webhook.
+                </p>
+                {postError && <p role="alert" className="text-xs text-rose-300">{postError}</p>}
 
                 {/* Custom Note / Commentary */}
                 <div>
@@ -339,10 +271,10 @@ export default function PostToSlackModal({ isOpen, onClose, meeting }) {
               {postResult ? "Close" : "Cancel"}
             </button>
 
-            {slackConnected && !postResult && (
+            {!isCheckingSlack && slackConnected && !postResult && (
               <button
                 type="button"
-                disabled={isPosting || !channel.trim()}
+                disabled={isPosting}
                 onClick={handleSendToSlack}
                 className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 via-indigo-500 to-violet-600 px-5 py-2.5 text-xs font-semibold text-white shadow-lg shadow-indigo-600/25 transition hover:shadow-indigo-600/40 active:scale-95 cursor-pointer disabled:opacity-50"
               >
@@ -351,7 +283,7 @@ export default function PostToSlackModal({ isOpen, onClose, meeting }) {
                 ) : (
                   <Send size={15} />
                 )}
-                <span>{isPosting ? "Posting to Slack..." : `Post to ${channel || "Slack"}`}</span>
+                <span>{isPosting ? "Posting to Slack..." : "Post to Slack"}</span>
               </button>
             )}
           </div>

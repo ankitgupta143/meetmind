@@ -43,10 +43,9 @@ export async function updateIntegrationConfig(provider, config = {}) {
 /**
  * Post meeting intelligence summary & action items directly to Slack
  */
-export async function postMeetingToSlack({ meetingId, channel, customNote }) {
+export async function postMeetingToSlack({ meetingId, customNote }) {
   const response = await api.post("/integrations/slack/post-meeting", {
     meetingId,
-    channel,
     customNote,
   });
   return response.data;

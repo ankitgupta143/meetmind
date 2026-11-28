@@ -16,7 +16,7 @@ const IntegrationCard = ({ integration, onOpen }) => {
         >
           <Icon className="size-5" />
         </span>
-        {integration.connected ? (
+        {integration.connected && (integration.id !== "slack" || integration.config?.webhookConfigured) ? (
           <ConnectedBadge />
         ) : (
           <ChevronRight className="size-4 text-slate-500 transition group-hover:translate-x-0.5 group-hover:text-indigo-400" />

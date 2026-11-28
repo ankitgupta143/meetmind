@@ -131,12 +131,11 @@ export async function updateIntegrationConfigController(req, res, next) {
 export async function postMeetingToSlackController(req, res, next) {
   try {
     const userId = req.user.id || req.user._id;
-    const { meetingId, channel, customNote } = req.body || {};
+    const { meetingId, customNote } = req.body || {};
 
     const result = await postMeetingToSlack({
       userId,
       meetingId,
-      channel,
       customNote,
     });
 

@@ -3,6 +3,20 @@ export function errorHandler(err, req, res, next) {
     console.error(err);
   }
 
+  const slackErrorStatus = {
+    SLACK_NOT_CONNECTED: 409,
+    SLACK_NOT_CONFIGURED: 409,
+    SLACK_DELIVERY_REJECTED: 502,
+    SLACK_DELIVERY_UNCONFIRMED: 502,
+  }[err.code];
+
+  if (slackErrorStatus) {
+    return res.status(slackErrorStatus).json({
+      success: false,
+      message: err.message,
+    });
+  }
+
   if (err.name === "MulterError") {
     if (err.code === "LIMIT_FILE_SIZE") {
       return res.status(400).json({
