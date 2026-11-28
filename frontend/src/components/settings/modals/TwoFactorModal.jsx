@@ -1,5 +1,6 @@
 "use client";
 
+import ResponsiveDialogPanel from "@/components/ui/responsive-dialog-panel";
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
@@ -223,11 +224,11 @@ export default function TwoFactorModal({ isOpen, onClose, user, onUpdateUser }) 
         />
 
         {/* Modal Window */}
-        <motion.div
+        <ResponsiveDialogPanel as={motion.div} label="Two-factor authentication"
           initial={{ opacity: 0, scale: 0.95, y: 10 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 10 }}
-          className="relative w-full max-w-lg rounded-3xl border border-white/10 bg-slate-950 p-6 shadow-2xl backdrop-blur-2xl sm:p-7 z-10 text-white"
+          className="responsive-dialog relative w-full max-w-lg rounded-3xl border border-white/10 bg-slate-950 p-4 sm:p-6 shadow-2xl backdrop-blur-2xl sm:p-7 z-10 text-white"
         >
           {/* Header */}
           <div className="flex items-start justify-between">
@@ -613,7 +614,7 @@ export default function TwoFactorModal({ isOpen, onClose, user, onUpdateUser }) 
               </div>
             </form>
           )}
-        </motion.div>
+        </ResponsiveDialogPanel>
       </div>
     </AnimatePresence>
   );

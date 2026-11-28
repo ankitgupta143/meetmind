@@ -1,5 +1,6 @@
 "use client";
 
+import ResponsiveDialogPanel from "@/components/ui/responsive-dialog-panel";
 import { useEffect, useState, useMemo, useSyncExternalStore, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
@@ -128,8 +129,6 @@ export default function SpeakerRenameModal({
     <AnimatePresence>
       {isOpen && (
         <div
-          role="dialog"
-          aria-modal="true"
           aria-labelledby="speaker-rename-title"
           className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6"
         >
@@ -143,12 +142,12 @@ export default function SpeakerRenameModal({
           />
 
           {/* Modal Card */}
-          <motion.div
+          <ResponsiveDialogPanel as={motion.div} label="Rename speakers"
             initial={{ opacity: 0, scale: 0.95, y: 15 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 15 }}
             transition={{ type: "spring", stiffness: 360, damping: 30 }}
-            className="relative z-10 flex flex-col w-full max-w-xl max-h-[85vh] rounded-3xl border border-white/10 bg-slate-950/95 text-slate-100 shadow-2xl backdrop-blur-2xl overflow-hidden"
+            className="responsive-dialog relative z-10 flex flex-col w-full max-w-xl rounded-3xl border border-white/10 bg-slate-950/95 text-slate-100 shadow-2xl backdrop-blur-2xl overflow-hidden"
           >
             {/* Header */}
             <div className="flex items-center justify-between border-b border-white/[0.08] px-6 py-5">
@@ -175,8 +174,7 @@ export default function SpeakerRenameModal({
                 onClick={handleClose}
                 disabled={isSubmitting}
                 className="rounded-xl p-2 text-slate-400 transition hover:bg-white/10 hover:text-white disabled:opacity-50 cursor-pointer"
-                aria-label="Close modal"
-              >
+                    >
                 <X size={18} />
               </button>
             </div>
@@ -288,7 +286,7 @@ export default function SpeakerRenameModal({
                 {isSubmitting ? "Updating dialogue..." : "Save Speaker Names"}
               </button>
             </div>
-          </motion.div>
+          </ResponsiveDialogPanel>
         </div>
       )}
     </AnimatePresence>,

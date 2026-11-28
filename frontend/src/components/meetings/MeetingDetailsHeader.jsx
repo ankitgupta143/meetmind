@@ -224,7 +224,7 @@ export default function MeetingDetailsHeader({
           </div>
         </div>
 
-        <div className="flex w-full flex-wrap items-center gap-2.5 sm:gap-3 lg:w-auto">
+        <div className="flex min-w-0 w-full flex-wrap items-center gap-2.5 sm:gap-3 lg:w-auto lg:max-w-[min(24rem,40%)] lg:shrink-0">
           {/* Favorite Toggle Button */}
           <button
             onClick={handleToggleFavorite}

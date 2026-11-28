@@ -70,14 +70,14 @@ export default function MeetingWorkspace({
 
   return (
     <MeetingAudioProvider meeting={meeting}>
-      <div className="grid min-w-0 gap-6 lg:grid-cols-[280px_minmax(0,1fr)] pb-32">
+      <div className="grid min-w-0 gap-4 xl:gap-6 xl:grid-cols-[280px_minmax(0,1fr)] lg:pb-28">
         <MeetingSidebar
           activeTab={activeTab}
           setActiveTab={setActiveTab}
           insights={insights}
         />
 
-        <section className="min-w-0">
+        <section aria-label="Meeting section contents" className="min-w-0">
           <AnimatePresence mode="wait">
             <motion.div
               key={activeTab}

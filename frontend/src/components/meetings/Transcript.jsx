@@ -269,11 +269,12 @@ export default function Transcript({ meetingId, participants = [], onSpeakerUpda
           {/* Controls: Always visible if transcript has content or active filters */}
           {(hasTranscriptContent || hasActiveFilters) && (
             <div className="mt-4 flex flex-wrap items-center gap-3">
-              <div className="relative min-w-[220px] flex-1">
+              <div className="relative min-w-0 basis-full sm:basis-48 sm:flex-1">
                 <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
                 <input
                   ref={searchInputRef}
                   type="search"
+                  aria-label="Search transcript"
                   value={rawSearch}
                   onChange={(e) => {
                     setRawSearch(e.target.value);
@@ -284,6 +285,8 @@ export default function Transcript({ meetingId, participants = [], onSpeakerUpda
                 />
                 {rawSearch && (
                   <button
+                    type="button"
+                    aria-label="Clear transcript search"
                     onClick={() => {
                       setRawSearch("");
                       setPage(1);
@@ -295,14 +298,15 @@ export default function Transcript({ meetingId, participants = [], onSpeakerUpda
                 )}
               </div>
 
-              <div className="relative">
+              <div className="relative min-w-0 max-w-full">
                 <select
+                  aria-label="Filter by speaker"
                   value={selectedSpeaker}
                   onChange={(e) => {
                     setSelectedSpeaker(e.target.value);
                     setPage(1);
                   }}
-                  className="appearance-none rounded-xl border border-white/[0.08] bg-slate-900/80 py-2.5 pl-3.5 pr-8 text-xs font-medium text-slate-300 outline-none transition focus:border-indigo-500/50 focus:ring-2 focus:ring-indigo-500/20 cursor-pointer"
+                  className="min-h-11 max-w-full appearance-none rounded-xl border border-white/[0.08] bg-slate-900/80 py-2.5 pl-3.5 pr-8 text-xs font-medium text-slate-300 outline-none transition focus:border-indigo-500/50 focus:ring-2 focus:ring-indigo-500/20 cursor-pointer"
                 >
                   <option value={ALL_SPEAKERS} className="bg-slate-900 text-slate-200">All speakers</option>
                   {speakers.map((spk) => (
@@ -374,10 +378,10 @@ export default function Transcript({ meetingId, participants = [], onSpeakerUpda
                       if (e.target.closest("button")) return;
                       seekAndPlay(item.startTime);
                     }}
-                    className={`group flex gap-4 px-5 py-4 transition-all duration-300 border-l-4 cursor-pointer ${
+                    className={`group flex gap-2 px-2 py-3 sm:gap-4 sm:px-5 sm:py-4 transition-all duration-300 border-l-4 cursor-pointer ${
                       isActive
-                        ? "border-indigo-400 bg-indigo-500/[0.08] shadow-md shadow-indigo-500/10 pl-6"
-                        : "border-transparent hover:bg-white/[0.03] hover:pl-6 hover:border-slate-700"
+                        ? "border-indigo-400 bg-indigo-500/[0.08] shadow-md shadow-indigo-500/10 sm:pl-6"
+                        : "border-transparent hover:bg-white/[0.03] sm:hover:pl-6 hover:border-slate-700"
                     }`}
                   >
                     <div
@@ -392,10 +396,10 @@ export default function Transcript({ meetingId, participants = [], onSpeakerUpda
                     </div>
 
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-4">
+                      <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-4">
                         <div className="flex items-center gap-2 min-w-0">
                           <h3
-                            className={`truncate text-xs font-bold tracking-tight transition ${
+                            className={`wrap-anywhere text-xs font-bold sm:truncate tracking-tight transition ${
                               isActive ? "text-indigo-300" : "text-slate-200 group-hover:text-white"
                             }`}
                           >
@@ -418,7 +422,7 @@ export default function Transcript({ meetingId, participants = [], onSpeakerUpda
                               setRenameInitialSpeaker(speaker);
                               setRenameModalOpen(true);
                             }}
-                            className="opacity-0 group-hover:opacity-100 transition rounded p-1 text-slate-400 hover:text-indigo-300 hover:bg-white/[0.08] cursor-pointer"
+                            className="touch-action shrink-0 transition rounded p-2 text-slate-400 hover:text-indigo-300 hover:bg-white/[0.08] cursor-pointer"
                             title={`Rename ${speaker}`}
                           >
                             <Pencil size={11} />
@@ -432,7 +436,7 @@ export default function Transcript({ meetingId, participants = [], onSpeakerUpda
                             e.stopPropagation();
                             seekAndPlay(item.startTime);
                           }}
-                          className={`flex items-center gap-1.5 shrink-0 rounded-lg border px-2 py-0.5 font-mono text-[11px] transition cursor-pointer ${
+                          className={`flex min-h-9 items-center gap-1.5 shrink-0 rounded-lg border px-2 py-0.5 font-mono text-[11px] transition cursor-pointer ${
                             isActive
                               ? "border-indigo-400/50 bg-indigo-500/20 text-indigo-300 shadow-sm"
                               : "border-white/[0.06] bg-white/[0.04] text-slate-400 hover:text-white hover:bg-indigo-600/30 hover:border-indigo-500/40"

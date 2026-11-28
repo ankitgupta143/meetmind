@@ -1,5 +1,6 @@
 "use client";
 
+import ResponsiveDialogPanel from "@/components/ui/responsive-dialog-panel";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Eye, EyeOff, KeyRound, Loader2, Lock, ShieldCheck, X } from "lucide-react";
@@ -106,11 +107,11 @@ export default function ChangePasswordModal({ isOpen, onClose, user }) {
         />
 
         {/* Modal Window */}
-        <motion.div
+        <ResponsiveDialogPanel as={motion.div} label="Change password"
           initial={{ opacity: 0, scale: 0.95, y: 10 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 10 }}
-          className="relative w-full max-w-md rounded-3xl border border-white/10 bg-slate-950 p-6 shadow-2xl backdrop-blur-2xl sm:p-7 z-10 text-white"
+          className="responsive-dialog relative w-full max-w-md rounded-3xl border border-white/10 bg-slate-950 p-4 sm:p-6 shadow-2xl backdrop-blur-2xl sm:p-7 z-10 text-white"
         >
           {/* Header */}
           <div className="flex items-start justify-between">
@@ -268,7 +269,7 @@ export default function ChangePasswordModal({ isOpen, onClose, user }) {
               </button>
             </div>
           </form>
-        </motion.div>
+        </ResponsiveDialogPanel>
       </div>
     </AnimatePresence>
   );

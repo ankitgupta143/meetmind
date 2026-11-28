@@ -575,7 +575,7 @@ function SettingsContent({ user, updateUser }) {
         </p>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[220px_1fr]">
+      <div className="grid min-w-0 gap-6 xl:grid-cols-[220px_minmax(0,1fr)]">
         <aside className="h-fit rounded-2xl border border-border bg-card p-3 shadow-xs">
           {tabs.map(([id, label, Icon]) => {
             const isActive = active === id;

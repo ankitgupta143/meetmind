@@ -4,7 +4,7 @@ export default function AIShowcase() {
   return (
     <section className="relative border-y border-white/[0.06] bg-slate-950/60 py-24 sm:py-32 backdrop-blur-md">
       {/* Background ambient glow */}
-      <div className="pointer-events-none absolute left-1/4 top-1/2 -translate-y-1/2 h-[450px] w-[450px] rounded-full bg-indigo-600/12 blur-[140px]" />
+      <div className="pointer-events-none absolute left-1/4 top-1/2 -translate-y-1/2 h-[450px] w-[min(450px,75%)] rounded-full bg-indigo-600/12 blur-[140px]" />
 
       <div className="mx-auto grid max-w-6xl gap-12 px-6 lg:grid-cols-2 lg:items-center">
         <div>

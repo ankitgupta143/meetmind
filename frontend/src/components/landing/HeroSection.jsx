@@ -65,7 +65,7 @@ const DashboardPreview = () => (
               key={item.label}
               className={`rounded-xl border bg-gradient-to-br p-2 sm:p-3 ${item.color} backdrop-blur-md`}
             >
-              <p className="text-xs sm:text-sm font-bold text-white whitespace-nowrap">{item.val}</p>
+              <p className="text-xs sm:text-sm font-bold text-white wrap-anywhere">{item.val}</p>
               <p className="text-[9px] sm:text-[10px] text-slate-400 mt-0.5 truncate">{item.label}</p>
             </div>
           ))}
@@ -91,7 +91,7 @@ const DashboardPreview = () => (
     <motion.div
       animate={{ y: [0, -4, 0] }}
       transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-      className="mt-3 sm:mt-0 sm:absolute sm:-bottom-5 sm:-left-6 rounded-2xl border border-emerald-500/30 bg-slate-900/95 p-2.5 sm:px-4 sm:py-3 shadow-2xl backdrop-blur-xl"
+      className="mt-3 sm:mt-0 sm:absolute sm:-bottom-5 sm:left-0 lg:-left-6 rounded-2xl border border-emerald-500/30 bg-slate-900/95 p-2.5 sm:px-4 sm:py-3 shadow-2xl backdrop-blur-xl"
     >
       <div className="flex items-center gap-2.5">
         <div className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-emerald-500/20 text-emerald-400">
@@ -112,7 +112,7 @@ export default function HeroSection() {
       {/* Background Gradient Mesh */}
       <div className="pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 h-[550px] w-full max-w-5xl bg-gradient-to-b from-indigo-600/15 via-purple-600/10 to-transparent blur-[120px]" />
 
-      <div className="relative mx-auto grid max-w-7xl gap-12 px-6 lg:grid-cols-[1.1fr_.9fr] lg:items-center">
+      <div className="relative mx-auto grid max-w-7xl gap-8 px-4 sm:gap-12 sm:px-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,.9fr)] lg:items-center">
         <div>
           {/* AI Pill Badge with Linear Gradient Border */}
           <div className="inline-flex items-center gap-2 rounded-full border border-indigo-500/30 bg-gradient-to-r from-indigo-500/15 via-purple-500/10 to-cyan-500/15 px-3.5 py-1.5 text-xs font-semibold text-indigo-300 shadow-lg shadow-indigo-500/10 backdrop-blur-md">

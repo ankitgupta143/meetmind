@@ -65,7 +65,6 @@ export default function MeetingAudioPlayer() {
   const [hoverTime, setHoverTime] = useState(null);
   const [hoverPosition, setHoverPosition] = useState(0);
   const [speedMenuOpen, setSpeedMenuOpen] = useState(false);
-  const [volumeSliderOpen, setVolumeSliderOpen] = useState(false);
   const scrubberRef = useRef(null);
   const speedMenuRef = useRef(null);
 
@@ -95,17 +94,9 @@ export default function MeetingAudioPlayer() {
     setHoverTime(null);
   };
 
-  const handleScrubberClick = (e) => {
-    if (!scrubberRef.current || duration <= 0) return;
-    const rect = scrubberRef.current.getBoundingClientRect();
-    const clickX = e.clientX - rect.left;
-    const percentage = Math.max(0, Math.min(1, clickX / rect.width));
-    seek(percentage * duration);
-  };
-
   return (
-    <div className="fixed bottom-4 z-40 w-[95%] max-w-5xl left-1/2 -translate-x-1/2 lg:left-[calc(50%+140px)]">
-      <div className="relative rounded-[2rem] border border-border bg-card/95 dark:bg-slate-950/85 p-3.5 shadow-2xl shadow-indigo-950/10 dark:shadow-black/50 backdrop-blur-2xl sm:px-6 sm:py-3.5">
+    <div className="meeting-player sticky bottom-[max(.25rem,env(safe-area-inset-bottom))] z-30 mt-4 w-full min-w-0 lg:fixed lg:mt-0">
+      <div className="relative rounded-xl sm:rounded-[2rem] border border-border bg-card/95 dark:bg-slate-950/85 p-2.5 sm:p-3.5 shadow-2xl shadow-indigo-950/10 dark:shadow-black/50 backdrop-blur-2xl sm:px-6 sm:py-3.5">
         {/* Glow ambient background spot (clipped inside its own container) */}
         <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[2rem]">
           <div className="absolute -bottom-10 left-1/2 -translate-x-1/2 h-32 w-96 rounded-full bg-gradient-to-t from-indigo-500/10 via-violet-500/5 to-transparent dark:from-indigo-500/20 dark:via-violet-500/10 blur-2xl" />
@@ -117,14 +108,14 @@ export default function MeetingAudioPlayer() {
             {recordingError} <button type="button" onClick={retryRecording} className="font-semibold underline">Retry</button>
           </p>
         )}
-        <div className="relative z-10 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="relative z-10 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 lg:flex lg:gap-3 lg:justify-between">
           {/* Left: Controls & Current Speaker Pill */}
-          <div className="flex items-center justify-between sm:justify-start gap-3 sm:gap-4">
+          <div className="flex min-w-0 items-center gap-1 lg:gap-4">
             <div className="flex items-center gap-1.5 sm:gap-2">
               <button
                 type="button"
                 onClick={() => skipBackward(10)}
-                className="flex size-9 items-center justify-center rounded-xl border border-border bg-surface-raised text-muted-foreground transition hover:bg-surface-hover hover:text-foreground active:scale-95 cursor-pointer"
+                className="flex size-8 sm:size-9 items-center justify-center rounded-xl border border-border bg-surface-raised text-muted-foreground transition hover:bg-surface-hover hover:text-foreground active:scale-95 cursor-pointer"
                 title="Rewind 10 seconds"
               >
                 <RotateCcw size={15} />
@@ -134,7 +125,7 @@ export default function MeetingAudioPlayer() {
                 type="button"
                 onClick={togglePlay}
                 disabled={recordingLoading || Boolean(recordingError)}
-                className="flex size-11 items-center justify-center rounded-2xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-violet-500 text-white shadow-lg shadow-indigo-600/30 transition hover:scale-105 active:scale-95 cursor-pointer"
+                className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-violet-500 text-white shadow-lg shadow-indigo-600/30 transition hover:scale-105 active:scale-95 cursor-pointer"
                 title={isPlaying ? "Pause" : "Play"}
               >
                 {isPlaying ? (
@@ -147,7 +138,7 @@ export default function MeetingAudioPlayer() {
               <button
                 type="button"
                 onClick={() => skipForward(10)}
-                className="flex size-9 items-center justify-center rounded-xl border border-border bg-surface-raised text-muted-foreground transition hover:bg-surface-hover hover:text-foreground active:scale-95 cursor-pointer"
+                className="flex size-8 sm:size-9 items-center justify-center rounded-xl border border-border bg-surface-raised text-muted-foreground transition hover:bg-surface-hover hover:text-foreground active:scale-95 cursor-pointer"
                 title="Forward 10 seconds"
               >
                 <RotateCw size={15} />
@@ -155,7 +146,7 @@ export default function MeetingAudioPlayer() {
             </div>
 
             {/* Speaker Indicator */}
-            <div className="flex items-center gap-2 rounded-xl border border-border bg-surface-raised px-3 py-1.5 min-w-0">
+            <div className="hidden min-w-0 items-center gap-2 rounded-xl border border-border bg-surface-raised px-3 py-1.5 xl:flex">
               <Radio
                 size={14}
                 className={
@@ -164,7 +155,7 @@ export default function MeetingAudioPlayer() {
                     : "text-muted-foreground"
                 }
               />
-              <div className="truncate text-xs">
+              <div className="truncate text-xs" title={currentSpeaker || undefined}>
                 {currentSpeaker ? (
                   <span className="font-semibold text-foreground">
                     <span className="text-muted-foreground font-normal">Speaker: </span>
@@ -178,18 +169,17 @@ export default function MeetingAudioPlayer() {
           </div>
 
           {/* Center: Waveform Scrubber & Timestamps */}
-          <div className="flex flex-1 items-center gap-3 px-1 sm:px-4">
-            <span className="w-12 text-right font-mono text-xs text-foreground/90 shrink-0">
+          <div className="col-span-2 row-start-2 flex min-w-0 flex-1 items-center gap-1 px-1 sm:gap-3 sm:px-4">
+            <span className="w-auto sm:w-12 text-right font-mono text-xs text-foreground/90 shrink-0">
               {formatPlayerTime(currentTime)}
             </span>
 
             {/* Interactive Waveform Scrubber */}
             <div
               ref={scrubberRef}
-              onClick={handleScrubberClick}
               onMouseMove={handleScrubberMouseMove}
               onMouseLeave={handleScrubberMouseLeave}
-              className="group relative flex h-10 flex-1 items-center cursor-pointer select-none"
+              className="group relative flex h-8 rounded focus-within:outline-2 focus-within:outline-primary min-w-0 flex-1 items-center sm:h-10 cursor-pointer select-none"
             >
               {/* Waveform Bars Container */}
               <div className="flex h-7 w-full items-center justify-between gap-[2px]">
@@ -215,6 +205,14 @@ export default function MeetingAudioPlayer() {
                 })}
               </div>
 
+              <input
+                type="range" min="0" max={duration || 1} step="0.1"
+                value={Math.min(currentTime, duration || 1)}
+                aria-label="Seek recording"
+                aria-valuetext={formatPlayerTime(currentTime)}
+                onChange={(event) => seek(Number(event.target.value))}
+                className="absolute inset-0 z-10 m-0 h-full w-full cursor-pointer opacity-0"
+              />
               {/* Scrubber Playhead / Handle */}
               <div
                 style={{ left: `${progressPercentage}%` }}
@@ -234,17 +232,18 @@ export default function MeetingAudioPlayer() {
               )}
             </div>
 
-            <span className="w-12 text-left font-mono text-xs text-muted-foreground shrink-0">
+            <span className="w-auto sm:w-12 text-left font-mono text-xs text-muted-foreground shrink-0">
               {formatPlayerTime(duration)}
             </span>
           </div>
 
           {/* Right: Speed, Volume & Auto-Scroll Controls */}
-          <div className="flex items-center justify-end gap-2 shrink-0">
+          <div className="col-start-2 row-start-1 flex items-center justify-end gap-1 shrink-0 sm:gap-2">
             {/* Auto-scroll toggle */}
             <button
               type="button"
               onClick={() => setAutoScroll(!autoScroll)}
+              aria-pressed={autoScroll}
               className={`flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
                 autoScroll
                   ? "border-indigo-500/40 bg-indigo-500/15 text-primary dark:text-indigo-300"
@@ -257,7 +256,7 @@ export default function MeetingAudioPlayer() {
               }
             >
               <Sparkles size={13} />
-              <span className="hidden sm:inline">Auto-scroll</span>
+              <span className="hidden xl:inline">Auto-scroll</span>
             </button>
 
             {/* Playback Speed Menu */}
@@ -267,6 +266,7 @@ export default function MeetingAudioPlayer() {
                 onClick={() => setSpeedMenuOpen(!speedMenuOpen)}
                 className="flex items-center gap-1 rounded-xl border border-border bg-surface-raised px-2.5 py-1.5 text-xs font-semibold text-foreground/80 hover:bg-surface-hover hover:text-foreground transition cursor-pointer"
                 title="Playback speed"
+                aria-expanded={speedMenuOpen}
               >
                 <span>{playbackRate}x</span>
                 <ChevronUp
@@ -302,42 +302,22 @@ export default function MeetingAudioPlayer() {
             </div>
 
             {/* Volume Control */}
-            <div
-              className="relative flex items-center"
-              onMouseEnter={() => setVolumeSliderOpen(true)}
-              onMouseLeave={() => setVolumeSliderOpen(false)}
-            >
-              <button
-                type="button"
-                onClick={toggleMute}
-                className="flex size-9 items-center justify-center rounded-xl border border-border bg-surface-raised text-muted-foreground transition hover:bg-surface-hover hover:text-foreground cursor-pointer"
-                title={isMuted ? "Unmute" : "Mute"}
-              >
-                {isMuted || volume === 0 ? (
-                  <VolumeX size={15} className="text-rose-500" />
-                ) : (
-                  <Volume2 size={15} />
-                )}
-              </button>
+            <details className="relative">
+              <summary aria-label="Volume controls" className="grid size-8 cursor-pointer list-none place-items-center rounded-xl border border-border bg-surface-raised text-muted-foreground sm:size-9 [&::-webkit-details-marker]:hidden">
+                {isMuted || volume === 0 ? <VolumeX size={15} /> : <Volume2 size={15} />}
+              </summary>
+              <div className="absolute bottom-full right-0 z-50 mb-2 w-40 rounded-xl border border-border bg-popover p-3 shadow-xl">
+                <label className="block text-xs">Volume
+                  <input type="range" min="0" max="1" step="0.05" value={isMuted ? 0 : volume}
+                    onChange={(event) => changeVolume(Number(event.target.value))}
+                    className="mt-2 w-full accent-primary" />
+                </label>
+                <button type="button" onClick={toggleMute} className="mt-2 min-h-9 w-full rounded-lg border border-border text-xs">
+                  {isMuted ? "Unmute" : "Mute"}
+                </button>
+              </div>
+            </details>
 
-              {/* Volume Slider Popover */}
-              {volumeSliderOpen && (
-                <div className="absolute bottom-full right-0 mb-3 flex h-28 w-10 flex-col items-center justify-center rounded-2xl border border-border bg-popover p-2 shadow-2xl backdrop-blur-2xl z-50">
-                  <input
-                    type="range"
-                    min="0"
-                    max="1"
-                    step="0.05"
-                    value={isMuted ? 0 : volume}
-                    onChange={(e) => changeVolume(parseFloat(e.target.value))}
-                    className="h-20 w-1.5 appearance-none rounded-full bg-muted accent-primary cursor-pointer [writing-mode:bt-lr] [-webkit-appearance:slider-vertical]"
-                  />
-                  <span className="mt-1 text-[10px] font-mono text-muted-foreground">
-                    {Math.round((isMuted ? 0 : volume) * 100)}%
-                  </span>
-                </div>
-              )}
-            </div>
           </div>
         </div>
       </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import ResponsiveDialogPanel from "@/components/ui/responsive-dialog-panel";
 import { useState, useEffect, useSyncExternalStore, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
@@ -98,12 +99,12 @@ export default function DeleteMeetingModal({
           className="fixed inset-0 bg-slate-950/80 backdrop-blur-md"
         />
 
-        <motion.div
+        <ResponsiveDialogPanel as={motion.div} label="Delete meeting"
           initial={{ opacity: 0, scale: 0.95, y: 15 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 15 }}
           transition={{ duration: 0.2 }}
-          className="relative z-10 w-full max-w-md rounded-3xl border border-rose-500/20 bg-slate-950/95 p-6 shadow-2xl backdrop-blur-2xl sm:p-7"
+          className="responsive-dialog relative z-10 w-full max-w-md rounded-3xl border border-rose-500/20 bg-slate-950/95 p-4 sm:p-6 shadow-2xl backdrop-blur-2xl sm:p-7"
         >
           {/* Header Icon */}
           <div className="flex items-center justify-between">
@@ -166,7 +167,7 @@ export default function DeleteMeetingModal({
               )}
             </button>
           </div>
-        </motion.div>
+        </ResponsiveDialogPanel>
       </div>
     </AnimatePresence>,
     document.body

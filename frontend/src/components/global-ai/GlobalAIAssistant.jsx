@@ -18,6 +18,7 @@ import TextareaAutosize from "react-textarea-autosize";
 import { GLOBAL_ASSISTANT_PROMPTS } from "./data/assistantData";
 import useGlobalAssistant from "./hooks/useGlobalAssistant";
 import Sidebar from "./Sidebar";
+import { Sheet, SheetContent, SheetTitle, useCloseSheetAt } from "@/components/ui/sheet";
 import MarkdownRenderer from "@/components/ai-assistant/MarkdownRenderer";
 import SourceCitations from "./SourceCitations";
 
@@ -29,6 +30,7 @@ const SCOPE_OPTIONS = [
 
 export default function GlobalAIAssistant() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  useCloseSheetAt("(min-width: 80rem)", setSidebarOpen);
   const [scopeDropdownOpen, setScopeDropdownOpen] = useState(false);
   const [copiedId, setCopiedId] = useState(null);
   const bottomRef = useRef(null);
@@ -111,39 +113,41 @@ export default function GlobalAIAssistant() {
   );
 
   return (
-    <div className="relative h-[calc(100vh-176px)] min-h-[620px] overflow-hidden rounded-[2.5rem] border border-white/[0.08] bg-slate-950/60 shadow-2xl backdrop-blur-2xl">
-      <div className="flex h-full">
-        <div className="hidden lg:flex">{history}</div>
-        {sidebarOpen && (
-          <div className="absolute inset-0 z-40 flex bg-black/80 backdrop-blur-sm lg:hidden">
-            <div className="h-full shadow-2xl">{history}</div>
-            <button
-              aria-label="Close sidebar"
-              className="flex-1"
-              onClick={() => setSidebarOpen(false)}
-            />
-          </div>
-        )}
-        <section className="flex min-w-0 flex-1 flex-col">
-          <header className="flex items-center justify-between border-b border-white/[0.08] px-5 py-4 sm:px-7">
-            <div className="flex items-center gap-3">
+    <div className="relative h-[max(18rem,calc(100dvh-6.5rem))] min-w-0 overflow-hidden rounded-2xl lg:h-[calc(100dvh-176px)] lg:min-h-[min(32rem,65dvh)] lg:rounded-[2.5rem] border border-white/[0.08] bg-slate-950/60 shadow-2xl backdrop-blur-2xl">
+      <div className="flex h-full min-h-0">
+        <div className="hidden xl:flex">{history}</div>
+        <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
+          <SheetContent side="left" showCloseButton={false} className="safe-drawer gap-0 bg-slate-950 data-[side=left]:w-[min(18rem,calc(100%-2rem))] xl:hidden">
+            <SheetTitle className="sr-only">Chat history</SheetTitle>
+            {history}
+          </SheetContent>
+        </Sheet>
+        <section className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <header className="flex items-center justify-between gap-1 border-b border-white/[0.08] px-2 py-2 sm:px-7 sm:py-4">
+            <div className="flex min-w-0 items-center gap-1 sm:gap-3">
               <button
                 onClick={() => setSidebarOpen(true)}
-                className="rounded-xl p-2 text-slate-400 hover:bg-white/10 hover:text-white lg:hidden"
+                aria-label="Open chat history"
+                aria-expanded={sidebarOpen}
+                className="flex size-11 shrink-0 items-center justify-center rounded-xl text-slate-400 hover:bg-white/10 hover:text-white xl:hidden"
               >
                 <Menu size={18} />
               </button>
               <div>
-                <h1 className="text-base font-bold text-white flex items-center gap-2">
+                <h1 className="text-sm font-bold text-white sm:text-base flex items-center gap-2">
                   Global AI Intelligence
                   <Sparkles size={14} className="text-cyan-400" />
                 </h1>
-                <p className="text-xs text-slate-400">
+                <p className="hidden text-xs text-slate-400 sm:block">
                   Ask anything across all archived meetings & transcripts
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-2">
+              <select aria-label="Meeting date scope" className="min-h-11 w-24 rounded-lg border border-white/10 bg-slate-900 px-1 text-slate-200 sm:hidden"
+                value={scopeFilter} onChange={(event) => setScopeFilter(event.target.value)}>
+                {SCOPE_OPTIONS.map((option) => <option key={option.id} value={option.id}>{option.id === "all" ? "All dates" : option.label.replace("Past ", "")}</option>)}
+              </select>
               {/* Interactive Scope Filter */}
               <div className="relative hidden sm:block">
                 <button
@@ -191,7 +195,7 @@ export default function GlobalAIAssistant() {
           </header>
 
           {messages.length === 0 ? (
-            <div className="flex flex-1 flex-col overflow-y-auto px-5 py-8 sm:px-10">
+            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-3 py-4 sm:px-10">
               <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center">
                 <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-violet-600 text-white shadow-xl shadow-indigo-600/30">
                   <Bot size={28} />
@@ -231,7 +235,7 @@ export default function GlobalAIAssistant() {
               </div>
             </div>
           ) : (
-            <div className="flex-1 overflow-y-auto px-5 py-6 sm:px-10">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4 sm:px-10">
               <div className="mx-auto max-w-3xl space-y-6">
                 {messages.map((message, index) => {
                   const isCopied = copiedId === (message.id || message._id);
@@ -239,7 +243,7 @@ export default function GlobalAIAssistant() {
                   return (
                     <div
                       key={message.id || message._id || index}
-                      className={`group flex gap-3.5 ${
+                      className={`group flex gap-2 sm:gap-3.5 ${
                         message.role === "user" ? "justify-end" : ""
                       }`}
                     >
@@ -257,7 +261,7 @@ export default function GlobalAIAssistant() {
                         )}
                       </div>
                       <div
-                        className={`relative max-w-[85%] rounded-2xl px-4 py-3 text-xs sm:text-sm leading-relaxed shadow-md ${
+                        className={`relative min-w-0 max-w-[calc(100%-2.75rem)] wrap-anywhere sm:max-w-[85%] rounded-2xl px-4 py-3 text-xs sm:text-sm leading-relaxed shadow-md ${
                           message.role === "user"
                             ? "order-1 rounded-tr-none bg-gradient-to-r from-indigo-600 to-violet-600 text-white"
                             : "rounded-tl-none border border-white/[0.08] bg-slate-900/80 text-slate-200"
@@ -329,8 +333,8 @@ export default function GlobalAIAssistant() {
               </div>
             </div>
           )}
-          <div className="border-t border-white/[0.08] bg-slate-950/80 p-4 sm:px-7 sm:py-4 backdrop-blur-xl">
-            <div className="mx-auto flex max-w-3xl items-end rounded-2xl border border-white/[0.08] bg-slate-900/90 px-3.5 py-2.5 transition-all duration-200 focus-within:border-indigo-500/50 focus-within:ring-2 focus-within:ring-indigo-500/20">
+          <div className="border-t border-white/[0.08] bg-slate-950/80 px-2 pt-2 pb-[max(.5rem,env(safe-area-inset-bottom))] sm:px-7 sm:py-4 backdrop-blur-xl">
+            <div className="mx-auto flex max-w-3xl items-end rounded-2xl border border-white/[0.08] bg-slate-900/90 px-2 py-1.5 sm:px-3.5 sm:py-2.5 transition-all duration-200 focus-within:border-indigo-500/50 focus-within:ring-2 focus-within:ring-indigo-500/20">
               <TextareaAutosize
                 value={input}
                 onChange={(event) => setInput(event.target.value)}
@@ -343,14 +347,14 @@ export default function GlobalAIAssistant() {
                 disabled={isLoading}
                 maxRows={5}
                 placeholder="Ask about discussions, decisions or deliverables across all meetings..."
-                className="max-h-32 flex-1 resize-none bg-transparent px-1 py-1 text-xs sm:text-sm text-slate-100 placeholder-slate-500 outline-none"
+                className="max-h-24 min-w-0 flex-1 resize-none sm:max-h-32 bg-transparent px-1 py-1 text-xs sm:text-sm text-slate-100 placeholder-slate-500 outline-none"
               />
 
               {isLoading ? (
                 <button
                   type="button"
                   onClick={stopGeneration}
-                  className="ml-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-rose-500/20 text-rose-300 hover:bg-rose-500/30 border border-rose-500/40 shadow-md transition cursor-pointer"
+                  className="ml-2 flex size-11 shrink-0 items-center justify-center rounded-xl bg-rose-500/20 text-rose-300 hover:bg-rose-500/30 border border-rose-500/40 shadow-md transition cursor-pointer"
                   title="Stop generating"
                 >
                   <Square size={13} className="fill-current" />
@@ -360,7 +364,7 @@ export default function GlobalAIAssistant() {
                   type="button"
                   onClick={() => sendMessage()}
                   disabled={!input.trim()}
-                  className="ml-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-600 text-white disabled:opacity-40 shadow-md transition hover:scale-105 cursor-pointer"
+                  className="ml-2 flex size-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-600 text-white disabled:opacity-40 shadow-md transition hover:scale-105 cursor-pointer"
                   title="Send message"
                 >
                   <ArrowUp size={16} />

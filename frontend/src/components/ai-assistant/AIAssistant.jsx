@@ -19,11 +19,11 @@ export default function AIAssistant({ meetingId }) {
   } = useAssistantChat(meetingId);
 
   return (
-    <div className="flex h-[clamp(580px,calc(100vh-260px),780px)] min-h-[540px] flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
+    <div className="flex h-[max(18rem,calc(100dvh-11rem))] min-w-0 lg:h-[clamp(26rem,calc(100dvh-260px),780px)] flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
       <ChatHeader onNewChat={clearConversation} />
 
       {messages.length === 0 ? (
-        <div className="flex flex-1 flex-col justify-center overflow-y-auto px-4 py-4 sm:px-8">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 py-4 sm:px-8">
           <EmptyConversation />
           <PromptSuggestions onSuggestionClick={sendMessage} />
         </div>

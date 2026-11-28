@@ -1,14 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Search, UploadCloud, LogOut, Menu, Sparkles, Command } from "lucide-react";
+import { Search, UploadCloud, LogOut, Menu } from "lucide-react";
 import { useUploadModal } from "@/context/UploadModalContext";
 import { NotificationDrawer } from "@/components/notifications";
 import { useAuth } from "@/context/AuthContext";
 
-const Navbar = ({ onMenuClick }) => {
+const Navbar = ({ onMenuClick, menuButton, menuOpen }) => {
   const router = useRouter();
   const { setOpen } = useUploadModal();
   const { user, logout } = useAuth();
@@ -33,18 +34,23 @@ const Navbar = ({ onMenuClick }) => {
   };
 
   return (
-    <header className="flex h-16 items-center justify-between border-b border-border bg-background px-4 sm:px-6 lg:rounded-xl lg:border lg:bg-card">
+    <header className="flex min-h-16 items-center justify-between gap-2 border-b border-border bg-background px-3 sm:px-6 lg:rounded-xl lg:border lg:bg-card">
       {/* Hamburger — mobile/tablet only */}
       <button
+        ref={menuButton}
+        type="button"
+        aria-haspopup="dialog"
+        aria-expanded={menuOpen}
+        aria-controls={menuOpen ? "app-navigation" : undefined}
         onClick={onMenuClick}
-          className="flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-surface-hover hover:text-foreground lg:hidden"
+          className="flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-surface-hover hover:text-foreground lg:hidden"
         aria-label="Open navigation menu"
       >
         <Menu size={20} />
       </button>
 
       {/* Search bar — desktop only */}
-      <div className="relative hidden w-[440px] lg:block">
+      <div className="relative hidden min-w-0 max-w-[440px] flex-1 lg:block">
         <Search
           className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
           size={17}
@@ -63,26 +69,27 @@ const Navbar = ({ onMenuClick }) => {
         </div>
       </div>
 
-      <div className="flex items-center gap-3 sm:gap-4">
+      <div className="flex shrink-0 items-center gap-1 sm:gap-4">
         <button
           onClick={() => setOpen(true)}
-          className="flex items-center gap-2 rounded-lg bg-primary px-3.5 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-indigo-200 active:scale-[0.98]"
+          aria-label="Upload meeting"
+          className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg bg-primary px-2.5 py-2.5 sm:px-3.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-indigo-200 active:scale-[0.98]"
         >
           <UploadCloud size={17} />
           <span className="hidden sm:inline">Upload Meeting</span>
-          <span className="sm:hidden">Upload</span>
+          <span className="hidden min-[360px]:inline sm:hidden">Upload</span>
         </button>
 
         <NotificationDrawer />
 
         {user && (
-          <div className="flex items-center gap-3 border-l border-border pl-3 sm:pl-4">
-            <span className="hidden text-sm font-medium text-foreground md:block">
+          <div className="flex items-center gap-0.5 border-l border-border pl-1 sm:gap-3 sm:pl-4">
+            <span className="hidden max-w-28 truncate text-sm font-medium text-foreground xl:block">
               {user.firstName}
             </span>
 
             {/* Avatar with glowing ring */}
-            <div className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-indigo-300 font-semibold text-slate-950">
+            <Link href="/profile" aria-label="Open profile" className="relative flex size-11 sm:size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-indigo-300 font-semibold text-slate-950">
               {avatarUrl ? (
                 <Image
                   src={avatarUrl}
@@ -94,12 +101,13 @@ const Navbar = ({ onMenuClick }) => {
               ) : (
                 <span className="text-xs">{avatarInitials}</span>
               )}
-            </div>
+            </Link>
 
             <button
               onClick={logout}
               title="Sign Out"
-              className="flex h-9 w-9 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-rose-500/10 hover:text-rose-400"
+              aria-label="Sign out"
+              className="flex size-11 items-center sm:size-9 justify-center rounded-xl text-slate-400 transition-colors hover:bg-rose-500/10 hover:text-rose-400"
             >
               <LogOut size={17} />
             </button>

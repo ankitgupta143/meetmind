@@ -123,7 +123,7 @@ export default function NotificationDrawer() {
         render={
           <button
             aria-label="Open notifications"
-            className="relative rounded-xl p-2.5 text-slate-400 transition hover:bg-white/10 hover:text-white focus:outline-none"
+            className="relative grid size-11 place-items-center rounded-xl text-slate-400 transition hover:bg-white/10 hover:text-white focus:outline-none"
             type="button"
           />
         }
@@ -145,7 +145,7 @@ export default function NotificationDrawer() {
           onMarkAllRead={handleMarkAllRead}
         />
         <NotificationFilters activeFilter={filter} onChange={setFilter} />
-        <div className="max-h-[400px] overflow-y-auto divide-y divide-white/[0.05]">
+        <div className="max-h-[min(25rem,calc(100dvh-11rem))] overflow-y-auto divide-y divide-white/[0.05]">
           {isLoading ? (
             <NotificationSkeleton />
           ) : notifications.length > 0 ? (

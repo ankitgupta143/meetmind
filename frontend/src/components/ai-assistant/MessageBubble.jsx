@@ -32,7 +32,7 @@ export default function MessageBubble({
 
   return (
     <div
-      className={`mb-6 flex gap-3.5 ${
+      className={`mb-6 flex gap-2 sm:gap-3.5 ${
         isUser ? "flex-row-reverse" : ""
       }`}
     >
@@ -51,7 +51,7 @@ export default function MessageBubble({
       <div
         className={`max-w-[85%] sm:max-w-[78%] ${
           isUser ? "items-end" : ""
-        } flex flex-col`}
+        } flex min-w-0 flex-col wrap-anywhere`}
       >
         {/* Header */}
         <div className="mb-1.5 flex items-center gap-2 text-[11px] text-muted-foreground">

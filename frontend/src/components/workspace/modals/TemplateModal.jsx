@@ -1,5 +1,6 @@
 "use client";
 
+import ResponsiveDialogPanel from "@/components/ui/responsive-dialog-panel";
 import { useState, useEffect, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
@@ -76,8 +77,8 @@ export default function TemplateModal({ isOpen, onClose, template, Icon }) {
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200 overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
       onClick={onClose}
     >
-      <div
-        className="relative w-full max-w-xl overflow-hidden rounded-[2.5rem] border border-white/[0.08] bg-slate-950/95 p-6 sm:p-8 shadow-2xl backdrop-blur-2xl"
+      <ResponsiveDialogPanel label="Template"
+        className="responsive-dialog relative w-full max-w-xl rounded-[2.5rem] border border-white/[0.08] bg-slate-950/95 p-4 sm:p-8 shadow-2xl backdrop-blur-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Glow backdrop - clipped by parent overflow-hidden */}
@@ -164,7 +165,7 @@ export default function TemplateModal({ isOpen, onClose, template, Icon }) {
             <ArrowRight size={14} />
           </button>
         </div>
-      </div>
+      </ResponsiveDialogPanel>
     </div>
   );
 

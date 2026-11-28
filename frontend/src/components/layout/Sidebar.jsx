@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
+import { Sheet, SheetContent, SheetTitle, useCloseSheetAt } from "@/components/ui/sheet";
 import {
   LayoutDashboard,
   CalendarDays,
@@ -31,7 +32,7 @@ function SidebarContent({ collapsed, setCollapsed, onClose }) {
   const pathname = usePathname();
 
   return (
-    <div className="flex h-full flex-col justify-between">
+    <div className="flex min-h-0 flex-1 flex-col justify-between overflow-y-auto overscroll-contain">
       {/* Header */}
       <div>
         <div className={`px-4 pt-5 ${collapsed ? "flex flex-col items-center" : ""}`}>
@@ -50,7 +51,7 @@ function SidebarContent({ collapsed, setCollapsed, onClose }) {
             </>
           ) : (
             <div className="flex items-center justify-between">
-              <Link href="/" className="group flex items-center gap-3">
+              <Link href="/" onClick={onClose ?? undefined} className="group flex items-center gap-3">
                 <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-300 text-slate-950 transition-colors group-hover:bg-indigo-200">
                   <Sparkles size={19} />
                 </div>
@@ -65,8 +66,8 @@ function SidebarContent({ collapsed, setCollapsed, onClose }) {
               {onClose ? (
                 <button
                   onClick={onClose}
-                  className="rounded-xl p-2 text-slate-400 transition hover:bg-white/10 hover:text-white"
-                  aria-label="Close menu"
+                  className="flex size-11 shrink-0 items-center justify-center rounded-xl text-slate-400 transition hover:bg-white/10 hover:text-white"
+                  aria-label="Close navigation menu"
                 >
                   <X size={18} />
                 </button>
@@ -86,12 +87,14 @@ function SidebarContent({ collapsed, setCollapsed, onClose }) {
         {/* Navigation */}
         <nav className="mt-8 flex-1 space-y-1.5 px-3">
           {menu.map((item) => {
-            const isActive = pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(item.href));
+            const isActive = pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(`${item.href}/`));
 
             return (
               <Link
                 key={item.title}
                 href={item.href}
+                aria-label={collapsed ? item.title : undefined}
+                aria-current={isActive ? "page" : undefined}
                 onClick={() => {
                   if (item.href === "/ai-assistant") {
                     try {
@@ -104,7 +107,7 @@ function SidebarContent({ collapsed, setCollapsed, onClose }) {
                   }
                   onClose?.();
                 }}
-                className={`relative group flex items-center rounded-xl py-2.5 transition-all duration-200 ${
+                className={`relative group flex min-h-11 items-center rounded-xl py-2.5 transition-all duration-200 ${
                   collapsed ? "justify-center px-0" : "gap-3.5 px-3.5"
                 } ${
                   isActive
@@ -162,6 +165,8 @@ function SidebarContent({ collapsed, setCollapsed, onClose }) {
         <div className="border-t border-border pt-3">
           <Link
             href="/settings"
+            aria-label={collapsed ? "Settings" : undefined}
+            aria-current={pathname === "/settings" ? "page" : undefined}
             onClick={onClose ?? undefined}
             className={`group flex items-center rounded-xl py-2.5 text-slate-400 transition-all duration-200 hover:bg-white/[0.05] hover:text-white ${
               collapsed ? "justify-center px-0" : "gap-3.5 px-3.5"
@@ -179,14 +184,17 @@ function SidebarContent({ collapsed, setCollapsed, onClose }) {
   );
 }
 
-const Sidebar = ({ mobileOpen, setMobileOpen }) => {
+const Sidebar = ({ mobileOpen, setMobileOpen, menuButton }) => {
   const [collapsed, setCollapsed] = useState(false);
+
+  useCloseSheetAt("(min-width: 64rem)", setMobileOpen);
 
   return (
     <>
       {/* Desktop sidebar - instant snappy toggle */}
       <aside
-        className={`sticky top-5 self-start hidden h-[calc(100vh-40px)] flex-shrink-0 rounded-xl border border-border bg-sidebar p-2 text-sidebar-foreground lg:flex lg:flex-col ${
+        data-app-sidebar={collapsed ? "collapsed" : "expanded"}
+        className={`sticky top-5 self-start hidden h-[calc(100dvh-40px)] flex-shrink-0 rounded-xl border border-border bg-sidebar p-2 text-sidebar-foreground lg:flex lg:flex-col ${
           collapsed ? "w-20" : "w-[260px]"
         }`}
       >
@@ -197,36 +205,18 @@ const Sidebar = ({ mobileOpen, setMobileOpen }) => {
         />
       </aside>
 
-      {/* Mobile drawer with smooth spring slide-in & fade */}
-      <AnimatePresence>
-        {mobileOpen && (
-          <>
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.25 }}
-              className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden"
-              onClick={() => setMobileOpen(false)}
-              aria-hidden="true"
-            />
-
-            <motion.aside
-              initial={{ x: "-100%" }}
-              animate={{ x: 0 }}
-              exit={{ x: "-100%" }}
-              transition={{ type: "spring", stiffness: 350, damping: 32 }}
-              className="fixed inset-y-0 left-0 z-50 flex w-[280px] flex-col border-r border-border bg-sidebar p-3 text-sidebar-foreground shadow-2xl lg:hidden"
-            >
-              <SidebarContent
-                collapsed={false}
-                setCollapsed={() => {}}
-                onClose={() => setMobileOpen(false)}
-              />
-            </motion.aside>
-          </>
-        )}
-      </AnimatePresence>
+      <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+        <SheetContent
+          id="app-navigation"
+          side="left"
+          showCloseButton={false}
+          finalFocus={menuButton}
+          className="safe-drawer gap-0 bg-sidebar p-2 text-sidebar-foreground data-[side=left]:w-[min(18rem,calc(100%-2rem))] lg:hidden"
+        >
+          <SheetTitle className="sr-only">Application navigation</SheetTitle>
+          <SidebarContent collapsed={false} onClose={() => setMobileOpen(false)} />
+        </SheetContent>
+      </Sheet>
     </>
   );
 };

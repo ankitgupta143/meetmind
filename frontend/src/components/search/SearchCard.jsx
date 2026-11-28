@@ -54,7 +54,7 @@ export default function SearchCard({ item }) {
   return (
     <button
       onClick={handleClick}
-      className="group flex w-full items-start gap-4 rounded-2xl border border-white/[0.08] bg-slate-950/60 p-4 sm:p-5 text-left transition-all duration-300 hover:border-indigo-500/40 hover:bg-slate-900/80 hover:-translate-y-0.5 cursor-pointer shadow-sm backdrop-blur-xl"
+      className="group flex w-full items-start gap-2 sm:gap-4 rounded-2xl border border-white/[0.08] bg-slate-950/60 p-4 sm:p-5 text-left transition-all duration-300 hover:border-indigo-500/40 hover:bg-slate-900/80 hover:-translate-y-0.5 cursor-pointer shadow-sm backdrop-blur-xl"
     >
       <div
         className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border shadow-sm transition-transform duration-300 group-hover:scale-105 ${colorClass}`}
@@ -63,8 +63,8 @@ export default function SearchCard({ item }) {
       </div>
 
       <div className="flex-1 min-w-0">
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="truncate text-xs sm:text-sm font-bold text-slate-100 group-hover:text-indigo-300 transition-colors">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="min-w-0 wrap-anywhere text-xs sm:text-sm font-bold text-slate-100 group-hover:text-indigo-300 transition-colors">
             {item.title}
           </h3>
 

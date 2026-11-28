@@ -12,6 +12,8 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+export const viewport = { viewportFit: "cover", interactiveWidget: "resizes-content" };
+
 export const metadata = {
   title: "MeetMind",
   description: "AI Meeting Intelligence",
@@ -33,7 +35,7 @@ export default function RootLayout({ children }) {
             <UploadModalProvider>
               <ExportDrawerProvider>
                 {children}
-                <Toaster richColors position="top-right" />
+                <Toaster richColors position="top-right" mobileOffset="12px" />
               </ExportDrawerProvider>
             </UploadModalProvider>
           </AuthProvider>

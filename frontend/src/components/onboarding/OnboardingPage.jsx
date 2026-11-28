@@ -56,7 +56,7 @@ export default function OnboardingPage() {
 
   if (loading || !user) {
     return (
-      <main className="relative flex min-h-screen items-center justify-center bg-[#080c14] p-4">
+      <main className="relative flex min-h-dvh items-center justify-center bg-[#080c14] p-4">
         <div className="flex flex-col items-center gap-3">
           <Loader2 className="size-8 animate-spin text-indigo-400" />
           <p className="text-xs text-slate-400">Verifying session...</p>
@@ -163,7 +163,7 @@ export default function OnboardingPage() {
         <p className="mt-1 text-xs text-slate-400">
           We&apos;ll tailor summaries, prompt templates, and insights to your workflow.
         </p>
-        <div className="mt-6 grid grid-cols-2 gap-3">
+        <div className="mt-6 grid gap-2 min-[375px]:grid-cols-2 sm:gap-3">
           {roles.map((item) => {
             const id = typeof item === "string" ? item.toLowerCase() : item.id;
             const label = typeof item === "string" ? item : item.label;
@@ -190,7 +190,7 @@ export default function OnboardingPage() {
         <p className="mt-1 text-xs text-slate-400">
           Where do most of your team conversations happen?
         </p>
-        <div className="mt-6 grid grid-cols-2 gap-3">
+        <div className="mt-6 grid gap-2 min-[375px]:grid-cols-2 sm:gap-3">
           {platforms.map((item) => {
             const Icon = item.icon;
             return (
@@ -276,7 +276,7 @@ export default function OnboardingPage() {
                   <FileAudio className="size-5" />
                 </span>
                 <div>
-                  <p className="text-xs font-bold text-white truncate max-w-[260px] sm:max-w-[340px]">
+                  <p className="text-xs font-bold text-white wrap-anywhere">
                     {selectedFile.name}
                   </p>
                   <p className="text-[11px] text-slate-400">
@@ -331,12 +331,12 @@ export default function OnboardingPage() {
   };
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center bg-[#080c14] p-4 sm:p-6 overflow-hidden">
+    <main className="relative flex min-h-dvh items-center justify-center bg-[#080c14] p-2 sm:p-6 overflow-hidden">
       {/* Ambient lighting auras */}
       <div className="pointer-events-none absolute -top-40 left-1/4 h-96 w-96 rounded-full bg-indigo-600/15 blur-[120px]" />
       <div className="pointer-events-none absolute -bottom-40 right-1/4 h-96 w-96 rounded-full bg-violet-600/15 blur-[120px]" />
 
-      <div className="relative z-10 w-full max-w-xl rounded-[2.5rem] border border-white/[0.08] bg-slate-950/70 p-6 shadow-2xl backdrop-blur-2xl sm:p-10">
+      <div className="relative z-10 w-full max-w-xl rounded-[2.5rem] border border-white/[0.08] bg-slate-950/70 p-4 shadow-2xl backdrop-blur-2xl sm:p-10">
         <div className="mb-8 flex gap-1.5">
           {[1, 2, 3, 4, 5].map((item) => (
             <span
@@ -360,7 +360,7 @@ export default function OnboardingPage() {
           </motion.div>
         </AnimatePresence>
 
-        <div className="mt-8 flex items-center justify-between border-t border-white/[0.06] pt-5">
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] pt-5">
           <button
             type="button"
             onClick={() => step > 1 && setStep((current) => current - 1)}
@@ -373,13 +373,13 @@ export default function OnboardingPage() {
             <span>Back</span>
           </button>
 
-          <div className="flex gap-2.5">
+          <div className="ml-auto flex flex-wrap justify-end gap-1.5 sm:gap-2.5">
             {(step === 4 || step === 5) && (
               <button
                 type="button"
                 onClick={() => finishOnboarding(false)}
                 disabled={isSubmitting}
-                className="px-3 text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer disabled:opacity-50"
+                className="min-h-11 px-2 text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer disabled:opacity-50 sm:px-3"
               >
                 Skip for now
               </button>

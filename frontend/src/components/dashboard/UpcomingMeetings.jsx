@@ -51,9 +51,9 @@ const UpcomingMeetings = ({ meetings = [] }) => {
             <div
               key={meeting.id}
               onClick={() => router.push(`/meetings/${meeting.id}`)}
-              className="dashboard-row group flex items-center justify-between rounded-xl border border-white/[0.06] bg-slate-900/40 p-4 transition-all duration-300 hover:border-indigo-500/30 hover:bg-slate-900/80 cursor-pointer"
+              className="dashboard-row group flex items-center justify-between gap-2 rounded-xl border border-white/[0.06] bg-slate-900/40 p-4 transition-all duration-300 hover:border-indigo-500/30 hover:bg-slate-900/80 cursor-pointer"
             >
-              <div className="flex items-start gap-3.5">
+              <div className="flex min-w-0 items-start gap-2 sm:gap-3.5">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500/20 to-violet-500/20 border border-indigo-500/30 text-indigo-400">
                   <CalendarDays size={18} />
                 </div>
@@ -79,7 +79,7 @@ const UpcomingMeetings = ({ meetings = [] }) => {
                 </div>
               </div>
 
-              <ChevronRight size={16} className="text-slate-500 transition-transform duration-300 group-hover:translate-x-1 group-hover:text-white" />
+              <ChevronRight size={16} className="shrink-0 text-slate-500 transition-transform duration-300 group-hover:translate-x-1 group-hover:text-white" />
             </div>
           ))}
         </div>

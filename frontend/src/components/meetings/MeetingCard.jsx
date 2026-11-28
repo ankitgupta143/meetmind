@@ -105,12 +105,12 @@ export default function MeetingCard({
       <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-            <h3 className="text-base font-semibold text-foreground group-hover:text-indigo-200 transition-colors">
+            <h3 title={meeting.title} className="min-w-0 wrap-anywhere text-base font-semibold text-foreground group-hover:text-indigo-200 transition-colors max-sm:basis-full">
               {meeting.title}
             </h3>
 
             <span
-              className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tracking-wide ${
+              className={`shrink-0 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tracking-wide ${
                 statusStyles[meeting.status] || "bg-white/10 text-white"
               }`}
             >

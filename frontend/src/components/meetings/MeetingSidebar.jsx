@@ -70,8 +70,18 @@ export default function MeetingSidebar({
   ];
 
   return (
-    <aside className="h-fit rounded-2xl border border-border bg-card p-3 shadow-xs">
-      <div className="mb-4 flex items-center justify-between px-2 pt-1">
+    <aside className="h-fit min-w-0 rounded-2xl border border-border bg-card p-3 shadow-xs">
+      <label className="block px-1 xl:hidden">
+        <span className="mb-1 block text-xs font-semibold text-muted-foreground">Meeting section</span>
+        <select
+          value={activeTab}
+          onChange={(event) => setActiveTab(event.target.value)}
+          className="min-h-11 w-full min-w-0 rounded-lg border border-border bg-surface-raised px-3 text-foreground"
+        >
+          {menuItems.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
+        </select>
+      </label>
+      <div className="mb-4 hidden xl:flex items-center justify-between px-2 pt-1">
         <div className="flex items-center gap-2">
           <Sparkles size={14} className="text-primary" />
           <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -83,7 +93,7 @@ export default function MeetingSidebar({
         </span>
       </div>
 
-      <nav className="space-y-1.5">
+      <nav aria-label="Meeting sections" className="hidden space-y-1.5 xl:block">
         {menuItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;
@@ -91,6 +101,8 @@ export default function MeetingSidebar({
           return (
             <button
               key={item.id}
+              type="button"
+              aria-current={isActive ? "page" : undefined}
               onClick={() => setActiveTab(item.id)}
               className={`relative group flex w-full items-center justify-between rounded-xl p-3 text-left transition-colors duration-200 cursor-pointer ${
                 isActive

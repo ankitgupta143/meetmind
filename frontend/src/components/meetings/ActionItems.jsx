@@ -1,5 +1,6 @@
 "use client";
 
+import ResponsiveDialogPanel from "@/components/ui/responsive-dialog-panel";
 import {
   CheckCircle2,
   Circle,
@@ -564,8 +565,8 @@ export default function ActionItems({ insights, participants = [] }) {
               className="fixed inset-0 bg-black/80 backdrop-blur-md"
               onClick={cancelEditing}
             />
-            <div
-              className="relative z-10 w-full max-w-lg rounded-2xl border border-white/[0.08] bg-slate-950 p-6 shadow-2xl backdrop-blur-2xl"
+            <ResponsiveDialogPanel label="Edit action item"
+              className="responsive-dialog relative z-10 w-full max-w-lg rounded-2xl border border-white/[0.08] bg-slate-950 p-4 sm:p-6 shadow-2xl backdrop-blur-2xl"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between border-b border-white/[0.08] pb-4">
@@ -583,7 +584,7 @@ export default function ActionItems({ insights, participants = [] }) {
                 </button>
               </div>
 
-              <div className="mt-4 space-y-4 max-h-[70vh] overflow-y-auto pr-1">
+              <div className="mt-4 space-y-4  pr-1">
                 <div>
                   <label className="mb-1.5 block text-xs font-semibold text-slate-300">Title</label>
                   <input
@@ -680,7 +681,7 @@ export default function ActionItems({ insights, participants = [] }) {
                   {isSaving ? "Saving..." : "Save Changes"}
                 </button>
               </div>
-            </div>
+            </ResponsiveDialogPanel>
           </div>,
           document.body
         )}

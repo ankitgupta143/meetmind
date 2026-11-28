@@ -1,5 +1,6 @@
 "use client";
 
+import ResponsiveDialogPanel from "@/components/ui/responsive-dialog-panel";
 import { useEffect, useState, useSyncExternalStore, useCallback } from "react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
@@ -143,12 +144,12 @@ export default function PostToSlackModal({ isOpen, onClose, meeting }) {
         />
 
         {/* Modal Window */}
-        <motion.div
+        <ResponsiveDialogPanel as={motion.div} label="Post to Slack"
           initial={{ opacity: 0, scale: 0.95, y: 15 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 15 }}
           transition={{ duration: 0.2 }}
-          className="relative z-10 w-full max-w-lg rounded-3xl border border-white/10 bg-slate-950/95 p-6 shadow-2xl backdrop-blur-2xl sm:p-7 max-h-[90vh] overflow-y-auto"
+          className="responsive-dialog relative z-10 w-full max-w-lg rounded-3xl border border-white/10 bg-slate-950/95 p-4 sm:p-6 shadow-2xl backdrop-blur-2xl sm:p-7 overflow-y-auto"
         >
           {/* Header */}
           <div className="flex items-start justify-between border-b border-white/[0.08] pb-4">
@@ -287,7 +288,7 @@ export default function PostToSlackModal({ isOpen, onClose, meeting }) {
               </button>
             )}
           </div>
-        </motion.div>
+        </ResponsiveDialogPanel>
       </div>
     </AnimatePresence>,
     document.body

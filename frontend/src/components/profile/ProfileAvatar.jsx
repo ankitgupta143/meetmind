@@ -1,5 +1,6 @@
 "use client";
 
+import ResponsiveDialogPanel from "@/components/ui/responsive-dialog-panel";
 import { useRef, useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { Camera, Trash2, LoaderCircle, AlertTriangle, X } from "lucide-react";
@@ -169,7 +170,7 @@ const ProfileAvatar = ({ avatarUrl, onAvatarChange, name }) => {
               onClick={() => !isRemoving && setShowConfirm(false)}
             />
 
-            <div className="relative z-10 w-full max-w-md rounded-[2rem] border border-white/[0.08] bg-slate-950 p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-150">
+            <ResponsiveDialogPanel label="Profile picture" className="responsive-dialog relative z-10 w-full max-w-md rounded-[2rem] border border-white/[0.08] bg-slate-950 p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-150">
               <button
                 type="button"
                 onClick={() => !isRemoving && setShowConfirm(false)}
@@ -212,7 +213,7 @@ const ProfileAvatar = ({ avatarUrl, onAvatarChange, name }) => {
                   {isRemoving ? "Removing..." : "Confirm Delete"}
                 </button>
               </div>
-            </div>
+            </ResponsiveDialogPanel>
           </div>,
           document.body
         )}

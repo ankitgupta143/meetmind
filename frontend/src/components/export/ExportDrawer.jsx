@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { useCallback, useMemo, useState } from "react";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { toast } from "sonner";
 
 import { useExportDrawer } from "@/context/ExportDrawerContext";
@@ -39,15 +39,6 @@ export default function ExportDrawer() {
     setIsComplete(false);
     setCustomFilename(null);
   }, [setOpen]);
-
-  useEffect(() => {
-    const closeOnEscape = (event) => {
-      if (event.key === "Escape") closeDrawer();
-    };
-
-    if (open) window.addEventListener("keydown", closeOnEscape);
-    return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [open, closeDrawer]);
 
   const toggleSection = (section) => {
     setSections((current) => current.includes(section)
@@ -114,13 +105,11 @@ export default function ExportDrawer() {
   const exportFilename = buildExportFilename(filename, selectedFormat.extension);
 
   return (
-    <AnimatePresence>
-      {open && (
-        <>
-          <motion.div aria-hidden="true" className="fixed inset-0 z-40 bg-black/80 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={closeDrawer} />
-          <motion.aside aria-labelledby="export-meeting-title" aria-modal="true" className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[420px] flex-col border-l border-white/10 bg-slate-950/95 text-slate-100 shadow-2xl backdrop-blur-2xl" initial={{ x: "100%" }} animate={{ x: 0 }} exit={{ x: "100%" }} transition={{ type: "spring", stiffness: 360, damping: 34 }} role="dialog">
+    <Sheet open={open} onOpenChange={(nextOpen) => { if (!nextOpen) closeDrawer(); }}>
+      <SheetContent showCloseButton={false} className="safe-drawer gap-0 overflow-hidden border-white/10 bg-slate-950/95 text-slate-100 data-[side=right]:w-full data-[side=right]:sm:max-w-[420px]">
+        <SheetTitle className="sr-only">Export meeting</SheetTitle>
             <ExportHeader onClose={closeDrawer} />
-            <div className="flex-1 overflow-y-auto">
+            <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain">
               <ExportFormats format={format} onChange={setFormat} />
               <ExportOptions selectedSections={sections} onToggle={toggleSection} onToggleAll={toggleAllSections} />
               <ExportSettings settings={settings} onChange={(changes) => setSettings((current) => ({ ...current, ...changes }))} />
@@ -134,9 +123,7 @@ export default function ExportDrawer() {
               lastDownloadUrl={lastDownloadUrl}
               onExport={handleExport}
             />
-          </motion.aside>
-        </>
-      )}
-    </AnimatePresence>
+      </SheetContent>
+    </Sheet>
   );
 }

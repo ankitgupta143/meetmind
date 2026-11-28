@@ -90,7 +90,7 @@ export default function Sidebar({
   );
 
   return (
-    <aside className="flex h-full w-72 shrink-0 flex-col border-r border-white/[0.08] bg-slate-950/80 p-4">
+    <aside className="flex h-full min-h-0 w-full shrink-0 flex-col xl:w-72 border-r border-white/[0.08] bg-slate-950/80 p-4">
       <div className="mb-5 flex items-center justify-between px-2">
         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-300">
           <Sparkles size={16} className="text-indigo-400" />
@@ -98,7 +98,8 @@ export default function Sidebar({
         </div>
         <button
           onClick={onClose}
-          className="rounded-xl p-1.5 text-slate-400 hover:bg-white/10 hover:text-white lg:hidden"
+          aria-label="Close chat history"
+          className="rounded-xl p-1.5 text-slate-400 hover:bg-white/10 hover:text-white xl:hidden"
         >
           <X size={16} />
         </button>
@@ -111,7 +112,7 @@ export default function Sidebar({
         <Plus size={15} /> <span>New Chat</span>
       </button>
 
-      <div className="mt-5 flex-1 space-y-5 overflow-y-auto">
+      <div className="mt-5 min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain">
         {isLoading ? (
           <div className="space-y-4 px-1">
             <div className="space-y-2">
@@ -168,7 +169,6 @@ export default function Sidebar({
                     return (
                       <div
                         key={chat.id}
-                        onClick={() => !isEditing && onSelect(chat.id)}
                         className={`group relative flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs transition cursor-pointer ${
                           isSelected
                             ? "bg-white/10 text-white font-semibold border border-white/10"
@@ -189,7 +189,7 @@ export default function Sidebar({
                                 if (e.key === "Enter") handleSaveRename(e, chat.id);
                                 if (e.key === "Escape") handleCancelRename(e);
                               }}
-                              className="flex-1 bg-slate-900 border border-indigo-500/50 rounded px-2 py-0.5 text-xs text-white outline-none focus:ring-1 focus:ring-indigo-500"
+                              className="min-w-0 flex-1 bg-slate-900 border border-indigo-500/50 rounded px-2 py-0.5 text-xs text-white outline-none focus:ring-1 focus:ring-indigo-500"
                             />
                             <button
                               type="button"
@@ -210,13 +210,14 @@ export default function Sidebar({
                           </div>
                         ) : (
                           <>
-                            <div className="flex min-w-0 items-center gap-2.5 flex-1 pr-2">
+                            <button type="button" onClick={() => onSelect(chat.id)} aria-current={isSelected ? "true" : undefined}
+                              className="flex min-w-0 flex-1 items-center gap-2.5 pr-2 text-left">
                               <MessageSquare
                                 size={14}
                                 className="shrink-0 text-slate-400"
                               />
-                              <span className="truncate">{chat.title}</span>
-                            </div>
+                              <span className="truncate" title={chat.title}>{chat.title}</span>
+                            </button>
 
                             <div className="shrink-0 flex items-center gap-1">
                               {isConfirming ? (
@@ -253,7 +254,7 @@ export default function Sidebar({
                                     <button
                                       type="button"
                                       onClick={(e) => handleStartRename(e, chat)}
-                                      className={`rounded p-1 text-slate-500 hover:text-indigo-400 hover:bg-indigo-500/10 transition opacity-0 group-hover:opacity-100 ${
+                                      className={`rounded p-1 text-slate-500 hover:text-indigo-400 hover:bg-indigo-500/10 transition touch-action ${
                                         isSelected ? "opacity-70" : ""
                                       }`}
                                       title="Rename conversation"
@@ -265,7 +266,7 @@ export default function Sidebar({
                                     <button
                                       type="button"
                                       onClick={(e) => handleDeleteClick(e, chat.id)}
-                                      className={`rounded p-1 text-slate-500 hover:text-red-400 hover:bg-red-500/10 transition opacity-0 group-hover:opacity-100 ${
+                                      className={`rounded p-1 text-slate-500 hover:text-red-400 hover:bg-red-500/10 transition touch-action ${
                                         isSelected ? "opacity-70" : ""
                                       }`}
                                       title="Delete conversation"

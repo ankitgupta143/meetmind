@@ -42,20 +42,21 @@ export default function MeetingsToolbar({
   return (
     <div className="relative z-30 flex flex-col gap-3 rounded-xl border border-border bg-card p-3 lg:flex-row lg:items-center lg:justify-between">
       {/* Search & Filter */}
-      <div className="flex flex-1 flex-col gap-3 sm:flex-row">
+      <div className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row">
         {/* Search input */}
-        <div className="relative flex-1">
+        <div className="relative min-w-0 flex-1">
           <Search
             size={16}
             className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
           />
 
           <input
-            type="text"
+            type="search"
+            aria-label="Search meetings"
             value={search}
             onChange={(e) => onSearchChange?.(e.target.value)}
             placeholder="Search meetings by title, topic or participant..."
-            className="h-10 w-full rounded-lg border border-border bg-surface-raised pl-10 pr-9 text-sm text-foreground placeholder:text-muted-foreground outline-none transition focus:border-indigo-300/50 focus:ring-2 focus:ring-indigo-300/10"
+            className="h-11 w-full rounded-lg border border-border bg-surface-raised pl-10 pr-9 text-sm text-foreground placeholder:text-muted-foreground outline-none transition focus:border-indigo-300/50 focus:ring-2 focus:ring-indigo-300/10"
           />
 
           {search && (
@@ -71,9 +72,10 @@ export default function MeetingsToolbar({
 
         {/* Status Dropdown */}
         <select
+          aria-label="Meeting status"
           value={status}
           onChange={(e) => onStatusChange?.(e.target.value)}
-          className="h-10 rounded-lg border border-border bg-surface-raised px-3.5 text-sm font-medium text-foreground outline-none transition focus:border-indigo-300/50 cursor-pointer"
+          className="h-11 rounded-lg border border-border bg-surface-raised px-3.5 text-sm font-medium text-foreground outline-none transition focus:border-indigo-300/50 cursor-pointer"
         >
           <option value="all" className="bg-slate-900 text-white">All Status</option>
           <option value="completed" className="bg-slate-900 text-white">Completed</option>
@@ -86,8 +88,10 @@ export default function MeetingsToolbar({
       {/* Sort Dropdown Menu */}
       <div className="relative z-40 flex items-center gap-2.5" ref={sortRef}>
         <button
+          type="button"
+          aria-expanded={sortOpen}
           onClick={() => setSortOpen((prev) => !prev)}
-          className="flex h-10 items-center gap-2 rounded-lg border border-border bg-surface-raised px-3.5 text-sm font-medium text-foreground transition hover:bg-surface-hover cursor-pointer"
+          className="flex h-11 items-center gap-2 rounded-lg border border-border bg-surface-raised px-3.5 text-sm font-medium text-foreground transition hover:bg-surface-hover cursor-pointer"
         >
           <ArrowUpDown size={14} className="text-indigo-400" />
           <span>{currentSortLabel}</span>
@@ -100,7 +104,7 @@ export default function MeetingsToolbar({
         </button>
 
         {sortOpen && (
-          <div className="absolute right-0 top-12 z-50 w-52 rounded-xl border border-white/[0.12] bg-slate-900/98 p-1.5 shadow-[0_20px_50px_rgba(0,0,0,0.8)] backdrop-blur-2xl ring-1 ring-white/10 animate-in fade-in zoom-in-95 duration-150">
+          <div className="absolute right-0 top-12 z-50 w-52 max-w-full rounded-xl border border-white/[0.12] bg-slate-900/98 p-1.5 shadow-[0_20px_50px_rgba(0,0,0,0.8)] backdrop-blur-2xl ring-1 ring-white/10 animate-in fade-in zoom-in-95 duration-150">
             {sortOptions.map((opt) => {
               const isSelected = opt.by === sortBy && opt.order === sortOrder;
               return (

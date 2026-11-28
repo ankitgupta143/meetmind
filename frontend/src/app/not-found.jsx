@@ -58,7 +58,7 @@ export default function NotFound() {
   ];
 
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-between overflow-hidden bg-slate-950 px-4 py-8 text-slate-100 sm:px-6 lg:px-8">
+    <div className="relative flex min-h-dvh flex-col items-center justify-between overflow-hidden bg-slate-950 px-4 py-8 text-slate-100 sm:px-6 lg:px-8">
       {/* Ambient background glow effects */}
       <div
         aria-hidden="true"
@@ -134,7 +134,7 @@ export default function NotFound() {
           </div>
           <input
             aria-label="Search meetings or notes"
-            className="w-full bg-transparent px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none"
+            className="min-w-0 flex-1 bg-transparent px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none"
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search meetings, topics, or notes..."
             type="text"

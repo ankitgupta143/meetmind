@@ -31,7 +31,7 @@ export default function HowItWorks() {
   return (
     <section id="how-it-works" className="relative border-y border-white/[0.06] bg-slate-950/60 py-24 sm:py-32 backdrop-blur-md">
       {/* Background ambient light */}
-      <div className="pointer-events-none absolute right-1/4 top-1/2 -translate-y-1/2 h-[450px] w-[450px] rounded-full bg-violet-600/10 blur-[140px]" />
+      <div className="pointer-events-none absolute right-1/4 top-1/2 -translate-y-1/2 h-[450px] w-[min(450px,75%)] rounded-full bg-violet-600/10 blur-[140px]" />
 
       <div className="relative mx-auto max-w-7xl px-6">
         <div className="max-w-xl">

@@ -1,5 +1,6 @@
 "use client";
 
+import ResponsiveDialogPanel from "@/components/ui/responsive-dialog-panel";
 import {
   Target,
   User,
@@ -318,8 +319,8 @@ export default function Decisions({ insights, participants = [] }) {
               className="fixed inset-0 bg-black/80 backdrop-blur-md"
               onClick={cancelEditing}
             />
-            <div
-              className="relative z-10 w-full max-w-lg rounded-2xl border border-white/[0.08] bg-slate-950 p-6 shadow-2xl backdrop-blur-2xl"
+            <ResponsiveDialogPanel label="Edit decision"
+              className="responsive-dialog relative z-10 w-full max-w-lg rounded-2xl border border-white/[0.08] bg-slate-950 p-4 sm:p-6 shadow-2xl backdrop-blur-2xl"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between border-b border-white/[0.08] pb-4">
@@ -391,7 +392,7 @@ export default function Decisions({ insights, participants = [] }) {
                   {isSaving ? "Saving..." : "Save Changes"}
                 </button>
               </div>
-            </div>
+            </ResponsiveDialogPanel>
           </div>,
           document.body
         )}
@@ -405,8 +406,8 @@ export default function Decisions({ insights, participants = [] }) {
               className="fixed inset-0 bg-black/80 backdrop-blur-md"
               onClick={cancelDelete}
             />
-            <div
-              className="relative z-10 w-full max-w-sm rounded-2xl border border-white/[0.08] bg-slate-950 p-6 shadow-2xl backdrop-blur-2xl"
+            <ResponsiveDialogPanel label="Delete decision"
+              className="responsive-dialog relative z-10 w-full max-w-sm rounded-2xl border border-white/[0.08] bg-slate-950 p-4 sm:p-6 shadow-2xl backdrop-blur-2xl"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center gap-3">
@@ -440,7 +441,7 @@ export default function Decisions({ insights, participants = [] }) {
                   {isDeleting ? "Deleting..." : "Delete"}
                 </button>
               </div>
-            </div>
+            </ResponsiveDialogPanel>
           </div>,
           document.body
         )}

@@ -114,7 +114,7 @@ export default function WorkspaceGrid({
         {/* Search & Filter Controls */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
           {/* Quick search input */}
-          <div className="relative min-w-[200px] sm:w-60">
+          <div className="relative w-full min-w-0 sm:w-60">
             <Search
               size={13}
               className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
@@ -139,7 +139,7 @@ export default function WorkspaceGrid({
           </div>
 
           {/* Filter Pills */}
-          <div className="flex flex-wrap items-center gap-1 rounded-xl border border-white/[0.08] bg-slate-900/60 p-1 backdrop-blur-xl overflow-x-auto">
+          <div className="flex min-w-0 flex-wrap items-center gap-1 rounded-xl border border-white/[0.08] bg-slate-900/60 p-1 backdrop-blur-xl overflow-x-auto">
             {[
               { id: "all", label: "All Collections" },
               {

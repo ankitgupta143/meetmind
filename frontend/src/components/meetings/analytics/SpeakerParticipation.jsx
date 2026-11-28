@@ -162,11 +162,11 @@ export default function SpeakerParticipation({
         ) : (
           <>
             {/* Chart */}
-            <div className="h-64 sm:h-72">
+            <div className="h-52 min-w-0 sm:h-72">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={speakers}
-                  margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+                  margin={{ top: 10, right: 10, left: -5, bottom: 0 }}
                 >
                   <CartesianGrid
                     strokeDasharray="3 3"
@@ -175,11 +175,14 @@ export default function SpeakerParticipation({
                   />
                   <XAxis
                     dataKey="name"
+                    minTickGap={16}
+                    tickFormatter={(name) => name.length > 14 ? `${name.slice(0, 12)}…` : name}
                     tickLine={false}
                     axisLine={{ stroke: "rgba(255,255,255,0.1)" }}
                     tick={{ fill: "#94a3b8", fontSize: 11 }}
                   />
                   <YAxis
+                    width={43}
                     unit="%"
                     domain={[0, 100]}
                     tickLine={false}

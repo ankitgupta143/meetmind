@@ -10,7 +10,7 @@ import Footer from "./Footer";
 
 export default function LandingPage() {
   return (
-    <main className="relative min-h-screen overflow-hidden bg-[#070a13] text-slate-100 selection:bg-indigo-500/30 selection:text-white">
+    <main className="relative min-h-dvh bg-[#070a13] text-slate-100 selection:bg-indigo-500/30 selection:text-white">
       {/* Top Ambient Glow Beam */}
       <div className="pointer-events-none fixed inset-x-0 top-0 z-40 h-[1px] bg-gradient-to-r from-transparent via-indigo-500/50 via-purple-500/40 to-transparent" />
       <div className="pointer-events-none fixed top-0 left-1/2 -translate-x-1/2 z-30 h-32 w-3/4 max-w-5xl bg-gradient-to-b from-indigo-500/15 via-purple-500/5 to-transparent blur-3xl" />
@@ -24,7 +24,7 @@ export default function LandingPage() {
         <div className="absolute inset-0 bg-grid-pattern opacity-30 [mask-image:radial-gradient(ellipse_80%_60%_at_50%_30%,#000_60%,transparent_100%)]" />
       </div>
 
-      <div className="relative z-10">
+      <div className="relative z-10 min-w-0">
         <Navbar />
         <HeroSection />
         <FeaturesSection />

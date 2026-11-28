@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import {
   ArrowRight,
   CalendarDays,
@@ -29,12 +30,12 @@ const RecentMeetings = ({ meetings = [] }) => {
   const { setOpen } = useUploadModal();
 
   return (
-    <section className="dashboard-panel mt-6 rounded-xl border border-white/[0.08] bg-slate-950/60 p-6 sm:p-7 shadow-xl backdrop-blur-2xl">
-      <div className="mb-6 flex items-center justify-between">
-        <div>
+    <section className="dashboard-panel mt-6 min-w-0 rounded-xl border border-white/[0.08] bg-slate-950/60 p-4 sm:p-7 shadow-xl backdrop-blur-2xl">
+      <div className="mb-6 flex items-start justify-between gap-3 sm:items-center">
+        <div className="min-w-0">
           <h2 className="text-xl font-bold tracking-tight text-white flex items-center gap-2">
             Recent Meetings
-            <Sparkles size={16} className="text-indigo-400" />
+            <Sparkles size={16} className="shrink-0 text-indigo-400" />
           </h2>
           <p className="mt-1 text-xs text-slate-400">
             Pick up where you left off or review AI synthesis reports.
@@ -43,7 +44,7 @@ const RecentMeetings = ({ meetings = [] }) => {
 
         <button
           onClick={() => router.push("/meetings")}
-          className="text-xs font-semibold text-indigo-400 hover:text-indigo-300 transition"
+          className="min-h-11 shrink-0 whitespace-nowrap text-xs font-semibold text-indigo-400 hover:text-indigo-300 transition"
         >
           View all
         </button>
@@ -69,19 +70,19 @@ const RecentMeetings = ({ meetings = [] }) => {
       ) : (
         <div className="space-y-3">
           {meetings.map((meeting) => (
-            <div
+            <Link
               key={meeting.id || meeting._id}
-              onClick={() => router.push(`/meetings/${meeting.id || meeting._id}`)}
+              href={`/meetings/${meeting.id || meeting._id}`}
               className="dashboard-row group flex flex-col gap-4 rounded-xl border border-white/[0.06] bg-slate-900/40 p-4 text-left transition-all duration-300 hover:border-indigo-500/30 hover:bg-slate-900/80 hover:-translate-y-0.5 cursor-pointer sm:flex-row sm:items-center sm:justify-between"
             >
-              <div>
-                <div className="flex items-center gap-3">
-                  <h3 className="text-sm font-bold text-white group-hover:text-indigo-300 transition-colors">
+              <div className="min-w-0">
+                <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3">
+                  <h3 title={meeting.title} className="min-w-0 wrap-anywhere text-sm font-bold text-white group-hover:text-indigo-300 transition-colors max-sm:line-clamp-3">
                     {meeting.title}
                   </h3>
 
                   <span
-                    className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${
+                    className={`shrink-0 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${
                       statusStyles[meeting.status] || "bg-white/10 text-white"
                     }`}
                   >
@@ -111,7 +112,7 @@ const RecentMeetings = ({ meetings = [] }) => {
                 <span className="hidden sm:inline">Workspace</span>
                 <ArrowRight size={15} className="transition-transform duration-300 group-hover:translate-x-1" />
               </div>
-            </div>
+            </Link>
           ))}
         </div>
       )}
