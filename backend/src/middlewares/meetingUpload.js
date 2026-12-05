@@ -1,10 +1,9 @@
 import multer from "multer";
 import path from "path";
 
-// Groq Whisper API hard limit is 25 MB.
-// WAV files are uncompressed — a 38 MB WAV is typically ~3-4 MB as MP3.
-// Users should convert to MP3 or M4A before uploading.
-const MAX_FILE_SIZE = 25 * 1024 * 1024; // 25 MB
+// Cloudinary standard single-upload limit is 100 MB; Deepgram Nova-3 streams
+// directly from Cloudinary without Groq Whisper's 25 MB upload limit.
+const MAX_FILE_SIZE = 100 * 1024 * 1024; // 100 MB
 
 
 const ALLOWED_MIME_TYPES = [

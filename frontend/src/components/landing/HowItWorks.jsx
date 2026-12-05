@@ -9,7 +9,7 @@ import {
 } from "@/components/motion/MotionPrimitives";
 
 const steps = [
-  ["Upload a recording", "Add an MP3, M4A, WAV, MP4, or MOV file up to 25 MB."],
+  ["Upload a recording", "Add an MP3, M4A, WAV, MP4, or MOV file up to 100 MB."],
   ["Get a transcript and recap", "MeetMind separates speakers and drafts the key decisions and action items."],
   ["Review the details", "Check the transcript, rename speakers, and correct decisions or action items."],
   ["Share the follow-up", "Post the recap to Slack, copy the checklist, or download an export."],

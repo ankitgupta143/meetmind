@@ -125,6 +125,7 @@ export async function sendConversationMessage({
   userId,
   conversationId,
   message,
+  scope = "all",
 }) {
   validateObjectId(conversationId, "conversation ID");
 
@@ -181,6 +182,7 @@ export async function sendConversationMessage({
     aiResult = await askGlobalAssistant({
       userId,
       message: trimmedMessage,
+      scope,
     });
   } catch (aiError) {
     // AI failed; the user message is safely persisted in DB.
@@ -243,6 +245,7 @@ export async function streamConversationMessage({
   userId,
   conversationId,
   message,
+  scope = "all",
   req,
   res,
 }) {
@@ -327,6 +330,7 @@ export async function streamConversationMessage({
     const aiResult = await askGlobalAssistantStream({
       userId,
       message: trimmedMessage,
+      scope,
       isAbortedRef,
       onToken: ({ delta, accumulated }) => {
         accumulatedText = accumulated;

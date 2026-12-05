@@ -148,7 +148,7 @@ export default function GlobalAIAssistant() {
                   <Sparkles size={14} className="text-cyan-400" />
                 </h1>
                 <p className="hidden text-xs text-slate-400 sm:block">
-                  Ask anything across all archived meetings & transcripts
+                  Search &amp; synthesize across up to 30 recent meetings in your active scope
                 </p>
               </div>
             </div>

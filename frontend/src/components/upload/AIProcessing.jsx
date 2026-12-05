@@ -81,9 +81,14 @@ export default function AIProcessing({
           return;
         }
 
-        setCurrentStep(status === "processing"
-          ? STEPS.findIndex(([stage]) => stage === currentMeeting.processingStage)
-          : -1);
+        const stageIndex = STEPS.findIndex(
+          ([stage]) => stage === currentMeeting.processingStage
+        );
+        setCurrentStep(
+          status === "processing" || (status === "pending" && stageIndex >= 0)
+            ? stageIndex
+            : -1
+        );
 
         timer = setTimeout(
           checkProcessingStatus,

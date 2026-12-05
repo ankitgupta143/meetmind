@@ -30,6 +30,7 @@ export async function applyTranscriptDiarizationController(req, res, next){
         const result = await applyTranscriptDiarization({
             meetingId: req.params.meetingId,
             userId: req.user.id,
+            force: true,
         });
 
         return res.status(200).json({

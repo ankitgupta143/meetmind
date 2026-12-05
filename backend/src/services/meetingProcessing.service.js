@@ -2,13 +2,17 @@ import { randomUUID } from "node:crypto";
 import Meeting from "../models/Meeting.js";
 import MeetingInsights from "../models/MeetingInsights.js";
 import { generateMeetingInsights } from "./meetingInsights.service.js";
-import { transcribeMeeting } from "./transcription.service.js";
+import { transcribeMeeting, transcribeMeetingWithDeepgram } from "./transcription.service.js";
 import { applyTranscriptDiarization } from "./transcriptDiarization.service.js";
 import { createNotification } from "./notification.service.js";
 
 const LEASE_MS = 120_000;
 const MAX_ATTEMPTS = 3;
 const STAGES = ["transcription", "speakers", "insights"];
+const SAFE_USER_ERROR_CODES = new Set([
+  "FILE_TOO_LARGE_FOR_TRANSCRIPTION",
+  "TRANSCRIPT_EMPTY",
+]);
 
 async function notify(meeting, completed) {
   try {
@@ -74,7 +78,11 @@ export async function processNextMeeting() {
     const start = Math.max(0, STAGES.indexOf(meeting.processingStage));
     if (start === 0) {
       if (!(await checkpoint("transcription"))) return true;
-      await transcribeMeeting(args);
+      if (process.env.DEEPGRAM_API_KEY) {
+        await transcribeMeetingWithDeepgram(args);
+      } else {
+        await transcribeMeeting(args);
+      }
     }
     if (start <= 1) {
       if (!(await checkpoint("speakers"))) return true;
@@ -90,16 +98,26 @@ export async function processNextMeeting() {
     });
     if (result.matchedCount) await notify(meeting, true);
   } catch (error) {
-    console.error(`Meeting processing failed for ${meeting._id} (attempt ${meeting.processingAttempts}, ${error.name}).`);
     const status = error.status ?? error.statusCode;
+    console.error(
+      `Meeting processing failed for ${meeting._id} (attempt ${meeting.processingAttempts}, stage=${meeting.processingStage}, status=${status || "n/a"}, code=${error.code || "n/a"}, name=${error.name}): ${error.message}`,
+    );
     const transient = status === 429 || status >= 500 ||
       ["APIConnectionError", "APIConnectionTimeoutError", "TimeoutError"].includes(error.name);
     const retry = meeting.processingAttempts < MAX_ATTEMPTS && transient;
+    let safeErrorMessage = "MeetMind could not finish processing this recording. Try processing it again.";
+    if (!retry) {
+      if (SAFE_USER_ERROR_CODES.has(error.code) && error.message) {
+        safeErrorMessage = error.message;
+      } else if (status === 429) {
+        safeErrorMessage = "AI provider is temporarily rate-limited. Wait 1 minute and click Retry processing.";
+      }
+    }
     const result = await Meeting.updateOne(owned, {
       $set: {
         processingStatus: retry ? "pending" : "failed",
         processingRetryAt: retry ? new Date(Date.now() + 30_000 * meeting.processingAttempts) : null,
-        processingError: retry ? null : "MeetMind could not finish processing this recording. Try processing it again.",
+        processingError: retry ? null : safeErrorMessage,
       },
       $unset: { processingLeaseId: "", processingLeaseUntil: "" },
     });

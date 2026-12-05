@@ -14,10 +14,11 @@ import {
  */
 export async function globalAssistantController(req, res, next) {
   try {
-    const { message } = req.body;
+    const { message, scope } = req.body;
     const result = await askGlobalAssistant({
       userId: req.user.id,
       message,
+      scope,
     });
 
     return res.status(200).json({
@@ -105,7 +106,7 @@ export async function getConversationByIdController(req, res, next) {
 export async function sendConversationMessageController(req, res, next) {
   try {
     const { conversationId } = req.params;
-    const { message } = req.body || {};
+    const { message, scope } = req.body || {};
 
     const isStream =
       req.query.stream === "true" ||
@@ -117,6 +118,7 @@ export async function sendConversationMessageController(req, res, next) {
         userId: req.user.id,
         conversationId,
         message,
+        scope,
         req,
         res,
       });
@@ -126,6 +128,7 @@ export async function sendConversationMessageController(req, res, next) {
       userId: req.user.id,
       conversationId,
       message,
+      scope,
     });
 
     return res.status(200).json({

@@ -85,6 +85,13 @@ const SectionHeading = ({ title, description }) => (
   </div>
 );
 
+const normalizeUiAiModel = (model) => {
+  if (model === "gemini-pro" || model === "gpt-oss-120b" || model === "openai/gpt-oss-120b") {
+    return "gpt-oss-120b";
+  }
+  return "gpt-oss-20b";
+};
+
 function SettingsContent({ user, updateUser }) {
   const searchParams = useSearchParams();
   const tabParam = searchParams.get("tab");
@@ -126,10 +133,13 @@ function SettingsContent({ user, updateUser }) {
     () => userSettings.appearance?.accentColor || "purple"
   );
   const [aiModel, setAiModel] = useState(
-    () => userSettings.ai?.model || "gemini-flash"
+    () => normalizeUiAiModel(userSettings.ai?.model)
   );
   const [summaryStyle, setSummaryStyle] = useState(
     () => userSettings.ai?.summaryStyle || "balanced"
+  );
+  const [responseTone, setResponseTone] = useState(
+    () => userSettings.ai?.responseTone || "professional"
   );
   const [isSaving, setIsSaving] = useState(false);
 
@@ -183,6 +193,7 @@ function SettingsContent({ user, updateUser }) {
         ai: {
           model: aiModel,
           summaryStyle: summaryStyle,
+          responseTone: responseTone,
           autoSummary: settings.autoSummary,
           autoActionItems: settings.actionItems,
           autoDecisions: settings.decisions,
@@ -389,11 +400,11 @@ function SettingsContent({ user, updateUser }) {
               onChange={(e) => setAiModel(e.target.value)}
               className="mt-2 h-10 w-full rounded-xl border border-border bg-surface-raised px-3 text-xs text-foreground outline-none focus:border-indigo-500 cursor-pointer"
             >
-              <option value="gemini-flash" className="bg-popover text-popover-foreground">
-                Gemini 1.5 Flash (Ultra Fast)
+              <option value="gpt-oss-20b" className="bg-popover text-popover-foreground">
+                Fast Synthesis (GPT-OSS 20B)
               </option>
-              <option value="gemini-pro" className="bg-popover text-popover-foreground">
-                Gemini 1.5 Pro (Deep Analysis)
+              <option value="gpt-oss-120b" className="bg-popover text-popover-foreground">
+                Deep Analysis (GPT-OSS 120B)
               </option>
             </select>
           </div>
@@ -402,7 +413,7 @@ function SettingsContent({ user, updateUser }) {
             <p className="mb-2.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">
               Executive Summary Style
             </p>
-            <div className="flex gap-4">
+            <div className="flex flex-wrap gap-4">
               <Choice
                 label="Bullet Points"
                 checked={summaryStyle === "short"}
@@ -417,6 +428,29 @@ function SettingsContent({ user, updateUser }) {
                 label="Comprehensive Report"
                 checked={summaryStyle === "detailed"}
                 onClick={() => setSummaryStyle("detailed")}
+              />
+            </div>
+          </div>
+
+          <div>
+            <p className="mb-2.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              Assistant Response Tone
+            </p>
+            <div className="flex flex-wrap gap-4">
+              <Choice
+                label="Professional"
+                checked={responseTone === "professional"}
+                onClick={() => setResponseTone("professional")}
+              />
+              <Choice
+                label="Friendly"
+                checked={responseTone === "friendly"}
+                onClick={() => setResponseTone("friendly")}
+              />
+              <Choice
+                label="Concise"
+                checked={responseTone === "concise"}
+                onClick={() => setResponseTone("concise")}
               />
             </div>
           </div>

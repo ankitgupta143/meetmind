@@ -2,6 +2,12 @@ import Groq from "groq-sdk";
 import Meeting from "../models/Meeting.js";
 import Transcript from "../models/Transcript.js";
 import MeetingInsights from "../models/MeetingInsights.js";
+import { getToneInstruction, getUserAiSettings } from "../utils/aiSettings.js";
+import {
+  extractQueryTerms,
+  scoreTextRelevance,
+  selectGlobalCandidateSegments,
+} from "../utils/transcriptRetrieval.js";
 
 const groq = new Groq({
   apiKey: process.env.GROQ_API_KEY,
@@ -9,24 +15,27 @@ const groq = new Groq({
 
 const AI_MODEL = process.env.GROQ_GLOBAL_ASSISTANT_MODEL || "openai/gpt-oss-20b";
 
-const MAX_MEETINGS = 5;
+const MAX_CANDIDATE_MEETINGS = 30;
+const MAX_MEETINGS_IN_PROMPT = 5;
 const MAX_MESSAGE_LENGTH = 2000;
 const MAX_EXCERPT_CHARS = 300;
 const MAX_SOURCES_RETURNED = 5;
 
-/**
- * Filter or slice segments to fit context cleanly
- */
-function getCandidateSegments(segments = [], maxSegments = 6) {
-  if (!Array.isArray(segments) || segments.length === 0) return [];
-  if (segments.length <= maxSegments) return segments;
-  return segments.slice(0, maxSegments);
+function getScopeCutoff(scope = "all") {
+  const now = Date.now();
+  if (scope === "7days") return new Date(now - 7 * 24 * 60 * 60 * 1000);
+  if (scope === "30days") return new Date(now - 30 * 24 * 60 * 60 * 1000);
+  return null;
 }
 
 /**
  * Prepares the grounded meeting context, prompt, and source registry
  */
-export async function prepareGlobalAssistantContext({ userId, message }) {
+export async function prepareGlobalAssistantContext({
+  userId,
+  message,
+  scope = "all",
+}) {
   if (typeof message !== "string" || !message.trim()) {
     const error = new Error("Message is required.");
     error.code = "MESSAGE_REQUIRED";
@@ -43,45 +52,62 @@ export async function prepareGlobalAssistantContext({ userId, message }) {
     throw error;
   }
 
-  // 1. Fetch user's non-deleted meetings
-  const meetings = await Meeting.find({
+  const normalizedScope = ["all", "7days", "30days"].includes(scope) ? scope : "all";
+  const cutoff = getScopeCutoff(normalizedScope);
+
+  const meetingFilter = {
     ownerId: userId,
     status: { $ne: "deleted" },
-  })
+    ...(cutoff
+      ? {
+          $or: [
+            { meetingDate: { $gte: cutoff } },
+            { meetingDate: null, createdAt: { $gte: cutoff } },
+          ],
+        }
+      : {}),
+  };
+
+  // 1. Fetch up to 30 user meetings in scope
+  const candidateMeetings = await Meeting.find(meetingFilter)
     .sort({ meetingDate: -1, createdAt: -1 })
-    .limit(MAX_MEETINGS)
+    .limit(MAX_CANDIDATE_MEETINGS)
     .select(
-      "_id title description meetingDate durationSeconds participants status processingStatus"
+      "_id title description meetingDate durationSeconds participants status processingStatus createdAt"
     )
     .lean();
 
-  if (meetings.length === 0) {
+  if (candidateMeetings.length === 0) {
+    const emptyMsg = cutoff
+      ? `No meetings found in the selected time range (${normalizedScope === "7days" ? "past 7 days" : "past 30 days"}). Try switching the scope to "All workspace meetings" or upload a new meeting.`
+      : "You don't have any meetings available yet. Upload a meeting first, and I'll help you explore its discussions and decisions.";
     return {
       earlyReturn: {
-        message:
-          "You don't have any meetings available yet. Upload a meeting first, and I'll help you explore its discussions and decisions.",
+        message: emptyMsg,
         sources: [],
       },
     };
   }
 
-  const meetingIds = meetings.map((meeting) => meeting._id);
+  const candidateIds = candidateMeetings.map((meeting) => meeting._id);
 
-  // 2. Fetch completed Transcripts (including segments) and MeetingInsights
-  const [transcripts, insightList] = await Promise.all([
+  // 2. Fetch completed Transcripts, MeetingInsights, and user AI tone
+  const [transcripts, insightList, aiSettings] = await Promise.all([
     Transcript.find({
-      meetingId: { $in: meetingIds },
+      meetingId: { $in: candidateIds },
       status: "completed",
     })
       .select("meetingId rawText language segments")
       .lean(),
 
     MeetingInsights.find({
-      meetingId: { $in: meetingIds },
+      meetingId: { $in: candidateIds },
       status: "completed",
     })
       .select("meetingId summary actionItems decisions risks")
       .lean(),
+
+    getUserAiSettings(userId),
   ]);
 
   const transcriptMap = new Map(
@@ -91,6 +117,43 @@ export async function prepareGlobalAssistantContext({ userId, message }) {
   const insightsMap = new Map(
     insightList.map((insights) => [String(insights.meetingId), insights])
   );
+
+  // Rank candidate meetings by keyword relevance to the user's question (recency tie-breaker)
+  const terms = extractQueryTerms(question);
+  const scoredMeetings = candidateMeetings.map((meeting, recencyIndex) => {
+    const idStr = String(meeting._id);
+    const transcript = transcriptMap.get(idStr);
+    const insights = insightsMap.get(idStr);
+
+    const metadataText = [
+      meeting.title,
+      meeting.description,
+      insights?.summary?.overview,
+      ...(insights?.actionItems || []).map((a) => `${a.title} ${a.assignee || ""}`),
+      ...(insights?.decisions || []).map((d) => `${d.title} ${d.description || ""}`),
+    ]
+      .filter(Boolean)
+      .join(" ");
+
+    let relevance = scoreTextRelevance(metadataText, terms, question);
+    if (transcript?.rawText) {
+      relevance += scoreTextRelevance(transcript.rawText, terms, question);
+    }
+
+    return {
+      meeting,
+      recencyIndex,
+      relevance,
+    };
+  });
+
+  scoredMeetings.sort(
+    (a, b) => b.relevance - a.relevance || a.recencyIndex - b.recencyIndex
+  );
+
+  const meetings = scoredMeetings
+    .slice(0, MAX_MEETINGS_IN_PROMPT)
+    .map((item) => item.meeting);
 
   // 3. Build a source registry for deterministic, un-hallucinated citations
   // Map: "SRC-1" -> { meetingId, meetingTitle, excerpt, startTime, endTime, speaker }
@@ -103,7 +166,7 @@ export async function prepareGlobalAssistantContext({ userId, message }) {
     const insights = insightsMap.get(meetingIdStr);
 
     const segments = transcript?.segments || [];
-    const candidateSegments = getCandidateSegments(segments, 6);
+    const candidateSegments = selectGlobalCandidateSegments(segments, question, 6);
 
     const indexedSources = [];
 
@@ -151,15 +214,15 @@ export async function prepareGlobalAssistantContext({ userId, message }) {
       meetingDate: meeting.meetingDate,
       insights: insights
         ? {
-            overview: insights.summary?.overview || "",
-            actionItems: (insights.actionItems || []).map((item) => ({
+            overview: (insights.summary?.overview || "").slice(0, 600),
+            actionItems: (insights.actionItems || []).slice(0, 10).map((item) => ({
               title: item.title,
               assignee: item.assignee,
               status: item.status,
             })),
-            decisions: (insights.decisions || []).map((d) => ({
+            decisions: (insights.decisions || []).slice(0, 10).map((d) => ({
               title: d.title,
-              description: d.description,
+              description: (d.description || "").slice(0, 200),
             })),
           }
         : null,
@@ -188,7 +251,8 @@ If no meeting transcripts or excerpts directly support the answer, output:
 []
 \`\`\`
 5. Do not invent source tags, meeting IDs, or excerpts that do not appear in the context.
-6. Provide a helpful, clean markdown response.`;
+6. Provide a helpful, clean markdown response.
+7. ${getToneInstruction(aiSettings.responseTone)}`;
 
   const userMessage = `<workspace_context>
 ${JSON.stringify(meetingContext, null, 2)}
@@ -295,8 +359,8 @@ export function parseAndVerifySources({ rawContent, meetings, sourceRegistry }) 
 /**
  * Synchronous / Non-streaming AI completion (Preserved for backwards compatibility)
  */
-export async function askGlobalAssistant({ userId, message }) {
-  const contextData = await prepareGlobalAssistantContext({ userId, message });
+export async function askGlobalAssistant({ userId, message, scope = "all" }) {
+  const contextData = await prepareGlobalAssistantContext({ userId, message, scope });
 
   if (contextData.earlyReturn) {
     return contextData.earlyReturn;
@@ -308,7 +372,8 @@ export async function askGlobalAssistant({ userId, message }) {
     const completion = await groq.chat.completions.create({
       model: AI_MODEL,
       temperature: 0.2,
-      max_tokens: 1200,
+      max_completion_tokens: 1400,
+      reasoning_effort: "low",
       messages: [
         {
           role: "system",
@@ -345,7 +410,9 @@ export async function askGlobalAssistant({ userId, message }) {
     console.error("[Global Assistant] AI request failed:", error);
 
     const errorMsg =
-      error?.status === 413 || error?.error?.code === "rate_limit_exceeded"
+      error?.status === 429 ||
+      error?.status === 413 ||
+      error?.error?.code === "rate_limit_exceeded"
         ? "AI service rate limit exceeded. Please wait a few seconds and try again."
         : "Failed to generate a global assistant response.";
     const err = new Error(errorMsg);
@@ -360,10 +427,11 @@ export async function askGlobalAssistant({ userId, message }) {
 export async function askGlobalAssistantStream({
   userId,
   message,
+  scope = "all",
   onToken,
   isAbortedRef,
 }) {
-  const contextData = await prepareGlobalAssistantContext({ userId, message });
+  const contextData = await prepareGlobalAssistantContext({ userId, message, scope });
 
   if (contextData.earlyReturn) {
     onToken?.({
@@ -379,7 +447,8 @@ export async function askGlobalAssistantStream({
     const stream = await groq.chat.completions.create({
       model: AI_MODEL,
       temperature: 0.2,
-      max_tokens: 1200,
+      max_completion_tokens: 1400,
+      reasoning_effort: "low",
       stream: true,
       messages: [
         {
@@ -443,7 +512,9 @@ export async function askGlobalAssistantStream({
     console.error("[Global Assistant Stream] AI stream request failed:", error);
 
     const errorMsg =
-      error?.status === 413 || error?.error?.code === "rate_limit_exceeded"
+      error?.status === 429 ||
+      error?.status === 413 ||
+      error?.error?.code === "rate_limit_exceeded"
         ? "AI service rate limit exceeded. Please wait a few seconds and try again."
         : "Failed to generate a global assistant response.";
     const err = new Error(errorMsg);

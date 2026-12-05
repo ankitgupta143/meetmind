@@ -46,7 +46,7 @@ export async function previewTranscriptDiarization({ meetingId, userId }) {
   };
 }
 
-export async function applyTranscriptDiarization({ meetingId, userId }) {
+export async function applyTranscriptDiarization({ meetingId, userId, force = false }) {
   const meeting = await Meeting.findOne({
     _id: meetingId,
     ownerId: userId,
@@ -72,23 +72,31 @@ export async function applyTranscriptDiarization({ meetingId, userId }) {
     throw error;
   }
 
-  const diarizationSegments = await diarizeMeeting({
-    meetingId,
-    userId,
-  });
+  const alreadyDiarizedByDeepgram =
+    !force &&
+    transcript.provider === "deepgram" &&
+    Array.isArray(transcript.segments) &&
+    transcript.segments.length > 0;
 
-  const transcriptSegments = transcript.segments ?? [];
+  let mergedSegments = transcript.segments ?? [];
+  if (!alreadyDiarizedByDeepgram) {
+    const diarizationSegments = await diarizeMeeting({
+      meetingId,
+      userId,
+    });
 
-  const mergedSegments = matchTranscriptSpeakers(
-    transcriptSegments,
-    diarizationSegments,
-  );
+    const transcriptSegments = transcript.segments ?? [];
+
+    mergedSegments = matchTranscriptSpeakers(
+      transcriptSegments,
+      diarizationSegments,
+    );
+
+    transcript.segments = mergedSegments;
+    await transcript.save();
+  }
 
   const speakerStats = calculateSpeakerStats(mergedSegments);
-
-  transcript.segments = mergedSegments;
-
-  await transcript.save();
 
   const uniqueSpeakers = Array.from(
     new Set(mergedSegments.map((s) => s.speaker).filter(Boolean)),

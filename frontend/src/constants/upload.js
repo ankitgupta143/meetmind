@@ -5,7 +5,7 @@ export const UPLOAD_STEPS = {
   SUCCESS: "success",
 };
 
-export const MAX_UPLOAD_MB = 25;
+export const MAX_UPLOAD_MB = 100;
 export const MAX_UPLOAD_SIZE = MAX_UPLOAD_MB * 1024 * 1024;
 
 export const SUPPORTED_FILE_TYPES = [

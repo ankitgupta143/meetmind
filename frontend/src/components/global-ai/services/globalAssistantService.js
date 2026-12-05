@@ -110,6 +110,7 @@ export async function sendConversationMessage(conversationId, message) {
 export async function streamConversationMessageApi({
   conversationId,
   message,
+  scope = "all",
   signal,
   onMetadata,
   onToken,
@@ -128,7 +129,7 @@ export async function streamConversationMessageApi({
       "Accept": "text/event-stream",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
-    body: JSON.stringify({ message, stream: true }),
+    body: JSON.stringify({ message, stream: true, scope }),
     credentials: "include",
     signal,
   });
@@ -145,7 +146,7 @@ export async function streamConversationMessageApi({
             "Accept": "text/event-stream",
             Authorization: `Bearer ${newToken}`,
           },
-          body: JSON.stringify({ message, stream: true }),
+          body: JSON.stringify({ message, stream: true, scope }),
           credentials: "include",
           signal,
         });

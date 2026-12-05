@@ -5,7 +5,7 @@ const deepgram = new DeepgramClient({
   apiKey: process.env.DEEPGRAM_API_KEY,
 });
 
-export async function diarizeMeeting(meetingIdOrOptions, maybeUserId) {
+export async function transcribeAndDiarizeRecording(meetingIdOrOptions, maybeUserId) {
   const meetingId =
     typeof meetingIdOrOptions === "object" && meetingIdOrOptions !== null
       ? meetingIdOrOptions.meetingId
@@ -16,6 +16,12 @@ export async function diarizeMeeting(meetingIdOrOptions, maybeUserId) {
       ? meetingIdOrOptions.userId
       : maybeUserId;
 
+  if (!process.env.DEEPGRAM_API_KEY) {
+    const error = new Error("Deepgram API key is not configured.");
+    error.code = "DEEPGRAM_NOT_CONFIGURED";
+    throw error;
+  }
+
   const recording = await getRecordingForOwner({ meetingId, userId });
   const response = await deepgram.listen.v1.media.transcribeUrl({
     url: signedRecordingUrl(recording),
@@ -23,14 +29,49 @@ export async function diarizeMeeting(meetingIdOrOptions, maybeUserId) {
     diarize_model: "latest",
     utterances: true,
     smart_format: true,
+    detect_language: true,
   });
 
+  const channel = response.results?.channels?.[0];
+  const alternative = channel?.alternatives?.[0];
   const utterances = response.results?.utterances || [];
+  const durationSeconds = Number(response.metadata?.duration) || 0;
+  const language = channel?.detected_language?.toLowerCase() || "en";
 
-  return utterances.map((utterance) => ({
-    speaker: `Speaker ${utterance.speaker}`,
-    startTime: utterance.start,
-    endTime: utterance.end,
-    text: utterance.transcript,
-  }));
+  const segments = utterances
+    .map((utterance) => ({
+      speaker: `Speaker ${utterance.speaker ?? 0}`,
+      startTime: Number(utterance.start) || 0,
+      endTime: Number(utterance.end) || 0,
+      text: utterance.transcript?.trim() || "",
+    }))
+    .filter((seg) => seg.text.length > 0);
+
+  const rawText =
+    alternative?.transcript?.trim() ||
+    segments.map((seg) => seg.text).join(" ").trim();
+
+  if (segments.length === 0 && rawText) {
+    segments.push({
+      speaker: "Speaker 0",
+      startTime: 0,
+      endTime: durationSeconds,
+      text: rawText,
+    });
+  }
+
+  return {
+    segments,
+    rawText,
+    language,
+    durationSeconds,
+  };
+}
+
+export async function diarizeMeeting(meetingIdOrOptions, maybeUserId) {
+  const { segments } = await transcribeAndDiarizeRecording(
+    meetingIdOrOptions,
+    maybeUserId,
+  );
+  return segments;
 }

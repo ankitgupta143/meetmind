@@ -483,6 +483,7 @@ export default function useGlobalAssistant() {
         await streamConversationMessageApi({
           conversationId: targetChatId,
           message: text,
+          scope: scopeFilter,
           signal: controller.signal,
           onMetadata: (metadata) => {
             if (metadata?.userMessage?._id) {
@@ -593,7 +594,7 @@ export default function useGlobalAssistant() {
         }
       }
     },
-    [activeChatId, input, isLoading]
+    [activeChatId, input, isLoading, scopeFilter]
   );
 
   return {

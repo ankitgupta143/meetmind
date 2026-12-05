@@ -1,11 +1,80 @@
 import Groq from "groq-sdk";
 import { getRecordingForOwner, openRecording } from "./recording.service.js";
+import { transcribeAndDiarizeRecording } from "./diarization.service.js";
+import { calculateSpeakerStats } from "../utils/calculateSpeakerStats.js";
 import Meeting from "../models/Meeting.js";
+import MeetingInsights from "../models/MeetingInsights.js";
 import Transcript from "../models/Transcript.js";
 
 const groq = new Groq({
   apiKey: process.env.GROQ_API_KEY,
 });
+
+/**
+ * Single-pass transcription + speaker diarization using Deepgram Nova-3.
+ * Streams directly from authenticated Cloudinary URL without buffering media in Node RAM
+ * and avoids Groq's 25 MB upload limit.
+ */
+export async function transcribeMeetingWithDeepgram({ meetingId, userId }) {
+  const meeting = await Meeting.findOne({
+    _id: meetingId,
+    ownerId: userId,
+    status: { $ne: "deleted" },
+  });
+
+  if (!meeting) {
+    throw new Error("Meeting not found.");
+  }
+
+  const { segments, rawText, language, durationSeconds } =
+    await transcribeAndDiarizeRecording({ meetingId, userId });
+
+  const transcriptDoc = await Transcript.findOneAndUpdate(
+    { meetingId: meeting._id },
+    {
+      meetingId: meeting._id,
+      language: language || "en",
+      status: "completed",
+      provider: "deepgram",
+      rawText: rawText || "",
+      completedAt: new Date(),
+      segments,
+    },
+    {
+      new: true,
+      upsert: true,
+      setDefaultsOnInsert: true,
+    },
+  );
+
+  if (durationSeconds > 0) {
+    meeting.durationSeconds = durationSeconds;
+  }
+
+  const uniqueSpeakers = Array.from(
+    new Set(segments.map((s) => s.speaker).filter(Boolean)),
+  );
+  if (
+    uniqueSpeakers.length > 0 &&
+    (!Array.isArray(meeting.participants) || meeting.participants.length === 0)
+  ) {
+    meeting.participants = uniqueSpeakers.map((name) => ({ name }));
+  }
+
+  await meeting.save();
+
+  const speakerStats = calculateSpeakerStats(segments);
+  await MeetingInsights.findOneAndUpdate(
+    { meetingId: meeting._id },
+    { $set: { "analytics.speakerStats": speakerStats } },
+  );
+
+  return {
+    transcript: transcriptDoc,
+    text: rawText || "",
+    diarized: true,
+  };
+}
 
 export async function transcribeMeeting({
   meetingId,

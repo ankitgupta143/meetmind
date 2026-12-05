@@ -57,4 +57,5 @@ export const assistantMessageSchema = z.object({
     .min(1, "Message cannot be empty")
     .max(2000, "Message cannot exceed 2000 characters"),
   stream: z.union([z.boolean(), z.enum(["true", "false"])]).optional(),
+  scope: z.enum(["all", "7days", "30days"]).optional(),
 }).strict();

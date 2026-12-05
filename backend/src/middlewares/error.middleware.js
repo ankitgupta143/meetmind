@@ -21,7 +21,7 @@ export function errorHandler(err, req, res, next) {
     if (err.code === "LIMIT_FILE_SIZE") {
       return res.status(400).json({
         success: false,
-        message: "Recording must be 25 MB or smaller. WAV files are large — please convert to MP3 or M4A first.",
+        message: "Recording must be 100 MB or smaller. For very large video files, extract or compress to MP3/M4A first.",
       });
     }
 
