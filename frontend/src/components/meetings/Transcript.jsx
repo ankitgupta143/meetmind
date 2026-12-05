@@ -55,10 +55,14 @@ function useDebounce(value, delay = 250) {
   return debounced;
 }
 
+function escapeRegExp(value = "") {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 function HighlightedText({ text, query }) {
   if (!query) return <>{text}</>;
 
-  const parts = text.split(new RegExp(`(${query})`, "gi"));
+  const parts = text.split(new RegExp(`(${escapeRegExp(query)})`, "gi"));
   return (
     <>
       {parts.map((part, i) =>

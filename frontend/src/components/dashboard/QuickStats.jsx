@@ -41,9 +41,9 @@ const defaultCardsConfig = [
   },
   {
     key: "aiSummaries",
-    title: "AI Summaries",
-    defaultVal: "98%",
-    defaultSub: "Accuracy Index",
+    title: "Key Decisions",
+    defaultVal: "0",
+    defaultSub: "0% meetings processed",
     icon: BrainCircuit,
     bgClass: "bg-violet-400/10 border-violet-400/20 text-violet-300",
     topLine: "group-hover:via-violet-400/60",
@@ -79,8 +79,11 @@ const QuickStats = ({ stats, quickStats }) => {
         value = String(stats.totalActionItems ?? 0);
         subtitle = `${stats.completedActionItems ?? 0} Completed (${stats.actionItemsCompletionRate ?? 0}%)`;
       } else if (config.key === "aiSummaries") {
-        value = (stats.completedMeetings ?? 0) > 0 ? "98%" : "Ready";
-        subtitle = "Accuracy Index";
+        const total = stats.totalMeetings ?? 0;
+        const completed = stats.completedMeetings ?? 0;
+        const rate = total > 0 ? Math.round((completed / total) * 100) : 0;
+        value = String(stats.totalDecisions ?? 0);
+        subtitle = total > 0 ? `${rate}% meetings processed` : "No meetings yet";
       } else if (config.key === "timeSaved") {
         value = `${stats.timeSavedHours ?? 0}h`;
         subtitle = `+${stats.recentTimeSavedHours ?? 0} hrs this month`;

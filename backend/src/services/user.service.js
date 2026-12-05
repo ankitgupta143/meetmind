@@ -1,4 +1,8 @@
 import User from "../models/User.js";
+import Meeting from "../models/Meeting.js";
+import GlobalConversation from "../models/GlobalConversation.js";
+import Integration from "../models/Integration.js";
+import MeetingInsights from "../models/MeetingInsights.js";
 
 export async function getCurrentUser(userId) {
   const user = await User.findById(userId)
@@ -298,5 +302,91 @@ export async function completeUserOnboarding(
     lastLoginAt: user.lastLoginAt,
     createdAt: user.createdAt,
     updatedAt: user.updatedAt,
+  };
+}
+
+function formatRelativeTime(date) {
+  if (!date) return "Recently";
+  const diffSec = Math.floor((Date.now() - new Date(date).getTime()) / 1000);
+  if (diffSec < 60) return "Just now";
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin} min ago`;
+  const diffHour = Math.floor(diffMin / 60);
+  if (diffHour < 24) return `${diffHour} hour${diffHour === 1 ? "" : "s"} ago`;
+  const diffDay = Math.floor(diffHour / 24);
+  if (diffDay === 1) return "Yesterday";
+  if (diffDay < 7) return `${diffDay} days ago`;
+  return new Date(date).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+
+export async function getUserProfileOverview(userId) {
+  const user = await User.findById(userId).select("updatedAt createdAt").lean();
+  if (!user) {
+    const error = new Error("User not found.");
+    error.code = "USER_NOT_FOUND";
+    throw error;
+  }
+
+  const [meetings, chatsCount, recentChats, integrations] = await Promise.all([
+    Meeting.find({ ownerId: userId, status: { $ne: "deleted" } })
+      .sort({ createdAt: -1 })
+      .select("_id title isFavorite isPinned createdAt")
+      .lean(),
+    GlobalConversation.countDocuments({ ownerId: userId }),
+    GlobalConversation.find({ ownerId: userId })
+      .sort({ updatedAt: -1 })
+      .limit(3)
+      .select("_id title updatedAt")
+      .lean(),
+    Integration.find({ userId, status: "connected" })
+      .select("provider name connectedAt")
+      .lean(),
+  ]);
+
+  const meetingIds = meetings.map((m) => m._id);
+  const insightsCount = meetingIds.length
+    ? await MeetingInsights.countDocuments({ meetingId: { $in: meetingIds }, status: "completed" })
+    : 0;
+
+  const workspaceItemsCount = meetings.filter((m) => m.isFavorite || m.isPinned).length;
+
+  const activity = [];
+  meetings.slice(0, 3).forEach((m) => {
+    activity.push({
+      id: `meeting-${m._id}`,
+      title: `Uploaded "${m.title}"`,
+      time: formatRelativeTime(m.createdAt),
+      timestamp: new Date(m.createdAt).getTime(),
+    });
+  });
+
+  recentChats.forEach((c) => {
+    activity.push({
+      id: `chat-${c._id}`,
+      title: `AI chat: "${c.title}"`,
+      time: formatRelativeTime(c.updatedAt),
+      timestamp: new Date(c.updatedAt).getTime(),
+    });
+  });
+
+  integrations.forEach((i) => {
+    activity.push({
+      id: `int-${i.provider}`,
+      title: `Connected ${i.name || i.provider}`,
+      time: formatRelativeTime(i.connectedAt),
+      timestamp: new Date(i.connectedAt).getTime(),
+    });
+  });
+
+  activity.sort((a, b) => b.timestamp - a.timestamp);
+
+  return {
+    stats: {
+      meetings: meetings.length,
+      aiChats: chatsCount,
+      summaries: insightsCount,
+      workspaceItems: workspaceItemsCount,
+    },
+    recentActivity: activity.slice(0, 5).map(({ id, title, time }) => ({ id, title, time })),
   };
 }

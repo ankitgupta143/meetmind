@@ -4,6 +4,7 @@ import {
 } from "../services/cloudinary.service.js";
 import {
   getCurrentUser,
+  getUserProfileOverview,
   updateCurrentUser,
   updateUserSettings,
   completeUserOnboarding,
@@ -20,6 +21,18 @@ export async function getCurrentUserController(req, res, next) {
       data: {
         user,
       },
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getUserProfileOverviewController(req, res, next) {
+  try {
+    const overview = await getUserProfileOverview(req.user.id);
+    return res.status(200).json({
+      success: true,
+      data: overview,
     });
   } catch (error) {
     next(error);

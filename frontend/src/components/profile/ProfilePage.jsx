@@ -18,11 +18,10 @@ import ProfileStats from "./ProfileStats";
 import ProfileActivity from "./ProfileActivity";
 import ProfileSecurity from "./ProfileSecurity";
 
+import { Bot, FileText, FolderKanban, Video } from "lucide-react";
 import ChangePasswordModal from "@/components/settings/modals/ChangePasswordModal";
 import ActiveSessionsModal from "@/components/settings/modals/ActiveSessionsModal";
 import TwoFactorModal from "@/components/settings/modals/TwoFactorModal";
-
-import { profileStats, recentActivity } from "./data/profile";
 
 const mapUserToProfile = (user) => ({
   firstName: user?.firstName ?? "",
@@ -55,6 +54,50 @@ const ProfileForm = ({ user, updateUser }) => {
   const [changePasswordOpen, setChangePasswordOpen] = useState(false);
   const [activeSessionsOpen, setActiveSessionsOpen] = useState(false);
   const [twoFactorOpen, setTwoFactorOpen] = useState(false);
+  const [overview, setOverview] = useState(null);
+
+  useEffect(() => {
+    let ignore = false;
+    api
+      .get("/users/me/overview")
+      .then((res) => {
+        if (!ignore && res.data?.success && res.data?.data) {
+          setOverview(res.data.data);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  const statsList = [
+    {
+      label: "Meetings",
+      value: String(overview?.stats?.meetings ?? 0),
+      icon: Video,
+      color: "bg-indigo-50 text-indigo-600",
+    },
+    {
+      label: "AI Chats",
+      value: String(overview?.stats?.aiChats ?? 0),
+      icon: Bot,
+      color: "bg-violet-50 text-violet-600",
+    },
+    {
+      label: "AI Summaries",
+      value: String(overview?.stats?.summaries ?? 0),
+      icon: FileText,
+      color: "bg-amber-50 text-amber-600",
+    },
+    {
+      label: "Workspace Items",
+      value: String(overview?.stats?.workspaceItems ?? 0),
+      icon: FolderKanban,
+      color: "bg-emerald-50 text-emerald-600",
+    },
+  ];
+  const activityList = overview?.recentActivity || [];
 
   const handleSecurityAction = (action) => {
     if (action === "Change Password") {
@@ -180,10 +223,10 @@ const ProfileForm = ({ user, updateUser }) => {
 
       <ProfileActions onSave={handleSave} saving={saving} />
 
-      <ProfileStats stats={profileStats} />
+      <ProfileStats stats={statsList} />
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <ProfileActivity activity={recentActivity} />
+        <ProfileActivity activity={activityList} />
 
         <ProfileSecurity onAction={handleSecurityAction} />
       </div>

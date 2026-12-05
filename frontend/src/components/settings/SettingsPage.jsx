@@ -532,14 +532,11 @@ function SettingsContent({ user, updateUser }) {
       <>
         <SectionHeading
           title="Connected Services"
-          description="Check streaming providers and calendar integrations."
+          description="Check Slack summary delivery and connected workspace services."
         />
         <div className="divide-y divide-border rounded-2xl border border-border bg-surface-raised/40 px-5">
           {[
-            { name: "Google Meet", provider: "google-meet" },
             { name: "Slack Workspace", provider: "slack" },
-            { name: "Notion AI Database", provider: "notion" },
-            { name: "Zoom Video", provider: "zoom" },
           ].map(({ name, provider }) => {
             const isConnected = integrationsList.some(
               (i) => i.provider === provider && i.status === "connected"

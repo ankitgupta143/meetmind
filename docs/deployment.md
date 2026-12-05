@@ -1,6 +1,6 @@
 # Recording privacy rollout
 
-MeetMind stores new recordings as authenticated Cloudinary assets. The browser loads recording bytes from the owner-checked MeetMind API. The signed provider URL stays on the backend. The player loads the recording into a browser blob, so larger files within the upload limit may take longer to start.
+MeetMind stores new recordings as authenticated Cloudinary assets. The browser streams recording bytes via HTTP `Range` requests through the owner-checked MeetMind API using short-lived playback tickets. The signed provider URL stays on the backend, and audio/video starts playing without downloading the full recording into memory first.
 
 ## Protect existing recordings
 

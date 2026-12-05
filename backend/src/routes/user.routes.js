@@ -2,6 +2,7 @@ import { Router } from "express";
 
 import {
   getCurrentUserController,
+  getUserProfileOverviewController,
   removeAvatarController,
   updateCurrentUserController,
   updateSettingsController,
@@ -23,6 +24,7 @@ import upload from "../middlewares/upload.js";
 const router = Router();
 
 router.get("/me", authenticate, getCurrentUserController);
+router.get("/me/overview", authenticate, getUserProfileOverviewController);
 
 router.patch(
   "/me",

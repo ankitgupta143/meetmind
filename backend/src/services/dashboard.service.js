@@ -236,15 +236,20 @@ export async function getDashboardOverview({ userId }) {
     };
   });
 
+  const completionRate =
+    totalMeetings > 0
+      ? Math.round((completedMeetings / totalMeetings) * 100)
+      : 0;
+
   // 5. Dynamic AI Discoveries / Insights Cards
   const aiInsights = [
     {
       id: 1,
-      title: "Synthesis & Accuracy",
-      value: completedMeetings > 0 ? "98% Accuracy" : "Ready to Analyze",
+      title: "Processing Completion",
+      value: completedMeetings > 0 ? `${completionRate}% Ready` : "Ready to Analyze",
       description:
         completedMeetings > 0
-          ? `${completedMeetings} of ${totalMeetings} meetings fully synthesized with Groq Whisper & diarization.`
+          ? `${completedMeetings} of ${totalMeetings} meetings transcribed, diarized, and summarized.`
           : "Upload your first meeting recording to unlock automated insights and synthesis.",
     },
     {
@@ -284,9 +289,12 @@ export async function getDashboardOverview({ userId }) {
       subtitle: `${completedActionItems} Completed (${actionItemsCompletionRate}%)`,
     },
     {
-      title: "AI Summaries",
-      value: completedMeetings > 0 ? "98%" : "0%",
-      subtitle: "Accuracy Index",
+      title: "Key Decisions",
+      value: String(totalDecisions),
+      subtitle:
+        completedMeetings > 0
+          ? `${completionRate}% meetings processed`
+          : "No meetings yet",
     },
     {
       title: "Time Saved",

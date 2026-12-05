@@ -52,9 +52,10 @@ export async function getMeetingTranscript({
   }
 
   if (search) {
-    const regex = new RegExp(search, "i");
+    const escaped = String(search).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const regex = new RegExp(escaped, "i");
     segments = segments.filter(
-      (seg) => regex.test(seg.text) || regex.test(seg.speaker)
+      (seg) => regex.test(seg.text || "") || regex.test(seg.speaker || "")
     );
   }
 
