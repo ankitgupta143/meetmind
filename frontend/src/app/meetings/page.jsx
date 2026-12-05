@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import AppLayout from "@/components/layout/AppLayout";
 import MeetingsHeader from "@/components/meetings/MeetingsHeader";
 import MeetingsList from "@/components/meetings/MeetingsList";
 import MeetingsToolbar from "@/components/meetings/MeetingsToolbar";
+import { Button } from "@/components/ui/Button";
 
 import api from "@/lib/api";
 import { useUploadModal } from "@/context/UploadModalContext";
@@ -20,6 +22,8 @@ export default function MeetingsPage() {
   const [pagination, setPagination] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [listVersion, setListVersion] = useState(0);
+  const resultsRef = useRef(null);
 
   // Filter & Search states
   const [search, setSearch] = useState("");
@@ -31,13 +35,17 @@ export default function MeetingsPage() {
 
   // Debounce search input
   useEffect(() => {
+    const query = search.trim();
+    if (query === debouncedSearch) return;
+
     const timer = setTimeout(() => {
-      setDebouncedSearch(search);
+      setLoading(true);
+      setDebouncedSearch(query);
       setPage(1);
     }, 260);
 
     return () => clearTimeout(timer);
-  }, [search]);
+  }, [search, debouncedSearch]);
 
   // Fetch meetings on mount & when filter dependencies change
   useEffect(() => {
@@ -55,7 +63,7 @@ export default function MeetingsPage() {
           params: {
             page,
             limit: 10,
-            search: debouncedSearch.trim(),
+            search: debouncedSearch,
             status,
             sortBy,
             sortOrder,
@@ -64,6 +72,10 @@ export default function MeetingsPage() {
 
         if (!ignore) {
           const data = response.data?.data;
+          if (data?.pagination && page > data.pagination.totalPages) {
+            setPage(data.pagination.totalPages);
+            return;
+          }
           setMeetings((data?.meetings ?? []).map(mapMeetingToCard));
           setPagination(data?.pagination ?? null);
           setError("");
@@ -76,11 +88,8 @@ export default function MeetingsPage() {
               "Failed to load meetings."
           );
         }
-      } finally {
-        if (!ignore) {
-          setLoading(false);
-        }
       }
+      if (!ignore) setLoading(false);
     }
 
     load();
@@ -88,23 +97,20 @@ export default function MeetingsPage() {
     return () => {
       ignore = true;
     };
-  }, [authLoading, isAuthenticated, page, debouncedSearch, status, sortBy, sortOrder, uploadVersion]);
+  }, [authLoading, isAuthenticated, page, debouncedSearch, status, sortBy, sortOrder, uploadVersion, listVersion]);
 
   const handleStatusChange = (newStatus) => {
+    if (newStatus === status) return;
     setStatus(newStatus);
     setPage(1);
     setLoading(true);
   };
 
   const handleSortChange = (newSortBy, newSortOrder) => {
+    if (newSortBy === sortBy && newSortOrder === sortOrder) return;
     setSortBy(newSortBy);
     setSortOrder(newSortOrder);
     setPage(1);
-    setLoading(true);
-  };
-
-  const handleSearchChange = (value) => {
-    setSearch(value);
     setLoading(true);
   };
 
@@ -132,21 +138,19 @@ export default function MeetingsPage() {
 
   const handleMeetingDeleted = (deletedId) => {
     if (!deletedId) return;
-    setMeetings((prev) => {
-      const remaining = prev.filter(
-        (m) => m.id !== deletedId && m._id !== deletedId
-      );
-      if (remaining.length === 0 && page > 1) {
-        setPage((p) => Math.max(1, p - 1));
-      }
-      return remaining;
-    });
-    setPagination((prev) =>
-      prev ? { ...prev, total: Math.max(0, (prev.total || 1) - 1) } : prev
-    );
+    setLoading(true);
+    setListVersion((version) => version + 1);
   };
 
-  const isFiltered = Boolean(debouncedSearch.trim() || status !== "all");
+  const handlePageChange = (nextPage) => {
+    if (loading || nextPage < 1 || nextPage > pagination.totalPages) return;
+    setLoading(true);
+    setPage(nextPage);
+    resultsRef.current?.focus({ preventScroll: true });
+    resultsRef.current?.scrollIntoView({ block: "start" });
+  };
+
+  const isFiltered = Boolean(debouncedSearch || status !== "all");
 
   return (
     <AppLayout>
@@ -155,7 +159,7 @@ export default function MeetingsPage() {
 
         <MeetingsToolbar
           search={search}
-          onSearchChange={handleSearchChange}
+          onSearchChange={setSearch}
           status={status}
           onStatusChange={handleStatusChange}
           sortBy={sortBy}
@@ -163,15 +167,47 @@ export default function MeetingsPage() {
           onSortChange={handleSortChange}
         />
 
-        <MeetingsList
-          meetings={meetings}
-          loading={loading}
-          error={error}
-          isFiltered={isFiltered}
-          onClearFilters={handleClearFilters}
-          onMeetingUpdated={handleMeetingUpdated}
-          onMeetingDeleted={handleMeetingDeleted}
-        />
+        <section ref={resultsRef} tabIndex={-1} aria-label="Meeting results" className="space-y-4">
+          <MeetingsList
+            meetings={meetings}
+            loading={loading}
+            error={error}
+            isFiltered={isFiltered}
+            onClearFilters={handleClearFilters}
+            onMeetingUpdated={handleMeetingUpdated}
+            onMeetingDeleted={handleMeetingDeleted}
+          />
+
+          {!loading && !error && pagination?.totalPages > 1 && (
+            <nav aria-label="Meetings pagination" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-3 sm:px-4">
+              <p className="text-sm text-muted-foreground">
+                Page {pagination.page} of {pagination.totalPages} · {pagination.total} meetings
+              </p>
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="min-h-11"
+                  disabled={!pagination.hasPreviousPage}
+                  onClick={() => handlePageChange(pagination.page - 1)}
+                >
+                  <ChevronLeft aria-hidden="true" />
+                  Previous
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="min-h-11"
+                  disabled={!pagination.hasNextPage}
+                  onClick={() => handlePageChange(pagination.page + 1)}
+                >
+                  Next
+                  <ChevronRight aria-hidden="true" />
+                </Button>
+              </div>
+            </nav>
+          )}
+        </section>
       </div>
     </AppLayout>
   );
