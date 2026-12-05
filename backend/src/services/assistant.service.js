@@ -10,8 +10,6 @@ const groq = new Groq({
   apiKey: process.env.GROQ_API_KEY,
 });
 
-const AI_MODEL = process.env.GROQ_ASSISTANT_MODEL || "openai/gpt-oss-120b";
-
 export async function askMeetingAssistant({
   meetingId,
   userId,
@@ -115,7 +113,7 @@ ${message.trim()}`;
 
   try {
     const completion = await groq.chat.completions.create({
-      model: AI_MODEL,
+      model: aiSettings.model,
       temperature: 0.2,
       max_completion_tokens: 1400,
       reasoning_effort: "low",

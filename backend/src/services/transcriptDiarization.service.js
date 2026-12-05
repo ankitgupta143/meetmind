@@ -78,8 +78,10 @@ export async function applyTranscriptDiarization({ meetingId, userId, force = fa
     Array.isArray(transcript.segments) &&
     transcript.segments.length > 0;
 
+  const skipUnavailableDiarization = !force && !process.env.DEEPGRAM_API_KEY;
+
   let mergedSegments = transcript.segments ?? [];
-  if (!alreadyDiarizedByDeepgram) {
+  if (!alreadyDiarizedByDeepgram && !skipUnavailableDiarization) {
     const diarizationSegments = await diarizeMeeting({
       meetingId,
       userId,

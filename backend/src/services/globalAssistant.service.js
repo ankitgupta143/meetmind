@@ -266,6 +266,7 @@ ${question}`;
     prompt: userMessage,
     systemPrompt,
     userMessage,
+    model: aiSettings.model,
     meetings,
     sourceRegistry,
     readyTranscriptCount,
@@ -370,7 +371,7 @@ export async function askGlobalAssistant({ userId, message, scope = "all" }) {
 
   try {
     const completion = await groq.chat.completions.create({
-      model: AI_MODEL,
+      model: contextData.model || AI_MODEL,
       temperature: 0.2,
       max_completion_tokens: 1400,
       reasoning_effort: "low",
@@ -445,7 +446,7 @@ export async function askGlobalAssistantStream({
 
   try {
     const stream = await groq.chat.completions.create({
-      model: AI_MODEL,
+      model: contextData.model || AI_MODEL,
       temperature: 0.2,
       max_completion_tokens: 1400,
       reasoning_effort: "low",

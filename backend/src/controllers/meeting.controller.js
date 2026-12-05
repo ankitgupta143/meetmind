@@ -1,3 +1,4 @@
+import fs from "node:fs/promises";
 import { askMeetingAssistant } from "../services/assistant.service.js";
 import {
   createMeeting,
@@ -11,7 +12,10 @@ import Meeting from "../models/Meeting.js";
 import mongoose from "mongoose";
 import { getDashboardOverview } from "../services/dashboard.service.js";
 import { transcribeMeeting } from "../services/transcription.service.js";
-import { isValidAudioVideoSignature } from "../utils/fileSignature.js";
+import {
+  isValidAudioVideoFile,
+  isValidAudioVideoSignature,
+} from "../utils/fileSignature.js";
 
 export async function getDashboardStatsController(req, res, next) {
   try {
@@ -96,7 +100,11 @@ export async function createMeetingController(req, res, next) {
       throw error;
     }
 
-    if (!isValidAudioVideoSignature(req.file.buffer)) {
+    const validSignature = req.file.path
+      ? await isValidAudioVideoFile(req.file.path)
+      : isValidAudioVideoSignature(req.file.buffer);
+
+    if (!validSignature) {
       const error = new Error("Invalid recording file content. File does not match valid MP3, WAV, M4A, or MP4 headers.");
       error.code = "INVALID_FILE_SIGNATURE";
       throw error;
@@ -116,6 +124,10 @@ export async function createMeetingController(req, res, next) {
     });
   } catch (error) {
     next(error);
+  } finally {
+    if (req.file?.path) {
+      await fs.unlink(req.file.path).catch(() => {});
+    }
   }
 }
 

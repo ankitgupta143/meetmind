@@ -1,3 +1,5 @@
+import fs from "node:fs/promises";
+
 /**
  * Inspects buffer headers to detect actual file type magic bytes.
  * Prevents MIME confusion, disguised executable uploads, and polyglot payloads.
@@ -75,4 +77,16 @@ export function isValidAudioVideoSignature(buffer) {
   }
 
   return false;
+}
+
+export async function isValidAudioVideoFile(filePath) {
+  if (!filePath || typeof filePath !== "string") return false;
+  const handle = await fs.open(filePath, "r");
+  try {
+    const header = Buffer.alloc(16);
+    const { bytesRead } = await handle.read(header, 0, 16, 0);
+    return isValidAudioVideoSignature(header.subarray(0, bytesRead));
+  } finally {
+    await handle.close();
+  }
 }

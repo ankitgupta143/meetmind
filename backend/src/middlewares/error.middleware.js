@@ -19,9 +19,10 @@ export function errorHandler(err, req, res, next) {
 
   if (err.name === "MulterError") {
     if (err.code === "LIMIT_FILE_SIZE") {
+      const maxMb = process.env.DEEPGRAM_API_KEY ? 100 : 25;
       return res.status(400).json({
         success: false,
-        message: "Recording must be 100 MB or smaller. For very large video files, extract or compress to MP3/M4A first.",
+        message: `Recording must be ${maxMb} MB or smaller. For very large video files, extract or compress to MP3/M4A first.`,
       });
     }
 

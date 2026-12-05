@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import cloudinary from "../config/cloudinary.js";
 
 export const uploadBufferToCloudinary = (buffer, options = {}) => {
@@ -36,7 +37,7 @@ export const deleteFromCloudinary = (publicId) => {
   });
 };
 
-export const uploadMeetingToCloudinary = (buffer, options = {}) => {
+export const uploadMeetingToCloudinary = (source, options = {}) => {
   return new Promise((resolve, reject) => {
     const uploadStream = cloudinary.uploader.upload_stream(
       {
@@ -52,7 +53,18 @@ export const uploadMeetingToCloudinary = (buffer, options = {}) => {
         resolve(result);
       },
     );
-    uploadStream.end(buffer);
+
+    if (Buffer.isBuffer(source)) {
+      uploadStream.end(source);
+      return;
+    }
+
+    const readStream = fs.createReadStream(source);
+    readStream.on("error", (err) => {
+      uploadStream.destroy(err);
+      reject(err);
+    });
+    readStream.pipe(uploadStream);
   });
 };
 

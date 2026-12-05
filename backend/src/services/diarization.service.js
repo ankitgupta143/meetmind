@@ -22,15 +22,24 @@ export async function transcribeAndDiarizeRecording(meetingIdOrOptions, maybeUse
     throw error;
   }
 
+  const parsedTimeout = Number(process.env.DEEPGRAM_TIMEOUT_SECONDS);
+  const timeoutInSeconds =
+    Number.isFinite(parsedTimeout) && parsedTimeout > 0 ? parsedTimeout : 180;
+
   const recording = await getRecordingForOwner({ meetingId, userId });
-  const response = await deepgram.listen.v1.media.transcribeUrl({
-    url: signedRecordingUrl(recording),
-    model: "nova-3",
-    diarize_model: "latest",
-    utterances: true,
-    smart_format: true,
-    detect_language: true,
-  });
+  const response = await deepgram.listen.v1.media.transcribeUrl(
+    {
+      url: signedRecordingUrl(recording),
+      model: "nova-3",
+      diarize_model: "latest",
+      utterances: true,
+      smart_format: true,
+      detect_language: true,
+    },
+    {
+      timeoutInSeconds,
+    },
+  );
 
   const channel = response.results?.channels?.[0];
   const alternative = channel?.alternatives?.[0];

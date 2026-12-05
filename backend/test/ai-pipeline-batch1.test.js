@@ -24,12 +24,16 @@ const {
 const {
   formatTranscriptForInsights,
   chunkTranscriptText,
+  resolveInsightsChunks,
   sanitizeInsightsPayload,
   generateMeetingInsights,
 } = await import("../src/services/meetingInsights.service.js");
 const { prepareGlobalAssistantContext } = await import("../src/services/globalAssistant.service.js");
 const { processNextMeeting } = await import("../src/services/meetingProcessing.service.js");
 const { transcribeMeetingWithDeepgram } = await import("../src/services/transcription.service.js");
+const { applyTranscriptDiarization } = await import("../src/services/transcriptDiarization.service.js");
+const { getMaxMeetingUploadBytes } = await import("../src/middlewares/meetingUpload.js");
+const { isValidAudioVideoFile } = await import("../src/utils/fileSignature.js");
 
 globalThis.fetch = originalFetch;
 
@@ -267,6 +271,7 @@ test("prepareGlobalAssistantContext ranks matching older meetings and applies da
 
   assert.ok(capturedFilter.$or, "7days scope should add date filter");
   assert.equal(ctx.meetings[0].title, "Vendor Security Review");
+  assert.equal(ctx.model, "openai/gpt-oss-20b");
   assert.ok(ctx.systemPrompt.includes("ultra-concise"));
   const candidateSegs = selectGlobalCandidateSegments(
     [
@@ -521,4 +526,185 @@ test("processNextMeeting surfaces safe FILE_TOO_LARGE_FOR_TRANSCRIPTION message 
   const finalWrite = writes.at(-1);
   assert.equal(finalWrite.processingStatus, "failed");
   assert.match(finalWrite.processingError, /25 MB/);
+});
+
+test("resolveInsightsChunks scales chunk size dynamically and rejects oversized transcripts explicitly", () => {
+  const longLine = "Word ".repeat(40_000); // ~200,000 chars (< 14 * 20,000)
+  const scaled = resolveInsightsChunks(longLine);
+  assert.ok(scaled.length <= 14 && scaled.length >= 10);
+
+  const oversized = "Word ".repeat(65_000); // ~325,000 chars (> 14 * 20,000)
+  assert.throws(
+    () => resolveInsightsChunks(oversized),
+    (err) => err.code === "TRANSCRIPT_TOO_LARGE",
+  );
+});
+
+test("generateMeetingInsights fails the meeting and sanitizes stored processingError if any section fails", async (t) => {
+  const segments = Array.from({ length: 220 }, (_, i) => ({
+    speaker: `Speaker ${i % 2}`,
+    startTime: i * 10,
+    endTime: i * 10 + 9,
+    text: `Detailed engineering segment ${i} discussing API latency and database indexing.`,
+  }));
+
+  t.mock.method(Meeting, "findOne", async () => ({
+    _id: "m-partial",
+    ownerId: "u1",
+    title: "Partial Fail Check",
+    durationSeconds: 2200,
+  }));
+  t.mock.method(Transcript, "findOne", async () => ({
+    _id: "t-partial",
+    meetingId: "m-partial",
+    status: "completed",
+    segments,
+    rawText: segments.map((s) => s.text).join(" "),
+  }));
+  t.mock.method(User, "findById", () => ({ select: () => ({ lean: async () => null }) }));
+  t.mock.method(MeetingInsights, "findOne", async () => null);
+  t.mock.method(MeetingInsights, "create", async (doc) => doc);
+
+  let failedUpdate = null;
+  t.mock.method(MeetingInsights, "findOneAndUpdate", async (_filter, update) => {
+    failedUpdate = update;
+    return update;
+  });
+
+  let callCount = 0;
+  mockFetchHandler = async () => {
+    callCount++;
+    if (callCount === 2) {
+      return new Response(
+        JSON.stringify({ error: { message: "secret internal provider stack" } }),
+        { status: 400, headers: { "content-type": "application/json" } },
+      );
+    }
+    return Response.json({
+      choices: [
+        {
+          message: {
+            content: JSON.stringify({
+              sectionSummary: "OK",
+              keyPoints: [],
+              actionItems: [],
+              decisions: [],
+              risks: [],
+              timeline: [],
+              sentimentScore: 0,
+              topics: [],
+            }),
+          },
+        },
+      ],
+    });
+  };
+  t.after(() => { mockFetchHandler = null; });
+
+  await assert.rejects(() => generateMeetingInsights({ meetingId: "m-partial", userId: "u1" }));
+  assert.equal(failedUpdate.status, "failed");
+  assert.doesNotMatch(failedUpdate.processingError, /secret internal provider stack/);
+});
+
+test("processNextMeeting retries DeepgramTimeoutError and surfaces timeout guidance when exhausted", async (t) => {
+  const prevTimeout = process.env.DEEPGRAM_TIMEOUT_SECONDS;
+  process.env.DEEPGRAM_TIMEOUT_SECONDS = "0.05";
+  t.after(() => {
+    if (prevTimeout === undefined) delete process.env.DEEPGRAM_TIMEOUT_SECONDS;
+    else process.env.DEEPGRAM_TIMEOUT_SECONDS = prevTimeout;
+  });
+
+  const job = {
+    _id: "000000000000000000000030",
+    ownerId: "owner",
+    title: "Slow Deepgram video",
+    processingStage: null,
+    processingAttempts: 1,
+  };
+  let leaseId;
+  const writes = [];
+  t.mock.method(Meeting, "findOneAndUpdate", (_filter, update) => {
+    leaseId = update.$set.processingLeaseId;
+    return { select: () => ({ lean: async () => job }) };
+  });
+  t.mock.method(Meeting, "updateOne", async (filter, update) => {
+    assert.equal(filter.processingLeaseId, leaseId);
+    writes.push(update.$set);
+    return { matchedCount: 1 };
+  });
+  t.mock.method(User, "findById", () => ({ select: () => ({ lean: async () => null }) }));
+  t.mock.method(Notification, "create", async () => {});
+
+  const meetingDoc = {
+    _id: job._id,
+    recording: {
+      publicId: "meetmind/meetings/slow",
+      deliveryType: "authenticated",
+      resourceType: "video",
+      format: "mp4",
+    },
+  };
+  t.mock.method(Meeting, "findOne", (filter) => {
+    if (filter["recording.publicId"]) return { select: () => ({ lean: async () => meetingDoc }) };
+    return Promise.resolve(meetingDoc);
+  });
+  t.mock.method(cloudinary.utils, "private_download_url", () => "https://api.cloudinary.com/v1_1/test/video/download?signature=slow");
+  t.mock.method(globalThis, "fetch", async () => {
+    const err = new Error("The operation was aborted due to timeout");
+    err.name = "AbortError";
+    throw err;
+  });
+
+  // Attempt 1 (< MAX_ATTEMPTS) should schedule retry
+  assert.equal(await processNextMeeting(), true);
+  assert.equal(writes.at(-1).processingStatus, "pending");
+  assert.ok(writes.at(-1).processingRetryAt > new Date());
+
+  // Attempt 3 (MAX_ATTEMPTS exhausted) should fail with safe timeout guidance
+  job.processingAttempts = 3;
+  assert.equal(await processNextMeeting(), true);
+  assert.equal(writes.at(-1).processingStatus, "failed");
+  assert.match(writes.at(-1).processingError, /timed out/i);
+});
+
+test("upload cap and diarization stage align cleanly when Deepgram is unconfigured", async (t) => {
+  const prevKey = process.env.DEEPGRAM_API_KEY;
+  t.after(() => {
+    process.env.DEEPGRAM_API_KEY = prevKey;
+  });
+
+  assert.equal(getMaxMeetingUploadBytes(), 100 * 1024 * 1024);
+  delete process.env.DEEPGRAM_API_KEY;
+  assert.equal(getMaxMeetingUploadBytes(), 25 * 1024 * 1024);
+
+  t.mock.method(Meeting, "findOne", () => ({ select: () => ({ lean: async () => ({ _id: "m-fb" }) }) }));
+  t.mock.method(Meeting, "updateOne", async () => ({ matchedCount: 1 }));
+  t.mock.method(MeetingInsights, "findOneAndUpdate", async () => ({}));
+  t.mock.method(Transcript, "findOne", async () => ({
+    _id: "t-fb",
+    provider: "groq-whisper",
+    status: "completed",
+    segments: [{ speaker: "Speaker 1", startTime: 0, endTime: 5, text: "Hello." }],
+  }));
+
+  const res = await applyTranscriptDiarization({ meetingId: "m-fb", userId: "u1" });
+  assert.equal(res.segments[0].speaker, "Speaker 1");
+});
+
+test("isValidAudioVideoFile validates disk files using only header bytes", async (t) => {
+  const fs = await import("node:fs/promises");
+  const os = await import("node:os");
+  const path = await import("node:path");
+
+  const validFile = path.join(os.tmpdir(), `mm-valid-${Date.now()}.mp3`);
+  const invalidFile = path.join(os.tmpdir(), `mm-bad-${Date.now()}.mp3`);
+  await fs.writeFile(validFile, Buffer.from([0x49, 0x44, 0x33, 0x03, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]));
+  await fs.writeFile(invalidFile, Buffer.from("not-an-audio-file"));
+  t.after(async () => {
+    await fs.unlink(validFile).catch(() => {});
+    await fs.unlink(invalidFile).catch(() => {});
+  });
+
+  assert.equal(await isValidAudioVideoFile(validFile), true);
+  assert.equal(await isValidAudioVideoFile(invalidFile), false);
 });

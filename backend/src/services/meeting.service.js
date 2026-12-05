@@ -109,7 +109,8 @@ export async function createMeeting({ userId, file }) {
     throw error;
   }
 
-  const result = await uploadMeetingToCloudinary(file.buffer, {
+  const mediaSource = file.path || file.buffer;
+  const result = await uploadMeetingToCloudinary(mediaSource, {
     folder: "meetmind/meetings",
     resource_type: "video",
   });
