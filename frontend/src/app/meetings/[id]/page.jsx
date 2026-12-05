@@ -138,9 +138,12 @@ export default function MeetingDetailsPage() {
   if (loading) {
     return (
       <AppLayout>
-        <div className="flex min-h-[400px] items-center justify-center">
-          <div className="text-sm text-zinc-500">
-            Loading meeting...
+        <div role="status" className="space-y-6">
+          <span className="sr-only">Loading meeting…</span>
+          <div aria-hidden="true" className="space-y-3 motion-safe:animate-pulse">
+            <div className="h-7 w-1/2 rounded bg-muted" />
+            <div className="h-4 w-1/3 rounded bg-muted" />
+            <div className="min-h-72 rounded-xl border border-border bg-card" />
           </div>
         </div>
       </AppLayout>

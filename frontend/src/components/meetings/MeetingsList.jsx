@@ -18,9 +18,14 @@ export default function MeetingsList({
 
   if (loading) {
     return (
-      <div className="rounded-xl border border-border bg-card p-12 text-center">
-        <div className="inline-flex h-10 w-10 animate-spin items-center justify-center rounded-full border-2 border-indigo-500 border-t-transparent" />
-        <p className="mt-4 text-xs font-medium text-slate-400">Loading your meeting archive...</p>
+      <div role="status" className="space-y-3">
+        <span className="sr-only">Loading your meeting archive…</span>
+        {Array.from({ length: 3 }, (_, index) => (
+          <div key={index} aria-hidden="true" className="space-y-3 rounded-xl border border-border bg-card p-5 motion-safe:animate-pulse">
+            <div className="h-4 w-2/5 rounded bg-muted" />
+            <div className="h-3 w-1/4 rounded bg-muted" />
+          </div>
+        ))}
       </div>
     );
   }

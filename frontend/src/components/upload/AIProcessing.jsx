@@ -2,13 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import {
-  BrainCircuit,
-  CheckCircle2,
-  LoaderCircle,
-  AlertCircle,
-} from "lucide-react";
-import { SPRING_BOUNCY, MOTION_EASE } from "@/components/motion/MotionPrimitives";
+import { CheckCircle2, AlertCircle } from "lucide-react";
+import { SPRING_BOUNCY } from "@/components/motion/MotionPrimitives";
+import { MeetMindLoaderMark } from "@/components/ui/loading-state";
 
 import api from "@/lib/api";
 import { UPLOAD_STEPS } from "@/constants/upload";
@@ -132,19 +128,23 @@ export default function AIProcessing({
     }
   }
 
+  const heading = error
+    ? "Processing failed"
+    : (STEPS[currentStep]?.[1] ?? (currentStep < 0 ? "Recording queued" : "Recording ready"));
+
   return (
     <div className="p-6 sm:p-10">
       <div className="text-center">
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-tr from-indigo-600 to-cyan-500 text-white shadow-lg shadow-indigo-600/30">
-          {error ? (
-            <AlertCircle size={28} className="text-rose-300" />
-          ) : (
-            <BrainCircuit size={28} className="animate-pulse text-cyan-200" />
-          )}
-        </div>
+        {error ? (
+          <div className="mx-auto flex size-16 items-center justify-center rounded-2xl bg-rose-500/10 text-rose-300">
+            <AlertCircle size={28} aria-hidden="true" />
+          </div>
+        ) : (
+          <MeetMindLoaderMark size="large" />
+        )}
 
-        <h2 className="mt-5 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-          {error ? "Processing Failed" : (currentStep < 0 ? "Recording queued" : "Processing recording")}
+        <h2 role="status" className="mt-5 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+          {heading}
         </h2>
 
         <p className="mt-1 text-xs sm:text-sm text-slate-400 max-w-md mx-auto">
@@ -190,27 +190,7 @@ export default function AIProcessing({
                     </motion.span>
                   )}
 
-                  {active && (
-                    <LoaderCircle
-                      className="animate-spin text-indigo-400"
-                      size={18}
-                    />
-                  )}
-                </div>
-
-                <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-slate-800">
-                  <motion.div
-                    initial={{ width: "0%" }}
-                    animate={{ width: completed ? "100%" : active ? "72%" : "0%" }}
-                    transition={{ duration: 0.65, ease: MOTION_EASE }}
-                    className={`h-full rounded-full ${
-                      completed
-                        ? "bg-emerald-400"
-                        : active
-                        ? "animate-pulse bg-indigo-500"
-                        : ""
-                    }`}
-                  />
+                  {active && <span className="size-2 rounded-full bg-indigo-400" aria-hidden="true" />}
                 </div>
               </div>
             );

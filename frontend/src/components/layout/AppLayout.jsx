@@ -8,6 +8,7 @@ import Navbar from "./Navbar";
 import UploadMeetingModal from "../upload/UploadMeetingModal";
 import ExportDrawer from "../export/ExportDrawer";
 import { useAuth } from "@/context/AuthContext";
+import { LoadingState } from "@/components/ui/loading-state";
 
 const AppLayout = ({ children }) => {
   const menuButton = useRef(null);
@@ -29,14 +30,7 @@ const AppLayout = ({ children }) => {
   }, [loading, isAuthenticated, user, pathname, router]);
 
   if (loading || !isAuthenticated) {
-    return (
-      <div className="flex min-h-dvh items-center justify-center bg-background text-foreground">
-        <div className="flex flex-col items-center gap-3">
-          <div className="size-8 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent" />
-          <p className="text-xs text-muted-foreground">Checking authentication...</p>
-        </div>
-      </div>
-    );
+    return <LoadingState fullscreen message={loading ? "Opening MeetMind…" : "Redirecting to sign in…"} />;
   }
 
   return (

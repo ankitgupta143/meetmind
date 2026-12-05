@@ -1,0 +1,91 @@
+.mark {
+  position: relative;
+  display: inline-block;
+  width: 3.5em;
+  height: 2.5em;
+  flex: none;
+  border-radius: 0.85em;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--primary) 16%, transparent), transparent), var(--background);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 25%, transparent);
+  font-size: 1rem;
+}
+
+.large {
+  font-size: 1.75rem;
+}
+
+.bar {
+  position: absolute;
+  top: 50%;
+  left: var(--wave-left);
+  width: 7%;
+  height: var(--wave-height);
+  transform: translateY(-50%);
+  border-radius: 100px;
+  background: linear-gradient(120deg, var(--primary), #8b5cf6);
+}
+
+.bar:nth-child(1) {
+  --wave-left: 22%;
+  --wave-height: 22%;
+  --recap-top: 32%;
+  --recap-width: 55%;
+}
+
+.bar:nth-child(2) {
+  --wave-left: 34%;
+  --wave-height: 43%;
+}
+
+.bar:nth-child(3) {
+  --wave-left: 46%;
+  --wave-height: 62%;
+  --recap-top: 50%;
+  --recap-width: 43%;
+}
+
+.bar:nth-child(4) {
+  --wave-left: 58%;
+  --wave-height: 48%;
+}
+
+.bar:nth-child(5) {
+  --wave-left: 70%;
+  --wave-height: 27%;
+  --recap-top: 68%;
+  --recap-width: 32%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bar {
+    animation: waveform-to-recap 3.4s ease-in-out 180ms infinite;
+  }
+
+  .bar:nth-child(even) {
+    --recap-top: 50%;
+    --recap-width: 0%;
+    --recap-opacity: 0;
+  }
+}
+
+@keyframes waveform-to-recap {
+  0%, 11%, 100% {
+    height: var(--wave-height);
+  }
+
+  22% {
+    height: calc(76% - var(--wave-height));
+  }
+
+  33% {
+    height: var(--wave-height);
+  }
+
+  53%, 80% {
+    top: var(--recap-top);
+    left: 22%;
+    width: var(--recap-width);
+    height: 8%;
+    opacity: var(--recap-opacity, 1);
+  }
+}
