@@ -42,9 +42,6 @@ const actionItemSchema = new Schema(
       default: "pending",
     },
   },
-  {
-    _id: false,
-  },
 );
 
 const decisionSchema = new Schema(
@@ -69,9 +66,6 @@ const decisionSchema = new Schema(
       default: null,
       maxlength: 100,
     },
-  },
-  {
-    _id: false,
   },
 );
 

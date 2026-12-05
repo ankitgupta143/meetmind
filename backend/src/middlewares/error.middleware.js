@@ -82,10 +82,17 @@ export function errorHandler(err, req, res, next) {
     });
   }
 
-  if (err.code === "INVALID_CREDENTIALS") {
+  if (err.code === "INVALID_CREDENTIALS" || err.code === "INVALID_PASSWORD") {
     return res.status(401).json({
       success: false,
-      message: "Invalid email or password.",
+      message: err.code === "INVALID_PASSWORD" ? err.message : "Invalid email or password.",
+    });
+  }
+
+  if (err.code === "PASSWORD_REQUIRED" || err.code === "CONFIRMATION_REQUIRED") {
+    return res.status(400).json({
+      success: false,
+      message: err.message,
     });
   }
 
@@ -166,6 +173,8 @@ export function errorHandler(err, req, res, next) {
 
   if (
     err.code === "INVALID_ACTION_ITEM_INDEX" ||
+    err.code === "INVALID_ACTION_ITEM_ID" ||
+    err.code === "INVALID_DECISION_ID" ||
     err.code === "INVALID_ACTION_ITEM_TITLE" ||
     err.code === "INVALID_ACTION_ITEM_DESCRIPTION" ||
     err.code === "INVALID_ACTION_ITEM_ASSIGNEE" ||

@@ -20,6 +20,7 @@ import {
   Palette,
   ShieldCheck,
   Sparkles,
+  Trash2,
   UserRound,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
@@ -27,6 +28,7 @@ import { updateSettingsApi } from "./services/settings.service";
 import ChangePasswordModal from "./modals/ChangePasswordModal";
 import ActiveSessionsModal from "./modals/ActiveSessionsModal";
 import TwoFactorModal from "./modals/TwoFactorModal";
+import DeleteAccountModal from "./modals/DeleteAccountModal";
 import { fetchUserIntegrations } from "../integrations/services/integration.service";
 
 const tabs = [
@@ -112,6 +114,7 @@ function SettingsContent({ user, updateUser }) {
   const [changePasswordOpen, setChangePasswordOpen] = useState(false);
   const [activeSessionsOpen, setActiveSessionsOpen] = useState(false);
   const [twoFactorOpen, setTwoFactorOpen] = useState(false);
+  const [deleteAccountOpen, setDeleteAccountOpen] = useState(false);
 
   const [integrationsList, setIntegrationsList] = useState([]);
 
@@ -525,6 +528,23 @@ function SettingsContent({ user, updateUser }) {
             </button>
           ))}
         </div>
+
+        <div className="mt-6 rounded-2xl border border-rose-500/20 bg-rose-500/[0.06] p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <p className="text-xs font-bold text-rose-400">Danger Zone</p>
+            <p className="mt-0.5 text-[11px] text-muted-foreground">
+              Permanently delete your account and all recordings, transcripts, and AI chats.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setDeleteAccountOpen(true)}
+            className="inline-flex items-center gap-1.5 self-start sm:self-auto rounded-xl border border-rose-500/30 bg-rose-500/15 px-3.5 py-2 text-xs font-semibold text-rose-400 transition hover:bg-rose-500/25 hover:text-rose-300 cursor-pointer"
+          >
+            <Trash2 className="size-3.5" />
+            <span>Delete Account</span>
+          </button>
+        </div>
       </>
     ),
 
@@ -670,6 +690,11 @@ function SettingsContent({ user, updateUser }) {
         onClose={() => setTwoFactorOpen(false)}
         user={user}
         onUpdateUser={updateUser}
+      />
+      <DeleteAccountModal
+        isOpen={deleteAccountOpen}
+        onClose={() => setDeleteAccountOpen(false)}
+        user={user}
       />
     </div>
   );

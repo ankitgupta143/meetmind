@@ -9,9 +9,15 @@ import {
   selectGlobalCandidateSegments,
 } from "../utils/transcriptRetrieval.js";
 
-const groq = new Groq({
-  apiKey: process.env.GROQ_API_KEY,
-});
+let groqClient = null;
+function getGroqClient() {
+  if (!groqClient) {
+    groqClient = new Groq({
+      apiKey: process.env.GROQ_API_KEY,
+    });
+  }
+  return groqClient;
+}
 
 const AI_MODEL = process.env.GROQ_GLOBAL_ASSISTANT_MODEL || "openai/gpt-oss-20b";
 
@@ -370,7 +376,7 @@ export async function askGlobalAssistant({ userId, message, scope = "all" }) {
   const { prompt, meetings, readyTranscriptCount, sourceRegistry } = contextData;
 
   try {
-    const completion = await groq.chat.completions.create({
+    const completion = await getGroqClient().chat.completions.create({
       model: contextData.model || AI_MODEL,
       temperature: 0.2,
       max_completion_tokens: 1400,
@@ -445,7 +451,7 @@ export async function askGlobalAssistantStream({
   const { prompt, meetings, readyTranscriptCount, sourceRegistry } = contextData;
 
   try {
-    const stream = await groq.chat.completions.create({
+    const stream = await getGroqClient().chat.completions.create({
       model: contextData.model || AI_MODEL,
       temperature: 0.2,
       max_completion_tokens: 1400,

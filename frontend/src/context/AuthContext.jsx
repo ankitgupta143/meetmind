@@ -205,6 +205,12 @@ export function AuthProvider({ children }) {
     setUser(updatedUser);
   };
 
+  const clearAuthSession = () => {
+    setUser(null);
+    setAccessToken("");
+    router.replace("/");
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -215,6 +221,7 @@ export function AuthProvider({ children }) {
         completeOnboarding,
         register,
         logout,
+        clearAuthSession,
         updateUser,
         isAuthenticated: !!user,
       }}

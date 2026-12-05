@@ -22,6 +22,7 @@ import { Bot, FileText, FolderKanban, Video } from "lucide-react";
 import ChangePasswordModal from "@/components/settings/modals/ChangePasswordModal";
 import ActiveSessionsModal from "@/components/settings/modals/ActiveSessionsModal";
 import TwoFactorModal from "@/components/settings/modals/TwoFactorModal";
+import DeleteAccountModal from "@/components/settings/modals/DeleteAccountModal";
 
 const mapUserToProfile = (user) => ({
   firstName: user?.firstName ?? "",
@@ -54,6 +55,7 @@ const ProfileForm = ({ user, updateUser }) => {
   const [changePasswordOpen, setChangePasswordOpen] = useState(false);
   const [activeSessionsOpen, setActiveSessionsOpen] = useState(false);
   const [twoFactorOpen, setTwoFactorOpen] = useState(false);
+  const [deleteAccountOpen, setDeleteAccountOpen] = useState(false);
   const [overview, setOverview] = useState(null);
 
   useEffect(() => {
@@ -107,9 +109,7 @@ const ProfileForm = ({ user, updateUser }) => {
     } else if (action === "Two-factor authentication") {
       setTwoFactorOpen(true);
     } else if (action === "Delete account") {
-      toast.error(
-        "Account deletion requires confirmation. Please contact support@meetmind.ai for compliance data purge."
-      );
+      setDeleteAccountOpen(true);
     } else {
       toast.info(`${action} is managed in Settings.`);
     }
@@ -245,6 +245,11 @@ const ProfileForm = ({ user, updateUser }) => {
         onClose={() => setTwoFactorOpen(false)}
         user={user}
         onUpdateUser={updateUser}
+      />
+      <DeleteAccountModal
+        isOpen={deleteAccountOpen}
+        onClose={() => setDeleteAccountOpen(false)}
+        user={user}
       />
     </div>
   );

@@ -72,12 +72,12 @@ export async function togglePinMeetingController(req, res, next) {
 export async function toggleWorkspaceActionItemController(req, res, next) {
   try {
     const userId = req.user?.id || req.user?._id;
-    const { meetingId, itemIndex } = req.params;
+    const { meetingId, itemId, itemIndex } = req.params;
     const { status } = req.body || {};
 
     const result = await toggleWorkspaceActionItem({
       meetingId,
-      itemIndex,
+      itemId: itemId ?? itemIndex,
       userId,
       targetStatus: status,
     });

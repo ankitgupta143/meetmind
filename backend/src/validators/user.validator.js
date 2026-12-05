@@ -140,3 +140,15 @@ export const completeOnboardingSchema = z
       .nullable(),
   })
   .strict();
+
+export const deleteAccountSchema = z
+  .object({
+    confirmation: z
+      .string()
+      .trim()
+      .refine((val) => val === "DELETE", {
+        message: 'Type "DELETE" to confirm account deletion.',
+      }),
+    password: z.string().max(128).optional(),
+  })
+  .strict();

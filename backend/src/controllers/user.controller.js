@@ -1,3 +1,4 @@
+import { refreshTokenCookieOptions } from "../config/cookies.js";
 import {
   deleteFromCloudinary,
   uploadBufferToCloudinary,
@@ -8,6 +9,7 @@ import {
   updateCurrentUser,
   updateUserSettings,
   completeUserOnboarding,
+  deleteUserAccount,
 } from "../services/user.service.js";
 import { isValidImageSignature } from "../utils/fileSignature.js";
 
@@ -216,6 +218,21 @@ export async function completeOnboardingController(req, res, next) {
       data: {
         user,
       },
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function deleteCurrentUserController(req, res, next) {
+  try {
+    const result = await deleteUserAccount(req.user.id, req.body);
+    res.clearCookie("refreshToken", refreshTokenCookieOptions);
+
+    return res.status(200).json({
+      success: true,
+      message: "Your account and workspace data have been permanently deleted.",
+      data: result,
     });
   } catch (error) {
     next(error);

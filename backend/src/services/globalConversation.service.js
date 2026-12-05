@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import GlobalConversation from "../models/GlobalConversation.js";
+import Meeting from "../models/Meeting.js";
 import { askGlobalAssistant, askGlobalAssistantStream } from "./globalAssistant.service.js";
 
 const MAX_TITLE_LENGTH = 100;
@@ -109,6 +110,35 @@ export async function getConversationById({ userId, conversationId }) {
     );
     error.code = "CONVERSATION_NOT_FOUND";
     throw error;
+  }
+
+  const citedIds = [
+    ...new Set(
+      (conversation.messages || [])
+        .flatMap((m) => m.sources || [])
+        .map((s) => (s?.meetingId ? String(s.meetingId) : null))
+        .filter((id) => id && mongoose.Types.ObjectId.isValid(id))
+    ),
+  ];
+
+  if (citedIds.length > 0) {
+    const activeMeetings = await Meeting.find({
+      _id: { $in: citedIds },
+      ownerId: userId,
+      status: { $ne: "deleted" },
+    })
+      .select("_id")
+      .lean();
+    const activeSet = new Set(activeMeetings.map((m) => String(m._id)));
+    conversation.messages = (conversation.messages || []).map((msg) => {
+      if (!Array.isArray(msg.sources) || msg.sources.length === 0) return msg;
+      return {
+        ...msg,
+        sources: msg.sources.filter(
+          (src) => src?.meetingId && activeSet.has(String(src.meetingId))
+        ),
+      };
+    });
   }
 
   return conversation;
@@ -464,4 +494,30 @@ export async function updateConversationTitle({ userId, conversationId, title })
   }
 
   return conversation;
+}
+
+/**
+ * Remove source citations and excerpts referencing deleted meetings from
+ * GlobalConversation message history so deleted meeting content does not linger.
+ */
+export async function scrubMeetingsFromConversations({ ownerId, meetingIds }) {
+  const rawList = Array.isArray(meetingIds) ? meetingIds : [meetingIds];
+  const validIds = rawList
+    .filter((id) => id && mongoose.Types.ObjectId.isValid(id))
+    .map((id) => new mongoose.Types.ObjectId(id));
+
+  if (validIds.length === 0) {
+    return { modifiedCount: 0 };
+  }
+
+  const filter = { "messages.sources.meetingId": { $in: validIds } };
+  if (ownerId && mongoose.Types.ObjectId.isValid(ownerId)) {
+    filter.ownerId = new mongoose.Types.ObjectId(ownerId);
+  }
+
+  const result = await GlobalConversation.updateMany(filter, {
+    $pull: { "messages.$[].sources": { meetingId: { $in: validIds } } },
+  });
+
+  return { modifiedCount: result?.modifiedCount ?? 0 };
 }

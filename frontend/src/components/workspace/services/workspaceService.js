@@ -27,8 +27,8 @@ export async function toggleMeetingPinApi(meetingId) {
 /**
  * Toggle action item status across any meeting
  */
-export async function toggleWorkspaceActionItemApi(meetingId, itemIndex, targetStatus) {
-  const response = await api.patch(`/workspace/action-items/${meetingId}/${itemIndex}`, {
+export async function toggleWorkspaceActionItemApi(meetingId, itemId, targetStatus) {
+  const response = await api.patch(`/workspace/action-items/${meetingId}/${itemId}`, {
     status: targetStatus,
   });
   return response.data?.data;

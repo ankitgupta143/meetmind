@@ -12,6 +12,6 @@ const router = express.Router();
 router.get("/overview", authenticate, getWorkspaceOverviewController);
 router.patch("/meetings/:meetingId/favorite", authenticate, toggleFavoriteMeetingController);
 router.patch("/meetings/:meetingId/pin", authenticate, togglePinMeetingController);
-router.patch("/action-items/:meetingId/:itemIndex", authenticate, toggleWorkspaceActionItemController);
+router.patch("/action-items/:meetingId/:itemId", authenticate, toggleWorkspaceActionItemController);
 
 export default router;

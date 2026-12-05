@@ -8,6 +8,7 @@ import {
   updateSettingsController,
   uploadAvatarController,
   completeOnboardingController,
+  deleteCurrentUserController,
 } from "../controllers/user.controller.js";
 
 import { authenticate } from "../middlewares/auth.middleware.js";
@@ -18,6 +19,7 @@ import {
   updateProfileSchema,
   updateSettingsSchema,
   completeOnboardingSchema,
+  deleteAccountSchema,
 } from "../validators/user.validator.js";
 import upload from "../middlewares/upload.js";
 
@@ -49,5 +51,11 @@ router.post(
 
 router.post("/me/avatar", authenticate, upload.single("avatar"), uploadAvatarController);
 router.delete("/me/avatar", authenticate, removeAvatarController);
+router.delete(
+  "/me",
+  authenticate,
+  validate(deleteAccountSchema),
+  deleteCurrentUserController
+);
 
 export default router;

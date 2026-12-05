@@ -2,10 +2,12 @@ import mongoose from "mongoose";
 
 import Meeting from "../models/Meeting.js";
 import MeetingInsights from "../models/MeetingInsights.js";
+import { resolveSubdocumentTarget } from "../utils/subdocLookup.js";
 
 export async function updateMeetingActionItem({
   meetingId,
   userId,
+  itemId,
   itemIndex,
   updates,
 }) {
@@ -16,20 +18,9 @@ export async function updateMeetingActionItem({
     throw error;
   }
 
-  // 2. Validate action item index
-  const index = Number.parseInt(itemIndex, 10);
+  const rawIdentifier = itemId !== undefined ? itemId : itemIndex;
 
-  if (!Number.isInteger(index) || index < 0) {
-    const error = new Error(
-      "Invalid action item index."
-    );
-
-    error.code = "INVALID_ACTION_ITEM_INDEX";
-
-    throw error;
-  }
-
-  // 3. Verify meeting ownership
+  // 2. Verify meeting ownership
   const meeting = await Meeting.findOne({
     _id: meetingId,
     ownerId: userId,
@@ -46,7 +37,7 @@ export async function updateMeetingActionItem({
     throw error;
   }
 
-  // 4. Get insights
+  // 3. Get insights
   const insights = await MeetingInsights.findOne({
     meetingId: meeting._id,
   });
@@ -61,11 +52,14 @@ export async function updateMeetingActionItem({
     throw error;
   }
 
-  // 5. Check action item exists
-  if (
-    !insights.actionItems ||
-    index >= insights.actionItems.length
-  ) {
+  // 4. Resolve action item by subdocument _id (or integer index fallback)
+  const target = resolveSubdocumentTarget(
+    insights.actionItems || [],
+    rawIdentifier,
+    "INVALID_ACTION_ITEM_INDEX"
+  );
+
+  if (target.notFound) {
     const error = new Error(
       "Action item not found."
     );
@@ -75,7 +69,7 @@ export async function updateMeetingActionItem({
     throw error;
   }
 
-  const actionItem = insights.actionItems[index];
+  const actionItem = insights.actionItems[target.index];
 
   // 6. Validate individual fields
 
@@ -265,8 +259,10 @@ export async function createMeetingActionItem({
   insights.actionItems.push(newItem);
   await insights.save();
 
+  const savedItem = insights.actionItems[insights.actionItems.length - 1] || newItem;
+
   return {
-    actionItem: newItem,
+    actionItem: savedItem,
     actionItems: insights.actionItems,
   };
 }
@@ -277,6 +273,7 @@ export async function createMeetingActionItem({
 export async function deleteMeetingActionItem({
   meetingId,
   userId,
+  itemId,
   itemIndex,
 }) {
   if (!mongoose.Types.ObjectId.isValid(meetingId)) {
@@ -285,12 +282,7 @@ export async function deleteMeetingActionItem({
     throw error;
   }
 
-  const index = Number.parseInt(itemIndex, 10);
-  if (!Number.isInteger(index) || index < 0) {
-    const error = new Error("Invalid action item index.");
-    error.code = "INVALID_ACTION_ITEM_INDEX";
-    throw error;
-  }
+  const rawIdentifier = itemId !== undefined ? itemId : itemIndex;
 
   const meeting = await Meeting.findOne({
     _id: meetingId,
@@ -307,13 +299,24 @@ export async function deleteMeetingActionItem({
   }
 
   const insights = await MeetingInsights.findOne({ meetingId: meeting._id });
-  if (!insights || !insights.actionItems || index >= insights.actionItems.length) {
+  if (!insights || !insights.actionItems) {
     const error = new Error("Action item not found.");
     error.code = "ACTION_ITEM_NOT_FOUND";
     throw error;
   }
 
-  const removed = insights.actionItems.splice(index, 1)[0];
+  const target = resolveSubdocumentTarget(
+    insights.actionItems,
+    rawIdentifier,
+    "INVALID_ACTION_ITEM_INDEX"
+  );
+  if (target.notFound) {
+    const error = new Error("Action item not found.");
+    error.code = "ACTION_ITEM_NOT_FOUND";
+    throw error;
+  }
+
+  const removed = insights.actionItems.splice(target.index, 1)[0];
   await insights.save();
 
   return {

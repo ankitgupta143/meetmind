@@ -6,10 +6,11 @@ import {
 
 export async function updateActionItemController(req, res, next) {
   try {
+    const itemIdentifier = req.params.itemId ?? req.params.itemIndex;
     const actionItem = await updateMeetingActionItem({
       meetingId: req.params.meetingId,
       userId: req.user.id || req.user._id,
-      itemIndex: req.params.itemIndex,
+      itemId: itemIdentifier,
       updates: req.body,
     });
 
@@ -45,10 +46,11 @@ export async function createActionItemController(req, res, next) {
 
 export async function deleteActionItemController(req, res, next) {
   try {
+    const itemIdentifier = req.params.itemId ?? req.params.itemIndex;
     const result = await deleteMeetingActionItem({
       meetingId: req.params.meetingId,
       userId: req.user.id || req.user._id,
-      itemIndex: req.params.itemIndex,
+      itemId: itemIdentifier,
     });
 
     return res.status(200).json({

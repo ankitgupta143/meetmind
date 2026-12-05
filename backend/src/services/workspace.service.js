@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import Meeting from "../models/Meeting.js";
 import MeetingInsights from "../models/MeetingInsights.js";
 import GlobalConversation from "../models/GlobalConversation.js";
+import { resolveSubdocumentTarget } from "../utils/subdocLookup.js";
 
 /**
  * Format relative time (e.g. "10 minutes ago", "2 hours ago", "Yesterday")
@@ -95,6 +96,8 @@ export async function getWorkspaceOverview({ userId }) {
 
     (insight.actionItems || []).forEach((item, index) => {
       allActionItems.push({
+        id: item._id ? String(item._id) : null,
+        itemId: item._id ? String(item._id) : String(index),
         itemIndex: index,
         meetingId: insight.meetingId.toString(),
         meetingTitle,
@@ -316,11 +319,13 @@ export async function toggleMeetingPin({ meetingId, userId }) {
  */
 export async function toggleWorkspaceActionItem({
   meetingId,
+  itemId,
   itemIndex,
   userId,
   targetStatus,
 }) {
-  if (!meetingId || itemIndex === undefined || !userId) {
+  const rawIdentifier = itemId !== undefined ? itemId : itemIndex;
+  if (!meetingId || rawIdentifier === undefined || !userId) {
     const error = new Error("Missing required parameters.");
     error.code = "PARAMS_REQUIRED";
     throw error;
@@ -339,13 +344,24 @@ export async function toggleWorkspaceActionItem({
   }
 
   const insights = await MeetingInsights.findOne({ meetingId: meeting._id });
-  if (!insights || !insights.actionItems || !insights.actionItems[itemIndex]) {
+  if (!insights || !insights.actionItems) {
     const error = new Error("Action item not found.");
     error.code = "ACTION_ITEM_NOT_FOUND";
     throw error;
   }
 
-  const currentItem = insights.actionItems[itemIndex];
+  const target = resolveSubdocumentTarget(
+    insights.actionItems,
+    rawIdentifier,
+    "INVALID_ACTION_ITEM_INDEX"
+  );
+  if (target.notFound) {
+    const error = new Error("Action item not found.");
+    error.code = "ACTION_ITEM_NOT_FOUND";
+    throw error;
+  }
+
+  const currentItem = insights.actionItems[target.index];
   const validStatuses = ["pending", "in-progress", "completed"];
   const newStatus =
     targetStatus && validStatuses.includes(targetStatus)
@@ -359,7 +375,8 @@ export async function toggleWorkspaceActionItem({
 
   return {
     meetingId,
-    itemIndex: Number(itemIndex),
+    itemId: currentItem._id ? String(currentItem._id) : String(target.index),
+    itemIndex: target.index,
     status: newStatus,
     title: currentItem.title,
   };

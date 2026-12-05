@@ -484,7 +484,7 @@ export default function WorkspaceGrid({
 
                     return (
                       <div
-                        key={`${item.meetingId}-${item.itemIndex ?? idx}`}
+                        key={`${item.meetingId}-${item.itemId ?? item.itemIndex ?? idx}`}
                         className={`group relative rounded-2xl border p-4 transition-all duration-200 ${
                           isCompleted
                             ? "border-white/[0.05] bg-slate-950/40 opacity-70"
@@ -497,7 +497,7 @@ export default function WorkspaceGrid({
                             onClick={() =>
                               onToggleActionItem?.(
                                 item.meetingId,
-                                item.itemIndex ?? idx,
+                                item.itemId ?? item.itemIndex ?? idx,
                                 item.status
                               )
                             }

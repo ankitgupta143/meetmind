@@ -14,6 +14,7 @@ import Meeting from "../src/models/Meeting.js";
 import MeetingInsights from "../src/models/MeetingInsights.js";
 import Notification from "../src/models/Notification.js";
 import Transcript from "../src/models/Transcript.js";
+import GlobalConversation from "../src/models/GlobalConversation.js";
 import { processNextMeetingDeletion } from "../src/services/meetingDeletion.service.js";
 import { deleteMeeting } from "../src/services/meeting.service.js";
 import { protectRecording } from "../src/services/recording.service.js";
@@ -149,10 +150,12 @@ test("a non-owner cannot queue deletion, and the owner gets an immediate cleanup
     }),
   }));
   t.mock.method(Meeting, "exists", async (filter) => marked && filter.status === "deleted" && filter.ownerId.toString() === ownerId);
+  const scrub = t.mock.method(GlobalConversation, "updateMany", async () => ({ modifiedCount: 0 }));
   const storage = t.mock.method(cloudinary.uploader, "destroy", async () => {});
   await assert.rejects(deleteMeeting({ meetingId, userId: otherId }), { code: "MEETING_NOT_FOUND" });
   assert.equal((await deleteMeeting({ meetingId, userId: ownerId })).cleanupPending, true);
   assert.equal((await deleteMeeting({ meetingId, userId: ownerId })).cleanupPending, true);
+  assert.equal(scrub.mock.callCount(), 2);
   assert.equal(storage.mock.callCount(), 0);
 });
 
@@ -179,6 +182,7 @@ test("failed Cloudinary cleanup retains the deletion job and an idempotent retry
   const cleanup = [Transcript, MeetingInsights, Notification].map((model) => t.mock.method(model, "deleteMany", async (filter) => {
     assert.equal(filter.meetingId, meetingId);
   }));
+  const scrubConversations = t.mock.method(GlobalConversation, "updateMany", async () => ({ modifiedCount: 1 }));
   const finalize = t.mock.method(Meeting, "deleteOne", async (filter) => {
     assert.equal(filter.deletionLease, claimLease);
   });
@@ -188,6 +192,7 @@ test("failed Cloudinary cleanup retains the deletion job and an idempotent retry
   await processNextMeetingDeletion();
   assert.equal(destroy.mock.callCount(), 2);
   assert.ok(cleanup.every((operation) => operation.mock.callCount() === 1));
+  assert.equal(scrubConversations.mock.callCount(), 1);
   assert.equal(finalize.mock.callCount(), 1);
 });
 

@@ -37,7 +37,7 @@ export default function Decisions({ insights, participants = [] }) {
   const isClient = useIsClient();
 
   const [decisions, setDecisions] = useState(insights?.decisions ?? []);
-  const [editingIndex, setEditingIndex] = useState(null);
+  const [editingId, setEditingId] = useState(null);
   const [addModalOpen, setAddModalOpen] = useState(false);
 
   const [editForm, setEditForm] = useState({
@@ -47,20 +47,27 @@ export default function Decisions({ insights, participants = [] }) {
   });
 
   const [isSaving, setIsSaving] = useState(false);
-  const [deletingIndex, setDeletingIndex] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const handleDeleteClick = (index) => {
-    setDeletingIndex(index);
+  const getDecisionIdentifier = (decision, index) =>
+    decision?._id || decision?.id || index;
+  const matchesDecisionIdentifier = (decision, index, identifier) =>
+    String(getDecisionIdentifier(decision, index)) === String(identifier);
+
+  const handleDeleteClick = (identifier) => {
+    setDeletingId(identifier);
     setIsDeleteModalOpen(true);
   };
 
-  const startEditing = (index) => {
-    const decision = decisions[index];
+  const startEditing = (identifier) => {
+    const decision = decisions.find((entry, idx) =>
+      matchesDecisionIdentifier(entry, idx, identifier)
+    );
     if (!decision) return;
 
-    setEditingIndex(index);
+    setEditingId(identifier);
     setEditForm({
       title: decision.title || "",
       description: decision.description || "",
@@ -70,7 +77,7 @@ export default function Decisions({ insights, participants = [] }) {
 
   const cancelEditing = () => {
     if (isSaving) return;
-    setEditingIndex(null);
+    setEditingId(null);
     setEditForm({
       title: "",
       description: "",
@@ -87,7 +94,7 @@ export default function Decisions({ insights, participants = [] }) {
   };
 
   const saveDecision = async () => {
-    if (editingIndex === null || !meetingId || isSaving) return;
+    if (editingId === null || !meetingId || isSaving) return;
     if (!editForm.title.trim()) return;
 
     const previousDecisions = [...decisions];
@@ -99,7 +106,7 @@ export default function Decisions({ insights, participants = [] }) {
 
     setDecisions((prev) =>
       prev.map((decision, index) =>
-        index === editingIndex
+        matchesDecisionIdentifier(decision, index, editingId)
           ? {
               ...decision,
               ...updates,
@@ -112,7 +119,7 @@ export default function Decisions({ insights, participants = [] }) {
 
     try {
       const response = await api.patch(
-        `/meetings/${meetingId}/decisions/${editingIndex}`,
+        `/meetings/${meetingId}/decisions/${editingId}`,
         updates
       );
 
@@ -121,12 +128,14 @@ export default function Decisions({ insights, participants = [] }) {
       if (updatedDecision) {
         setDecisions((prev) =>
           prev.map((decision, index) =>
-            index === editingIndex ? updatedDecision : decision
+            matchesDecisionIdentifier(decision, index, editingId)
+              ? updatedDecision
+              : decision
           )
         );
       }
 
-      setEditingIndex(null);
+      setEditingId(null);
       setEditForm({
         title: "",
         description: "",
@@ -143,21 +152,23 @@ export default function Decisions({ insights, participants = [] }) {
   };
 
   const confirmDelete = async () => {
-    if (deletingIndex === null || !meetingId || isDeleting) return;
+    if (deletingId === null || !meetingId || isDeleting) return;
 
     setIsDeleting(true);
     const previousDecisions = [...decisions];
 
     setDecisions((prev) =>
-      prev.filter((_, index) => index !== deletingIndex)
+      prev.filter(
+        (decision, index) => !matchesDecisionIdentifier(decision, index, deletingId)
+      )
     );
 
     try {
       await api.delete(
-        `/meetings/${meetingId}/decisions/${deletingIndex}`
+        `/meetings/${meetingId}/decisions/${deletingId}`
       );
       setIsDeleteModalOpen(false);
-      setDeletingIndex(null);
+      setDeletingId(null);
       toast.success("Decision deleted.");
     } catch (error) {
       console.error("Failed to delete decision:", error);
@@ -171,7 +182,7 @@ export default function Decisions({ insights, participants = [] }) {
   const cancelDelete = () => {
     if (isDeleting) return;
     setIsDeleteModalOpen(false);
-    setDeletingIndex(null);
+    setDeletingId(null);
   };
 
   const handleDecisionCreated = (newDecision, allDecisions) => {
@@ -256,10 +267,12 @@ export default function Decisions({ insights, participants = [] }) {
         ) : (
           <div className="divide-y divide-white/[0.05]">
             <AnimatePresence initial={false}>
-            {decisions.map((decision, index) => (
+            {decisions.map((decision, index) => {
+              const decisionIdentifier = getDecisionIdentifier(decision, index);
+              return (
               <motion.div
                 layout
-                key={`${decision.title}-${index}`}
+                key={decision._id || decision.id || `${decision.title}-${index}`}
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, height: 0, overflow: "hidden" }}
@@ -296,7 +309,7 @@ export default function Decisions({ insights, participants = [] }) {
                 <div className="flex items-center gap-1.5 shrink-0">
                   <button
                     type="button"
-                    onClick={() => startEditing(index)}
+                    onClick={() => startEditing(decisionIdentifier)}
                     className="rounded-lg border border-white/[0.08] bg-white/[0.04] p-1.5 text-slate-400 transition hover:border-violet-500/30 hover:bg-white/10 hover:text-violet-300 cursor-pointer"
                     title="Edit decision"
                   >
@@ -305,7 +318,7 @@ export default function Decisions({ insights, participants = [] }) {
 
                   <button
                     type="button"
-                    onClick={() => handleDeleteClick(index)}
+                    onClick={() => handleDeleteClick(decisionIdentifier)}
                     className="rounded-lg border border-white/[0.08] bg-white/[0.04] p-1.5 text-slate-400 transition hover:border-rose-500/30 hover:bg-rose-500/10 hover:text-rose-400 cursor-pointer"
                     title="Delete decision"
                   >
@@ -313,14 +326,15 @@ export default function Decisions({ insights, participants = [] }) {
                   </button>
                 </div>
               </motion.div>
-            ))}
+              );
+            })}
             </AnimatePresence>
           </div>
         )}
       </div>
 
       {/* Edit Modal */}
-      {editingIndex !== null &&
+      {editingId !== null &&
         isClient &&
         createPortal(
           <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">

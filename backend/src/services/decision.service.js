@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 
 import Meeting from "../models/Meeting.js";
 import MeetingInsights from "../models/MeetingInsights.js";
+import { resolveSubdocumentTarget } from "../utils/subdocLookup.js";
 
 async function verifyMeetingOwnership({ meetingId, userId }) {
   if (!mongoose.Types.ObjectId.isValid(meetingId)) {
@@ -43,9 +44,12 @@ export async function getMeetingDecisions({ meetingId, userId }) {
 export async function updateMeetingDecision({
   meetingId,
   userId,
+  decisionId,
   index,
   updates,
 }) {
+  const rawIdentifier = decisionId !== undefined ? decisionId : index;
+
   const meeting = await verifyMeetingOwnership({
     meetingId,
     userId,
@@ -67,17 +71,19 @@ export async function updateMeetingDecision({
     throw error;
   }
 
-  if (
-    !Number.isInteger(index) ||
-    index < 0 ||
-    index >= insights.decisions.length
-  ) {
+  const target = resolveSubdocumentTarget(
+    insights.decisions || [],
+    rawIdentifier,
+    "INVALID_DECISION_ID"
+  );
+
+  if (target.notFound) {
     const error = new Error("Decision not found.");
     error.code = "DECISION_NOT_FOUND";
     throw error;
   }
 
-  const decision = insights.decisions[index];
+  const decision = insights.decisions[target.index];
 
   if (updates.title !== undefined) {
     decision.title = updates.title.trim();
@@ -96,7 +102,9 @@ export async function updateMeetingDecision({
   return decision;
 }
 
-export async function deleteMeetingDecision({ meetingId, userId, index }) {
+export async function deleteMeetingDecision({ meetingId, userId, decisionId, index }) {
+  const rawIdentifier = decisionId !== undefined ? decisionId : index;
+
   const meeting = await verifyMeetingOwnership({
     meetingId,
     userId,
@@ -118,19 +126,21 @@ export async function deleteMeetingDecision({ meetingId, userId, index }) {
     throw error;
   }
 
-  if (
-    !Number.isInteger(index) ||
-    index < 0 ||
-    index >= insights.decisions.length
-  ) {
+  const target = resolveSubdocumentTarget(
+    insights.decisions || [],
+    rawIdentifier,
+    "INVALID_DECISION_ID"
+  );
+
+  if (target.notFound) {
     const error = new Error("Decision not found.");
     error.code = "DECISION_NOT_FOUND";
     throw error;
   }
 
-  const deletedDecision = insights.decisions[index];
+  const deletedDecision = insights.decisions[target.index];
 
-  insights.decisions.splice(index, 1);
+  insights.decisions.splice(target.index, 1);
 
   await insights.save();
 
@@ -184,8 +194,10 @@ export async function createMeetingDecision({
   insights.decisions.push(newDecision);
   await insights.save();
 
+  const savedDecision = insights.decisions[insights.decisions.length - 1] || newDecision;
+
   return {
-    decision: newDecision,
+    decision: savedDecision,
     decisions: insights.decisions,
   };
 }

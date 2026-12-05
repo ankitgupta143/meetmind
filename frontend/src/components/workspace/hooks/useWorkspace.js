@@ -229,7 +229,7 @@ export default function useWorkspace() {
 
   // Optimistic Toggle Action Item with Toast feedback
   const toggleActionItem = useCallback(
-    async (meetingId, itemIndex, currentStatus) => {
+    async (meetingId, itemIdentifier, currentStatus) => {
       const nextStatus = currentStatus === "completed" ? "pending" : "completed";
       let previousData;
 
@@ -249,11 +249,12 @@ export default function useWorkspace() {
           },
           collections: {
             ...prev.collections,
-            actionItems: items.map((item) =>
-              item.meetingId === meetingId && item.itemIndex === itemIndex
+            actionItems: items.map((item) => {
+              const currentId = item.itemId ?? item.itemIndex;
+              return item.meetingId === meetingId && String(currentId) === String(itemIdentifier)
                 ? { ...item, status: nextStatus }
-                : item
-            ),
+                : item;
+            }),
           },
         };
       });
@@ -265,7 +266,7 @@ export default function useWorkspace() {
       }
 
       try {
-        await toggleWorkspaceActionItemApi(meetingId, itemIndex, nextStatus);
+        await toggleWorkspaceActionItemApi(meetingId, itemIdentifier, nextStatus);
       } catch (err) {
         console.error("Failed to update action item status:", err);
         toast.error("Failed to update task status");

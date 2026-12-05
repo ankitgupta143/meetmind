@@ -29,7 +29,7 @@ export async function getMeetingDecisionsController(req, res, next) {
 
 export async function updateMeetingDecisionController(req, res, next) {
   try {
-    const index = Number.parseInt(req.params.index, 10);
+    const decisionId = req.params.decisionId ?? req.params.index;
 
     const { title, description, owner } = req.body;
 
@@ -54,7 +54,7 @@ export async function updateMeetingDecisionController(req, res, next) {
     const decision = await updateMeetingDecision({
       meetingId: req.params.meetingId,
       userId: req.user.id,
-      index,
+      decisionId,
       updates: {
         title,
         description,
@@ -76,12 +76,12 @@ export async function updateMeetingDecisionController(req, res, next) {
 
 export async function deleteMeetingDecisionController(req, res, next) {
   try {
-    const index = Number.parseInt(req.params.index, 10);
+    const decisionId = req.params.decisionId ?? req.params.index;
 
     const decision = await deleteMeetingDecision({
       meetingId: req.params.meetingId,
       userId: req.user.id,
-      index,
+      decisionId,
     });
 
     return res.status(200).json({

@@ -85,4 +85,14 @@ export async function regenerateBackupCodesApi() {
   return response.data?.data;
 }
 
+/**
+ * Permanently delete the authenticated user's account and workspace data
+ */
+export async function deleteAccountApi({ confirmation, password }) {
+  const response = await api.delete("/users/me", {
+    data: { confirmation, password },
+  });
+  return response.data;
+}
+
 

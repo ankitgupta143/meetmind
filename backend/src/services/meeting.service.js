@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import Meeting from "../models/Meeting.js";
 import { deleteMeetingFromCloudinary, uploadMeetingToCloudinary } from "./cloudinary.service.js";
+import { scrubMeetingsFromConversations } from "./globalConversation.service.js";
 
 function escapeRegex(text) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -286,6 +287,14 @@ export async function deleteMeeting({ meetingId, userId }) {
   }, { new: true }).select("_id").lean();
 
   if (meeting || await Meeting.exists({ ...ownerFilter, status: "deleted", deletionRetryAt: { $exists: true } })) {
+    try {
+      await scrubMeetingsFromConversations({
+        ownerId: userObjectId,
+        meetingIds: [meetingObjectId],
+      });
+    } catch {
+      // Non-blocking: deletion worker repeats the scrub before finalizing removal.
+    }
     return { id: meetingObjectId, deleted: true, cleanupPending: true };
   }
   if (await Meeting.exists({ ...ownerFilter, processingStatus: "processing", status: { $ne: "deleted" } })) {

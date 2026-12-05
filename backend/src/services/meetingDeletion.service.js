@@ -4,6 +4,7 @@ import Transcript from "../models/Transcript.js";
 import MeetingInsights from "../models/MeetingInsights.js";
 import Notification from "../models/Notification.js";
 import { deleteMeetingFromCloudinary } from "./cloudinary.service.js";
+import { scrubMeetingsFromConversations } from "./globalConversation.service.js";
 
 export async function processNextMeetingDeletion() {
   const lease = randomUUID();
@@ -25,6 +26,7 @@ export async function processNextMeetingDeletion() {
       Transcript.deleteMany({ meetingId: meeting._id }),
       MeetingInsights.deleteMany({ meetingId: meeting._id }),
       Notification.deleteMany({ meetingId: meeting._id }),
+      scrubMeetingsFromConversations({ meetingIds: [meeting._id] }),
     ]);
     await Meeting.deleteOne(owned);
   } catch {

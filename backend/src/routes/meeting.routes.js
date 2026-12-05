@@ -88,13 +88,13 @@ router.post(
 );
 
 router.patch(
-  "/:meetingId/action-items/:itemIndex",
+  "/:meetingId/action-items/:itemId",
   authenticate,
   updateActionItemController,
 );
 
 router.delete(
-  "/:meetingId/action-items/:itemIndex",
+  "/:meetingId/action-items/:itemId",
   authenticate,
   deleteActionItemController,
 );
@@ -108,12 +108,12 @@ router.post(
 );
 
 router.patch(
-  "/:meetingId/decisions/:index",
+  "/:meetingId/decisions/:decisionId",
   authenticate,
   updateMeetingDecisionController,
 );
 
-router.delete("/:meetingId/decisions/:index", authenticate, deleteMeetingDecisionController);
+router.delete("/:meetingId/decisions/:decisionId", authenticate, deleteMeetingDecisionController);
 
 router.post("/:meetingId/diarize", authenticate, diarizeMeetingController);
 

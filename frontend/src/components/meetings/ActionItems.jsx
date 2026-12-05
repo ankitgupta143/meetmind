@@ -42,10 +42,14 @@ export default function ActionItems({ insights, participants = [] }) {
     insights?.actionItems ?? []
   );
 
-  const [updatingIndex, setUpdatingIndex] = useState(null);
+  const [updatingId, setUpdatingId] = useState(null);
   const [statusFilter, setStatusFilter] = useState("all");
   const [priorityFilter, setPriorityFilter] = useState("all");
-  const [editingIndex, setEditingIndex] = useState(null);
+  const [editingId, setEditingId] = useState(null);
+
+  const getItemIdentifier = (item, index) => item?._id || item?.id || index;
+  const matchesIdentifier = (item, index, identifier) =>
+    String(getItemIdentifier(item, index)) === String(identifier);
 
   // Modals
   const [addModalOpen, setAddModalOpen] = useState(false);
@@ -126,8 +130,8 @@ export default function ActionItems({ insights, participants = [] }) {
     return date.toLocaleDateString();
   };
 
-  const updateStatus = async (index, status) => {
-    if (!meetingId || updatingIndex !== null) {
+  const updateStatus = async (identifier, status) => {
+    if (!meetingId || updatingId !== null) {
       return;
     }
 
@@ -135,7 +139,7 @@ export default function ActionItems({ insights, participants = [] }) {
 
     setActionItems((prev) =>
       prev.map((item, itemIndex) =>
-        itemIndex === index
+        matchesIdentifier(item, itemIndex, identifier)
           ? {
               ...item,
               status,
@@ -144,11 +148,11 @@ export default function ActionItems({ insights, participants = [] }) {
       )
     );
 
-    setUpdatingIndex(index);
+    setUpdatingId(identifier);
 
     try {
       const response = await api.patch(
-        `/meetings/${meetingId}/action-items/${index}`,
+        `/meetings/${meetingId}/action-items/${identifier}`,
         {
           status,
         }
@@ -160,7 +164,7 @@ export default function ActionItems({ insights, participants = [] }) {
       if (updatedItem) {
         setActionItems((prev) =>
           prev.map((item, itemIndex) =>
-            itemIndex === index
+            matchesIdentifier(item, itemIndex, identifier)
               ? updatedItem
               : item
           )
@@ -173,15 +177,17 @@ export default function ActionItems({ insights, participants = [] }) {
       );
       setActionItems(previousItems);
     } finally {
-      setUpdatingIndex(null);
+      setUpdatingId(null);
     }
   };
 
-  const startEditing = (index) => {
-    const item = actionItems[index];
+  const startEditing = (identifier) => {
+    const item = actionItems.find((entry, idx) =>
+      matchesIdentifier(entry, idx, identifier)
+    );
     if (!item) return;
 
-    setEditingIndex(index);
+    setEditingId(identifier);
     setEditForm({
       title: item.title || "",
       description: item.description || "",
@@ -198,7 +204,7 @@ export default function ActionItems({ insights, participants = [] }) {
 
   const cancelEditing = () => {
     if (isSaving) return;
-    setEditingIndex(null);
+    setEditingId(null);
     setEditForm({
       title: "",
       description: "",
@@ -219,7 +225,7 @@ export default function ActionItems({ insights, participants = [] }) {
 
   const saveEdit = async () => {
     if (
-      editingIndex === null ||
+      editingId === null ||
       !editForm.title.trim() ||
       !meetingId
     ) {
@@ -238,7 +244,7 @@ export default function ActionItems({ insights, participants = [] }) {
 
     setActionItems((prev) =>
       prev.map((item, index) =>
-        index === editingIndex
+        matchesIdentifier(item, index, editingId)
           ? {
               ...item,
               ...updates,
@@ -251,7 +257,7 @@ export default function ActionItems({ insights, participants = [] }) {
 
     try {
       const response = await api.patch(
-        `/meetings/${meetingId}/action-items/${editingIndex}`,
+        `/meetings/${meetingId}/action-items/${editingId}`,
         updates
       );
 
@@ -261,13 +267,13 @@ export default function ActionItems({ insights, participants = [] }) {
       if (updatedItem) {
         setActionItems((prev) =>
           prev.map((item, index) =>
-            index === editingIndex
+            matchesIdentifier(item, index, editingId)
               ? updatedItem
               : item
           )
         );
       }
-      setEditingIndex(null);
+      setEditingId(null);
       toast.success("Action item updated!");
     } catch (error) {
       console.error(
@@ -281,13 +287,15 @@ export default function ActionItems({ insights, participants = [] }) {
     }
   };
 
-  const deleteItem = async (indexToDelete) => {
+  const deleteItem = async (identifier) => {
     if (!meetingId) return;
     const previousItems = [...actionItems];
-    setActionItems((prev) => prev.filter((_, idx) => idx !== indexToDelete));
+    setActionItems((prev) =>
+      prev.filter((item, idx) => !matchesIdentifier(item, idx, identifier))
+    );
 
     try {
-      await api.delete(`/meetings/${meetingId}/action-items/${indexToDelete}`);
+      await api.delete(`/meetings/${meetingId}/action-items/${identifier}`);
       toast.success("Action item deleted.");
     } catch (err) {
       console.error("Failed to delete action item:", err);
@@ -441,14 +449,15 @@ export default function ActionItems({ insights, participants = [] }) {
           <div className="divide-y divide-white/[0.05]">
             <AnimatePresence initial={false}>
             {filteredItems.map(({ item: task, index }) => {
-              const isUpdating = updatingIndex === index;
+              const itemIdentifier = getItemIdentifier(task, index);
+              const isUpdating = updatingId !== null && String(updatingId) === String(itemIdentifier);
               const isCompleted = task.status === "completed";
               const isInProgress = task.status === "in-progress";
 
               return (
                 <motion.div
                   layout
-                  key={`${task.title}-${index}`}
+                  key={task._id || task.id || `${task.title}-${index}`}
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, height: 0, overflow: "hidden" }}
@@ -460,7 +469,7 @@ export default function ActionItems({ insights, participants = [] }) {
                       type="button"
                       disabled={isUpdating}
                       onClick={() =>
-                        updateStatus(index, getNextStatus(task.status))
+                        updateStatus(itemIdentifier, getNextStatus(task.status))
                       }
                       title={`Toggle status (${formatStatus(task.status)})`}
                       className="mt-0.5 rounded-full transition hover:scale-110 disabled:opacity-50 cursor-pointer"
@@ -522,7 +531,7 @@ export default function ActionItems({ insights, participants = [] }) {
                       <button
                         type="button"
                         disabled={isUpdating || isSaving}
-                        onClick={() => startEditing(index)}
+                        onClick={() => startEditing(itemIdentifier)}
                         className="rounded-lg border border-white/[0.08] bg-white/[0.04] p-1.5 text-slate-400 transition hover:border-indigo-500/30 hover:bg-white/10 hover:text-indigo-300 disabled:opacity-50 cursor-pointer"
                         title="Edit action item"
                       >
@@ -532,7 +541,7 @@ export default function ActionItems({ insights, participants = [] }) {
                       <button
                         type="button"
                         disabled={isUpdating || isSaving}
-                        onClick={() => deleteItem(index)}
+                        onClick={() => deleteItem(itemIdentifier)}
                         className="rounded-lg border border-white/[0.08] bg-white/[0.04] p-1.5 text-slate-400 transition hover:border-rose-500/30 hover:bg-rose-500/10 hover:text-rose-400 disabled:opacity-50 cursor-pointer"
                         title="Delete action item"
                       >
@@ -544,7 +553,7 @@ export default function ActionItems({ insights, participants = [] }) {
                       type="button"
                       disabled={isUpdating}
                       onClick={() =>
-                        updateStatus(index, getNextStatus(task.status))
+                        updateStatus(itemIdentifier, getNextStatus(task.status))
                       }
                       className={`text-xs font-medium transition hover:underline cursor-pointer ${
                         isCompleted
@@ -566,7 +575,7 @@ export default function ActionItems({ insights, participants = [] }) {
       </div>
 
       {/* Edit Modal */}
-      {editingIndex !== null &&
+      {editingId !== null &&
         isClient &&
         createPortal(
           <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">

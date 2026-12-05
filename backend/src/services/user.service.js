@@ -3,6 +3,11 @@ import Meeting from "../models/Meeting.js";
 import GlobalConversation from "../models/GlobalConversation.js";
 import Integration from "../models/Integration.js";
 import MeetingInsights from "../models/MeetingInsights.js";
+import Notification from "../models/Notification.js";
+import Session from "../models/Session.js";
+import Transcript from "../models/Transcript.js";
+import { deleteFromCloudinary } from "./cloudinary.service.js";
+import { verifyPassword } from "./password.service.js";
 
 export async function getCurrentUser(userId) {
   const user = await User.findById(userId)
@@ -388,5 +393,92 @@ export async function getUserProfileOverview(userId) {
       workspaceItems: workspaceItemsCount,
     },
     recentActivity: activity.slice(0, 5).map(({ id, title, time }) => ({ id, title, time })),
+  };
+}
+
+/**
+ * Permanently delete an authenticated user's account and cascade-remove
+ * all workspace data, while queuing recording storage cleanup via MeetingDeletion worker.
+ */
+export async function deleteUserAccount(userId, { confirmation, password } = {}) {
+  if (typeof confirmation !== "string" || confirmation.trim() !== "DELETE") {
+    const error = new Error('Type "DELETE" to confirm account deletion.');
+    error.code = "CONFIRMATION_REQUIRED";
+    throw error;
+  }
+
+  const user = await User.findById(userId).select("+passwordHash").lean();
+
+  if (!user) {
+    const error = new Error("User not found.");
+    error.code = "USER_NOT_FOUND";
+    throw error;
+  }
+
+  if (user.status === "deleted") {
+    const error = new Error("User account no longer exists.");
+    error.code = "USER_DELETED";
+    throw error;
+  }
+
+  if (user.passwordHash) {
+    if (typeof password !== "string" || !password) {
+      const error = new Error("Current password is required to delete your account.");
+      error.code = "PASSWORD_REQUIRED";
+      throw error;
+    }
+
+    const isPasswordValid = await verifyPassword(password, user.passwordHash);
+    if (!isPasswordValid) {
+      const error = new Error("Current password is incorrect.");
+      error.code = "INVALID_PASSWORD";
+      throw error;
+    }
+  }
+
+  if (user.avatar?.publicId) {
+    try {
+      await deleteFromCloudinary(user.avatar.publicId);
+    } catch {
+      // Best-effort avatar cleanup so storage errors do not block account deletion.
+    }
+  }
+
+  const meetings = await Meeting.find({ ownerId: user._id })
+    .select("_id")
+    .lean();
+  const meetingIds = meetings.map((m) => m._id);
+
+  const cleanupTasks = [
+    Session.deleteMany({ userId: user._id }),
+    Integration.deleteMany({ userId: user._id }),
+    Notification.deleteMany({ userId: user._id }),
+    GlobalConversation.deleteMany({ ownerId: user._id }),
+  ];
+
+  if (meetingIds.length > 0) {
+    cleanupTasks.push(
+      Transcript.deleteMany({ meetingId: { $in: meetingIds } }),
+      MeetingInsights.deleteMany({ meetingId: { $in: meetingIds } }),
+      Notification.deleteMany({ meetingId: { $in: meetingIds } }),
+      Meeting.updateMany(
+        { _id: { $in: meetingIds } },
+        {
+          $set: {
+            status: "deleted",
+            deletionRetryAt: new Date(),
+            deletionAttempts: 0,
+          },
+        }
+      )
+    );
+  }
+
+  await Promise.all(cleanupTasks);
+  await User.deleteOne({ _id: user._id });
+
+  return {
+    deleted: true,
+    meetingsQueuedForCleanup: meetingIds.length,
   };
 }
