@@ -117,7 +117,7 @@ export default function AddDecisionModal({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          onClick={handleClose}
+          aria-hidden="true"
           className="fixed inset-0 bg-slate-950/80 backdrop-blur-md"
         />
 

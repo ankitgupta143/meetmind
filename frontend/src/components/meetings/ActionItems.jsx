@@ -572,7 +572,7 @@ export default function ActionItems({ insights, participants = [] }) {
           <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
             <div
               className="fixed inset-0 bg-black/80 backdrop-blur-md"
-              onClick={cancelEditing}
+              aria-hidden="true"
             />
             <ResponsiveDialogPanel label="Edit action item"
               className="responsive-dialog relative z-10 w-full max-w-lg rounded-2xl border border-white/[0.08] bg-slate-950 p-4 sm:p-6 shadow-2xl backdrop-blur-2xl"

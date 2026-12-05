@@ -75,11 +75,9 @@ export default function TemplateModal({ isOpen, onClose, template, Icon }) {
   const modalContent = (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200 overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
-      onClick={onClose}
     >
       <ResponsiveDialogPanel label="Template"
         className="responsive-dialog relative w-full max-w-xl rounded-[2.5rem] border border-white/[0.08] bg-slate-950/95 p-4 sm:p-8 shadow-2xl backdrop-blur-2xl"
-        onClick={(e) => e.stopPropagation()}
       >
         {/* Glow backdrop - clipped by parent overflow-hidden */}
         <div className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-violet-600/15 blur-3xl" />

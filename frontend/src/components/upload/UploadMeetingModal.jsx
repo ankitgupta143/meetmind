@@ -16,7 +16,7 @@ export default function UploadMeetingModal() {
   const { open, setOpen } = useUploadModal();
 
   return (
-    <Dialog.Root open={open} onOpenChange={setOpen}>
+    <Dialog.Root open={open} onOpenChange={setOpen} disablePointerDismissal>
       <Dialog.Portal>
         <Dialog.Backdrop className="motion-dialog-backdrop fixed inset-0 z-50 bg-black/65 backdrop-blur-sm" />
         <Dialog.Popup className="motion-dialog-popup responsive-dialog fixed left-1/2 top-1/2 z-50 w-[calc(100%-1.5rem)] max-w-3xl -translate-x-1/2 -translate-y-1/2 rounded-xl border border-border bg-card shadow-2xl">

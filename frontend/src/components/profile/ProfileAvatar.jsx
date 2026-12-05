@@ -167,7 +167,7 @@ const ProfileAvatar = ({ avatarUrl, onAvatarChange, name }) => {
           <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
             <div
               className="fixed inset-0 bg-black/80 backdrop-blur-sm transition-opacity"
-              onClick={() => !isRemoving && setShowConfirm(false)}
+              aria-hidden="true"
             />
 
             <ResponsiveDialogPanel label="Profile picture" className="responsive-dialog relative z-10 w-full max-w-md rounded-[2rem] border border-white/[0.08] bg-slate-950 p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-150">

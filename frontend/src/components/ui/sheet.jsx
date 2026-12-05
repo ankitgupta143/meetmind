@@ -21,7 +21,7 @@ function useCloseSheetAt(query, setOpen) {
 function Sheet({
   ...props
 }) {
-  return <SheetPrimitive.Root data-slot="sheet" {...props} />;
+  return <SheetPrimitive.Root data-slot="sheet" {...props} disablePointerDismissal />;
 }
 
 function SheetTrigger({
