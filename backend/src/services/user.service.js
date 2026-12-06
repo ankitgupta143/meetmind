@@ -397,6 +397,66 @@ export async function getUserProfileOverview(userId) {
 }
 
 /**
+ * Complete cascading cleanup for an account already locked in `status: "deleting"`.
+ * Safe to re-run from the background worker if an earlier cleanup attempt was interrupted.
+ */
+export async function cleanupDeletingUserAccount(user) {
+  const meetings = await Meeting.find({ ownerId: user._id })
+    .select("_id")
+    .lean();
+  const meetingIds = meetings.map((m) => m._id);
+
+  // Immediately revoke sessions and mark all owned meetings deleted so
+  // in-flight tokens and background AI jobs halt right away.
+  const immediateLockTasks = [Session.deleteMany({ userId: user._id })];
+  if (meetingIds.length > 0) {
+    immediateLockTasks.push(
+      Meeting.updateMany(
+        { _id: { $in: meetingIds } },
+        {
+          $set: {
+            status: "deleted",
+            deletionRetryAt: new Date(),
+            deletionAttempts: 0,
+          },
+        }
+      )
+    );
+  }
+  await Promise.all(immediateLockTasks);
+
+  if (user.avatar?.publicId) {
+    try {
+      await deleteFromCloudinary(user.avatar.publicId);
+    } catch {
+      // Best-effort avatar cleanup so storage errors do not block account deletion.
+    }
+  }
+
+  const cleanupTasks = [
+    Integration.deleteMany({ userId: user._id }),
+    Notification.deleteMany({ userId: user._id }),
+    GlobalConversation.deleteMany({ ownerId: user._id }),
+  ];
+
+  if (meetingIds.length > 0) {
+    cleanupTasks.push(
+      Transcript.deleteMany({ meetingId: { $in: meetingIds } }),
+      MeetingInsights.deleteMany({ meetingId: { $in: meetingIds } }),
+      Notification.deleteMany({ meetingId: { $in: meetingIds } })
+    );
+  }
+
+  await Promise.all(cleanupTasks);
+  await User.deleteOne({ _id: user._id });
+
+  return {
+    deleted: true,
+    meetingsQueuedForCleanup: meetingIds.length,
+  };
+}
+
+/**
  * Permanently delete an authenticated user's account and cascade-remove
  * all workspace data, while queuing recording storage cleanup via MeetingDeletion worker.
  */
@@ -421,7 +481,7 @@ export async function deleteUserAccount(userId, { confirmation, password } = {})
     throw error;
   }
 
-  if (user.passwordHash) {
+  if (user.status !== "deleting" && user.passwordHash) {
     if (typeof password !== "string" || !password) {
       const error = new Error("Current password is required to delete your account.");
       error.code = "PASSWORD_REQUIRED";
@@ -436,49 +496,15 @@ export async function deleteUserAccount(userId, { confirmation, password } = {})
     }
   }
 
-  if (user.avatar?.publicId) {
-    try {
-      await deleteFromCloudinary(user.avatar.publicId);
-    } catch {
-      // Best-effort avatar cleanup so storage errors do not block account deletion.
-    }
-  }
-
-  const meetings = await Meeting.find({ ownerId: user._id })
-    .select("_id")
+  // Atomically lock account as "deleting" first so concurrent tokens, logins,
+  // refreshes, and new work are rejected immediately and cleanup is resumable.
+  const lockedUser = await User.findOneAndUpdate(
+    { _id: user._id, status: { $ne: "deleted" } },
+    { $set: { status: "deleting", deletedAt: user.deletedAt || new Date() } },
+    { new: true }
+  )
+    .select("_id avatar")
     .lean();
-  const meetingIds = meetings.map((m) => m._id);
 
-  const cleanupTasks = [
-    Session.deleteMany({ userId: user._id }),
-    Integration.deleteMany({ userId: user._id }),
-    Notification.deleteMany({ userId: user._id }),
-    GlobalConversation.deleteMany({ ownerId: user._id }),
-  ];
-
-  if (meetingIds.length > 0) {
-    cleanupTasks.push(
-      Transcript.deleteMany({ meetingId: { $in: meetingIds } }),
-      MeetingInsights.deleteMany({ meetingId: { $in: meetingIds } }),
-      Notification.deleteMany({ meetingId: { $in: meetingIds } }),
-      Meeting.updateMany(
-        { _id: { $in: meetingIds } },
-        {
-          $set: {
-            status: "deleted",
-            deletionRetryAt: new Date(),
-            deletionAttempts: 0,
-          },
-        }
-      )
-    );
-  }
-
-  await Promise.all(cleanupTasks);
-  await User.deleteOne({ _id: user._id });
-
-  return {
-    deleted: true,
-    meetingsQueuedForCleanup: meetingIds.length,
-  };
+  return cleanupDeletingUserAccount(lockedUser || user);
 }

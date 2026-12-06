@@ -3,8 +3,10 @@ import Meeting from "../models/Meeting.js";
 import Transcript from "../models/Transcript.js";
 import MeetingInsights from "../models/MeetingInsights.js";
 import Notification from "../models/Notification.js";
+import User from "../models/User.js";
 import { deleteMeetingFromCloudinary } from "./cloudinary.service.js";
 import { scrubMeetingsFromConversations } from "./globalConversation.service.js";
+import { cleanupDeletingUserAccount } from "./user.service.js";
 
 export async function processNextMeetingDeletion() {
   const lease = randomUUID();
@@ -40,10 +42,25 @@ export async function processNextMeetingDeletion() {
   return true;
 }
 
+export async function processNextAccountDeletion() {
+  const cutoff = new Date(Date.now() - 30_000);
+  const stalledUser = await User.findOne({
+    status: "deleting",
+    deletedAt: { $lte: cutoff },
+  })
+    .select("_id avatar")
+    .lean();
+
+  if (!stalledUser) return false;
+  await cleanupDeletingUserAccount(stalledUser);
+  return true;
+}
+
 export function startMeetingDeletionWorker() {
   async function tick() {
     try {
       await processNextMeetingDeletion();
+      await processNextAccountDeletion();
     } catch {
       console.error("Meeting deletion worker could not access the cleanup queue.");
     } finally {

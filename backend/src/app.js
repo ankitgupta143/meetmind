@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
+import mongoose from "mongoose";
 
 const app = express();
 
@@ -62,11 +63,14 @@ app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: true, limit: "1mb" }));
 app.use(cookieParser());
 
-app.get("/health", (req, res) => {
-    res.status(200).json({
-        success: true,
-        message: "MeetMind API is running",
-    });
+app.get("/health", (_req, res) => {
+  const dbReady = mongoose.connection.readyState === 1;
+  res.status(dbReady ? 200 : 503).json({
+    success: dbReady,
+    status: dbReady ? "ok" : "degraded",
+    database: dbReady ? "connected" : "disconnected",
+    message: dbReady ? "MeetMind API is running" : "MeetMind API database is unavailable",
+  });
 });
 
 app.use("/api/v1", generalRateLimiter);

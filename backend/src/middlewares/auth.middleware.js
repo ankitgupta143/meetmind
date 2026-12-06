@@ -1,6 +1,7 @@
+import User from "../models/User.js";
 import { verifyAccessToken } from "../services/token.service.js";
 
-export function authenticate(req, res, next) {
+export async function authenticate(req, res, next) {
   try {
     const authorization =
       req.headers.authorization;
@@ -35,10 +36,21 @@ export function authenticate(req, res, next) {
       });
     }
 
+    const user = await User.findById(decoded.sub)
+      .select("status role")
+      .lean();
+
+    if (!user || user.status !== "active") {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication session is no longer active.",
+      });
+    }
+
     req.user = {
       id: decoded.sub,
       _id: decoded.sub,
-      role: decoded.role,
+      role: user.role || decoded.role,
     };
 
     next();

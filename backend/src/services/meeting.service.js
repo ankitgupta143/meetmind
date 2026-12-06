@@ -281,7 +281,6 @@ export async function deleteMeeting({ meetingId, userId }) {
   const meeting = await Meeting.findOneAndUpdate({
     ...ownerFilter,
     status: { $ne: "deleted" },
-    processingStatus: { $ne: "processing" },
   }, {
     $set: { status: "deleted", deletionRetryAt: new Date(), deletionAttempts: 0 },
   }, { new: true }).select("_id").lean();
@@ -296,11 +295,6 @@ export async function deleteMeeting({ meetingId, userId }) {
       // Non-blocking: deletion worker repeats the scrub before finalizing removal.
     }
     return { id: meetingObjectId, deleted: true, cleanupPending: true };
-  }
-  if (await Meeting.exists({ ...ownerFilter, processingStatus: "processing", status: { $ne: "deleted" } })) {
-    const error = new Error("Wait for processing to finish before deleting this meeting.");
-    error.code = "MEETING_PROCESSING";
-    throw error;
   }
   const error = new Error("Meeting not found.");
   error.code = "MEETING_NOT_FOUND";

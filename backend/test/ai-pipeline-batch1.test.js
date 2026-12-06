@@ -708,3 +708,110 @@ test("isValidAudioVideoFile validates disk files using only header bytes", async
   assert.equal(await isValidAudioVideoFile(validFile), true);
   assert.equal(await isValidAudioVideoFile(invalidFile), false);
 });
+
+test("resolveInsightsChunks preserves 100% of transcript text without dropping trailing lines", () => {
+  // ~133,000 chars of ~7,000-char lines (below 14 * 9,500, but greedy 9,500 splits yield >14 chunks)
+  const lines = Array.from({ length: 19 }, (_, idx) => `[${idx * 100}s] Speaker ${idx % 2}: ${"x".repeat(6980)} TAIL_${idx}`);
+  const chunks = resolveInsightsChunks(lines.join("\n"));
+  assert.ok(chunks.length <= 14);
+  const joined = chunks.join("\n");
+  for (let i = 0; i < lines.length; i++) {
+    assert.ok(joined.includes(`TAIL_${i}`), `Missing section TAIL_${i}`);
+  }
+});
+
+test("analyzeLongMeeting preserves late decisions and action items when reduce omits some", async (t) => {
+  const segments = Array.from({ length: 180 }, (_, i) => ({
+    speaker: `Speaker ${i % 2}`,
+    startTime: i * 10,
+    endTime: i * 10 + 9,
+    text: `Routine status update ${i} covering architecture tasks and rollout coordination.`,
+  }));
+  segments.push({
+    speaker: "Speaker 1",
+    startTime: 2400,
+    endTime: 2410,
+    text: "Final late decision: Lock pricing before beta and assign Sara to send contract.",
+  });
+
+  t.mock.method(Meeting, "findOne", async () => ({
+    _id: "m-merge",
+    ownerId: "u1",
+    title: "Merge Coverage Check",
+    durationSeconds: 2410,
+  }));
+  t.mock.method(Transcript, "findOne", async () => ({
+    _id: "t-merge",
+    meetingId: "m-merge",
+    status: "completed",
+    segments,
+    rawText: segments.map((s) => s.text).join(" "),
+  }));
+  t.mock.method(User, "findById", () => ({
+    select: () => ({
+      lean: async () => ({
+        settings: { ai: { model: "gpt-oss-120b", autoDecisions: true, autoActionItems: true } },
+      }),
+    }),
+  }));
+  t.mock.method(MeetingInsights, "findOne", async () => null);
+  t.mock.method(MeetingInsights, "create", async (doc) => doc);
+
+  let savedUpdate = null;
+  t.mock.method(MeetingInsights, "findOneAndUpdate", async (_filter, update) => {
+    savedUpdate = update;
+    return update;
+  });
+
+  mockFetchHandler = async (_input, init) => {
+    const body = JSON.parse(init?.body || "{}");
+    const prompt = body.messages[1].content;
+    if (prompt.includes("Synthesize a cohesive final meeting intelligence report")) {
+      // Partial reduce output: returns early items and drops the late decision & action item!
+      return Response.json({
+        choices: [{
+          message: {
+            content: JSON.stringify({
+              summary: { overview: "Partial synthesis.", keyTakeaways: ["Early update"] },
+              actionItems: [{ title: "Early rollout task", assignee: "Alex", priority: "low" }],
+              decisions: [{ title: "Keep staging schedule", owner: "Alex" }],
+              risks: [],
+              timeline: [],
+              analytics: { sentiment: { overall: "neutral", score: 0 }, topics: [] },
+            }),
+          },
+        }],
+      });
+    }
+    const isLast = prompt.includes("Lock pricing before beta");
+    return Response.json({
+      choices: [{
+        message: {
+          content: JSON.stringify({
+            sectionSummary: isLast ? "Final wrap-up" : "Early update",
+            keyPoints: [],
+            actionItems: isLast
+              ? [{ title: "Send beta contract", assignee: "Sara", priority: "high" }]
+              : [{ title: "Early rollout task", assignee: "Alex", priority: "low" }],
+            decisions: isLast
+              ? [{ title: "Lock pricing before beta", owner: "Speaker 1" }]
+              : [{ title: "Keep staging schedule", owner: "Alex" }],
+            risks: [],
+            timeline: [],
+            sentimentScore: 0,
+            topics: [],
+          }),
+        },
+      }],
+    });
+  };
+  t.after(() => { mockFetchHandler = null; });
+
+  await generateMeetingInsights({ meetingId: "m-merge", userId: "u1" });
+  const decisionTitles = savedUpdate.decisions.map((d) => d.title);
+  const taskTitles = savedUpdate.actionItems.map((a) => a.title);
+  assert.ok(decisionTitles.includes("Keep staging schedule"));
+  assert.ok(decisionTitles.includes("Lock pricing before beta"));
+  assert.ok(taskTitles.includes("Early rollout task"));
+  assert.ok(taskTitles.includes("Send beta contract"));
+});

@@ -5,6 +5,8 @@ import { askGlobalAssistant, askGlobalAssistantStream } from "./globalAssistant.
 
 const MAX_TITLE_LENGTH = 100;
 const MAX_MESSAGE_LENGTH = 2000;
+export const REDACTED_MEETING_ANSWER =
+  "[Response removed because a referenced meeting was deleted.]";
 
 /**
  * Validates that an ID is a valid MongoDB ObjectId.
@@ -132,11 +134,14 @@ export async function getConversationById({ userId, conversationId }) {
     const activeSet = new Set(activeMeetings.map((m) => String(m._id)));
     conversation.messages = (conversation.messages || []).map((msg) => {
       if (!Array.isArray(msg.sources) || msg.sources.length === 0) return msg;
+      const retainedSources = msg.sources.filter(
+        (src) => src?.meetingId && activeSet.has(String(src.meetingId))
+      );
+      const removedAny = retainedSources.length < msg.sources.length;
       return {
         ...msg,
-        sources: msg.sources.filter(
-          (src) => src?.meetingId && activeSet.has(String(src.meetingId))
-        ),
+        ...(removedAny ? { content: REDACTED_MEETING_ANSWER } : {}),
+        sources: retainedSources,
       };
     });
   }
@@ -514,6 +519,12 @@ export async function scrubMeetingsFromConversations({ ownerId, meetingIds }) {
   if (ownerId && mongoose.Types.ObjectId.isValid(ownerId)) {
     filter.ownerId = new mongoose.Types.ObjectId(ownerId);
   }
+
+  await GlobalConversation.updateMany(
+    filter,
+    { $set: { "messages.$[msg].content": REDACTED_MEETING_ANSWER } },
+    { arrayFilters: [{ "msg.sources.meetingId": { $in: validIds } }] }
+  );
 
   const result = await GlobalConversation.updateMany(filter, {
     $pull: { "messages.$[].sources": { meetingId: { $in: validIds } } },

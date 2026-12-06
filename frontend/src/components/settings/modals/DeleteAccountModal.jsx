@@ -1,7 +1,7 @@
 "use client";
 
 import ResponsiveDialogPanel from "@/components/ui/responsive-dialog-panel";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertTriangle, Eye, EyeOff, Loader2, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
@@ -18,16 +18,25 @@ export default function DeleteAccountModal({ isOpen, onClose, user }) {
   const [isDeleting, setIsDeleting] = useState(false);
   const [error, setError] = useState("");
 
-  if (!isOpen) return null;
-
-  const handleClose = () => {
+  const handleClose = useCallback(() => {
     if (isDeleting) return;
     setConfirmation("");
     setPassword("");
     setShowPassword(false);
     setError("");
     onClose();
-  };
+  }, [isDeleting, onClose]);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") {
+        handleClose();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, handleClose]);
 
   const handleDelete = async (e) => {
     e.preventDefault();
@@ -67,26 +76,32 @@ export default function DeleteAccountModal({ isOpen, onClose, user }) {
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          aria-hidden="true"
-          onClick={handleClose}
-          className="fixed inset-0 bg-slate-950/80 backdrop-blur-md"
-        />
-
-        <ResponsiveDialogPanel
-          as={motion.div}
-          label="Delete account"
-          initial={{ opacity: 0, scale: 0.96, y: 12 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.96, y: 12 }}
-          transition={{ duration: 0.2 }}
-          onClick={(e) => e.stopPropagation()}
-          className="responsive-dialog relative z-10 w-full max-w-md rounded-3xl border border-rose-500/20 bg-slate-950/95 p-5 shadow-2xl backdrop-blur-2xl sm:p-6"
+      {isOpen && (
+        <div
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) {
+              handleClose();
+            }
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
         >
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-0 bg-slate-950/80 backdrop-blur-md"
+          />
+
+          <ResponsiveDialogPanel
+            as={motion.div}
+            label="Delete account"
+            initial={{ opacity: 0, scale: 0.96, y: 12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 12 }}
+            transition={{ duration: 0.2 }}
+            className="responsive-dialog relative z-10 w-full max-w-md rounded-3xl border border-rose-500/20 bg-slate-950/95 p-5 shadow-2xl backdrop-blur-2xl sm:p-6"
+          >
           <div className="flex items-start justify-between border-b border-white/[0.08] pb-4">
             <div className="flex items-center gap-3">
               <div className="flex size-10 items-center justify-center rounded-2xl border border-rose-500/30 bg-rose-500/15 text-rose-400">
@@ -192,7 +207,8 @@ export default function DeleteAccountModal({ isOpen, onClose, user }) {
             </div>
           </form>
         </ResponsiveDialogPanel>
-      </div>
+        </div>
+      )}
     </AnimatePresence>
   );
 }

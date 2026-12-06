@@ -6,6 +6,7 @@ import {
   updateMeetingDecisionController,
 } from "../src/controllers/decision.controller.js";
 import { deleteCurrentUserController } from "../src/controllers/user.controller.js";
+import { authenticate } from "../src/middlewares/auth.middleware.js";
 import GlobalConversation from "../src/models/GlobalConversation.js";
 import Integration from "../src/models/Integration.js";
 import Meeting from "../src/models/Meeting.js";
@@ -20,9 +21,12 @@ import {
 } from "../src/services/actionItem.service.js";
 import {
   getConversationById,
+  REDACTED_MEETING_ANSWER,
   scrubMeetingsFromConversations,
 } from "../src/services/globalConversation.service.js";
+import { processNextAccountDeletion } from "../src/services/meetingDeletion.service.js";
 import { hashPassword } from "../src/services/password.service.js";
+import { generateAccessToken } from "../src/services/token.service.js";
 import { deleteUserAccount } from "../src/services/user.service.js";
 import {
   getWorkspaceOverview,
@@ -63,14 +67,15 @@ test("MeetingInsights enables subdocument _id on actionItems and decisions", () 
   assert.notEqual(MeetingInsights.schema.path("decisions").schema.options._id, false);
 });
 
-test("scrubMeetingsFromConversations pulls deleted citations and getConversationById strips stale links", async (t) => {
+test("scrubMeetingsFromConversations redacts saved answers, pulls deleted citations, and getConversationById strips stale links", async (t) => {
   const activeMeetingId = "000000000000000000000099";
   const deletedMeetingId = "000000000000000000000098";
   const convId = "000000000000000000000055";
 
-  const updateMock = t.mock.method(GlobalConversation, "updateMany", async (filter, update) => {
+  const updateCalls = [];
+  const updateMock = t.mock.method(GlobalConversation, "updateMany", async (filter, update, options) => {
     assert.ok(filter["messages.sources.meetingId"].$in.some((id) => String(id) === deletedMeetingId));
-    assert.ok(update.$pull["messages.$[].sources"].meetingId.$in.some((id) => String(id) === deletedMeetingId));
+    updateCalls.push({ update, options });
     return { modifiedCount: 2 };
   });
 
@@ -79,7 +84,9 @@ test("scrubMeetingsFromConversations pulls deleted citations and getConversation
     meetingIds: [deletedMeetingId],
   });
   assert.equal(scrubResult.modifiedCount, 2);
-  assert.equal(updateMock.mock.callCount(), 1);
+  assert.equal(updateMock.mock.callCount(), 2);
+  assert.equal(updateCalls[0].update.$set["messages.$[msg].content"], REDACTED_MEETING_ANSWER);
+  assert.ok(updateCalls[1].update.$pull["messages.$[].sources"].meetingId.$in.some((id) => String(id) === deletedMeetingId));
 
   t.mock.method(GlobalConversation, "findOne", () => ({
     lean: async () => ({
@@ -88,7 +95,7 @@ test("scrubMeetingsFromConversations pulls deleted citations and getConversation
       messages: [
         {
           role: "assistant",
-          content: "Summary response",
+          content: "Summary response containing deleted quote",
           sources: [
             { meetingId: deletedMeetingId, meetingTitle: "Deleted Call", excerpt: "secret" },
             { meetingId: activeMeetingId, meetingTitle: "Active Call", excerpt: "keep me" },
@@ -105,6 +112,7 @@ test("scrubMeetingsFromConversations pulls deleted citations and getConversation
   }));
 
   const conv = await getConversationById({ userId, conversationId: convId });
+  assert.equal(conv.messages[0].content, REDACTED_MEETING_ANSWER);
   assert.equal(conv.messages[0].sources.length, 1);
   assert.equal(conv.messages[0].sources[0].meetingTitle, "Active Call");
 });
@@ -288,6 +296,16 @@ test("deleteAccountSchema and deleteUserAccount enforce confirmation/password an
     }),
   }));
 
+  let lockedStatus = null;
+  t.mock.method(User, "findOneAndUpdate", (_filter, update) => {
+    lockedStatus = update.$set.status;
+    return {
+      select: () => ({
+        lean: async () => ({ _id: currentUserDoc._id, avatar: currentUserDoc.avatar }),
+      }),
+    };
+  });
+
   await assert.rejects(
     deleteUserAccount(userId, { confirmation: "WRONG", password: "Secret123!" }),
     { code: "CONFIRMATION_REQUIRED" }
@@ -344,6 +362,7 @@ test("deleteAccountSchema and deleteUserAccount enforce confirmation/password an
   });
 
   assert.equal(res.statusCode, 200);
+  assert.equal(lockedStatus, "deleting");
   assert.equal(res.body.data.deleted, true);
   assert.equal(res.body.data.meetingsQueuedForCleanup, 1);
   assert.equal(res.clearedCookies.length, 1);
@@ -366,4 +385,61 @@ test("deleteAccountSchema and deleteUserAccount enforce confirmation/password an
   };
   const oauthResult = await deleteUserAccount(userId, { confirmation: "DELETE" });
   assert.equal(oauthResult.deleted, true);
+});
+
+test("authenticate immediately rejects access tokens for deleting or deleted accounts", async (t) => {
+  const prevSecret = process.env.JWT_ACCESS_SECRET;
+  process.env.JWT_ACCESS_SECRET = "batch3-auth-test-key";
+  t.after(() => {
+    if (prevSecret === undefined) delete process.env.JWT_ACCESS_SECRET;
+    else process.env.JWT_ACCESS_SECRET = prevSecret;
+  });
+
+  const token = generateAccessToken({ userId, role: "user" });
+  let accountStatus = "active";
+  t.mock.method(User, "findById", () => ({
+    select: () => ({
+      lean: async () => (accountStatus ? { _id: userId, status: accountStatus, role: "user" } : null),
+    }),
+  }));
+
+  let passedNext = false;
+  const activeRes = makeMockRes();
+  await authenticate(
+    { headers: { authorization: `Bearer ${token}` } },
+    activeRes,
+    () => { passedNext = true; }
+  );
+  assert.equal(passedNext, true);
+
+  accountStatus = "deleting";
+  let deletingNext = false;
+  const deletingRes = makeMockRes();
+  await authenticate(
+    { headers: { authorization: `Bearer ${token}` } },
+    deletingRes,
+    () => { deletingNext = true; }
+  );
+  assert.equal(deletingNext, false);
+  assert.equal(deletingRes.statusCode, 401);
+});
+
+test("processNextAccountDeletion resumes interrupted deleting accounts", async (t) => {
+  t.mock.method(User, "findOne", () => ({
+    select: () => ({
+      lean: async () => ({ _id: userId, avatar: null }),
+    }),
+  }));
+  t.mock.method(Meeting, "find", () => ({
+    select: () => ({
+      lean: async () => [],
+    }),
+  }));
+  for (const model of [Session, Integration, Notification, GlobalConversation]) {
+    t.mock.method(model, "deleteMany", async () => ({ deletedCount: 0 }));
+  }
+  const deletedUser = t.mock.method(User, "deleteOne", async () => ({ deletedCount: 1 }));
+
+  assert.equal(await processNextAccountDeletion(), true);
+  assert.equal(deletedUser.mock.callCount(), 1);
 });

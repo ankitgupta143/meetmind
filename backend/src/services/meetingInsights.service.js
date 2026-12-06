@@ -28,12 +28,44 @@ export function resolveInsightsChunks(text) {
     throw err;
   }
 
-  const effectiveLimit =
+  let effectiveLimit =
     clean.length <= CHUNK_CHAR_LIMIT * MAX_CHUNKS
       ? CHUNK_CHAR_LIMIT
       : Math.min(MAX_EFFECTIVE_CHUNK_CHARS, Math.ceil(clean.length / MAX_CHUNKS));
 
-  return chunkTranscriptText(clean, effectiveLimit, MAX_CHUNKS);
+  let chunks = chunkTranscriptText(clean, effectiveLimit, Infinity);
+
+  // Re-split with a larger per-section ceiling if line boundaries push count above MAX_CHUNKS
+  while (chunks.length > MAX_CHUNKS && effectiveLimit < MAX_EFFECTIVE_CHUNK_CHARS) {
+    effectiveLimit = Math.min(
+      MAX_EFFECTIVE_CHUNK_CHARS,
+      Math.ceil(effectiveLimit * 1.15) + 100,
+    );
+    chunks = chunkTranscriptText(clean, effectiveLimit, Infinity);
+  }
+
+  // Final compaction pass so no trailing lines are ever silently truncated
+  while (chunks.length > MAX_CHUNKS) {
+    let bestIdx = -1;
+    let bestCombinedLen = Infinity;
+    for (let i = 0; i < chunks.length - 1; i++) {
+      const combinedLen = chunks[i].length + 1 + chunks[i + 1].length;
+      if (combinedLen <= MAX_EFFECTIVE_CHUNK_CHARS && combinedLen < bestCombinedLen) {
+        bestCombinedLen = combinedLen;
+        bestIdx = i;
+      }
+    }
+    if (bestIdx === -1) {
+      const err = new Error(
+        "This recording's transcript is too long for automated insight generation.",
+      );
+      err.code = "TRANSCRIPT_TOO_LARGE";
+      throw err;
+    }
+    chunks.splice(bestIdx, 2, `${chunks[bestIdx]}\n${chunks[bestIdx + 1]}`);
+  }
+
+  return chunks;
 }
 
 function toSafeInsightsErrorMessage(error) {
@@ -625,30 +657,31 @@ ${JSON.stringify({
       maxTokens: 2200,
     });
 
-    // Guarantee extracted action items & decisions aren't lost if reduce skipped any
-    if (
-      (!Array.isArray(reduced.actionItems) || reduced.actionItems.length === 0) &&
-      mergedActionItems.length > 0
-    ) {
-      reduced.actionItems = mergedActionItems;
+    // Merge extracted section items with final synthesis so partial reduce outputs
+    // never silently drop late-meeting tasks, decisions, risks, or milestones.
+    if (aiSettings.autoActionItems && mergedActionItems.length > 0) {
+      reduced.actionItems = deduplicateByTitle([
+        ...(Array.isArray(reduced.actionItems) ? reduced.actionItems : []),
+        ...mergedActionItems,
+      ]);
     }
-    if (
-      (!Array.isArray(reduced.decisions) || reduced.decisions.length === 0) &&
-      mergedDecisions.length > 0
-    ) {
-      reduced.decisions = mergedDecisions;
+    if (aiSettings.autoDecisions && mergedDecisions.length > 0) {
+      reduced.decisions = deduplicateByTitle([
+        ...(Array.isArray(reduced.decisions) ? reduced.decisions : []),
+        ...mergedDecisions,
+      ]);
     }
-    if (
-      (!Array.isArray(reduced.risks) || reduced.risks.length === 0) &&
-      mergedRisks.length > 0
-    ) {
-      reduced.risks = mergedRisks;
+    if (aiSettings.autoAnalytics && mergedRisks.length > 0) {
+      reduced.risks = deduplicateByTitle([
+        ...(Array.isArray(reduced.risks) ? reduced.risks : []),
+        ...mergedRisks,
+      ]);
     }
-    if (
-      (!Array.isArray(reduced.timeline) || reduced.timeline.length === 0) &&
-      mergedTimeline.length > 0
-    ) {
-      reduced.timeline = mergedTimeline.slice(0, 12);
+    if (aiSettings.autoAnalytics && mergedTimeline.length > 0) {
+      reduced.timeline = deduplicateByTitle([
+        ...(Array.isArray(reduced.timeline) ? reduced.timeline : []),
+        ...mergedTimeline,
+      ]).sort((a, b) => (Number(a?.timestamp) || 0) - (Number(b?.timestamp) || 0));
     }
 
     return reduced;

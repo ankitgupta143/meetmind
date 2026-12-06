@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import Meeting from "../models/Meeting.js";
 import MeetingInsights from "../models/MeetingInsights.js";
+import User from "../models/User.js";
 import { generateMeetingInsights } from "./meetingInsights.service.js";
 import { transcribeMeeting, transcribeMeetingWithDeepgram } from "./transcription.service.js";
 import { applyTranscriptDiarization } from "./transcriptDiarization.service.js";
@@ -53,7 +54,12 @@ export async function processNextMeeting() {
   ).select("+processingAttempts").lean();
   if (!meeting) return false;
 
-  const owned = { _id: meeting._id, processingStatus: "processing", processingLeaseId: leaseId };
+  const owned = {
+    _id: meeting._id,
+    status: { $ne: "deleted" },
+    processingStatus: "processing",
+    processingLeaseId: leaseId,
+  };
   const args = { meetingId: meeting._id, userId: meeting.ownerId };
   let leaseLost = false;
   const heartbeat = setInterval(async () => {
@@ -73,6 +79,10 @@ export async function processNextMeeting() {
   }
 
   try {
+    const owner = await User.findById(meeting.ownerId).select("status").lean();
+    if (owner?.status && owner.status !== "active") {
+      return true;
+    }
     if (meeting.processingAttempts > MAX_ATTEMPTS) {
       throw new Error("Processing was interrupted too many times.");
     }

@@ -15,6 +15,7 @@ import MeetingInsights from "../src/models/MeetingInsights.js";
 import Notification from "../src/models/Notification.js";
 import Transcript from "../src/models/Transcript.js";
 import GlobalConversation from "../src/models/GlobalConversation.js";
+import User from "../src/models/User.js";
 import { processNextMeetingDeletion } from "../src/services/meetingDeletion.service.js";
 import { deleteMeeting } from "../src/services/meeting.service.js";
 import { protectRecording } from "../src/services/recording.service.js";
@@ -71,6 +72,11 @@ test("only account A can retrieve its recording; account B and anonymous callers
     else process.env.JWT_ACCESS_SECRET = secret;
   });
 
+  t.mock.method(User, "findById", (id) => ({
+    select: () => ({
+      lean: async () => ({ _id: id, status: "active", role: "user" }),
+    }),
+  }));
   let deleted = false;
   const lookup = t.mock.method(Meeting, "findOne", (filter) => ({
     select: () => ({
@@ -140,7 +146,7 @@ test("a non-owner cannot queue deletion, and the owner gets an immediate cleanup
     select: () => ({
       lean: async () => {
         if (filter.ownerId.toString() !== ownerId || marked) return null;
-        assert.equal(filter.processingStatus.$ne, "processing");
+        assert.equal(filter.status.$ne, "deleted");
         assert.equal(update.$set.status, "deleted");
         assert.equal(update.$set.deletionAttempts, 0);
         assert.ok(update.$set.deletionRetryAt instanceof Date);
@@ -155,7 +161,7 @@ test("a non-owner cannot queue deletion, and the owner gets an immediate cleanup
   await assert.rejects(deleteMeeting({ meetingId, userId: otherId }), { code: "MEETING_NOT_FOUND" });
   assert.equal((await deleteMeeting({ meetingId, userId: ownerId })).cleanupPending, true);
   assert.equal((await deleteMeeting({ meetingId, userId: ownerId })).cleanupPending, true);
-  assert.equal(scrub.mock.callCount(), 2);
+  assert.equal(scrub.mock.callCount(), 4);
   assert.equal(storage.mock.callCount(), 0);
 });
 
@@ -192,7 +198,7 @@ test("failed Cloudinary cleanup retains the deletion job and an idempotent retry
   await processNextMeetingDeletion();
   assert.equal(destroy.mock.callCount(), 2);
   assert.ok(cleanup.every((operation) => operation.mock.callCount() === 1));
-  assert.equal(scrubConversations.mock.callCount(), 1);
+  assert.equal(scrubConversations.mock.callCount(), 2);
   assert.equal(finalize.mock.callCount(), 1);
 });
 

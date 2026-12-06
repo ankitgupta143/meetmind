@@ -135,7 +135,7 @@ const userSchema = new Schema(
 
     status: {
       type: String,
-      enum: ["active", "suspended", "deleted"],
+      enum: ["active", "suspended", "deleting", "deleted"],
       default: "active",
     },
 
