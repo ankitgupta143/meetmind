@@ -226,7 +226,7 @@ export async function reconcileOAuthUser({
       error.code = "ACCOUNT_SUSPENDED";
       throw error;
     }
-    if (user.status === "deleted") {
+    if (user.status === "deleted" || user.status === "deleting") {
       const error = new Error("This account has been deleted. Please contact support.");
       error.code = "ACCOUNT_DELETED";
       throw error;
@@ -247,7 +247,7 @@ export async function reconcileOAuthUser({
         error.code = "ACCOUNT_SUSPENDED";
         throw error;
       }
-      if (user.status === "deleted") {
+      if (user.status === "deleted" || user.status === "deleting") {
         const error = new Error("This account has been deleted. Please contact support.");
         error.code = "ACCOUNT_DELETED";
         throw error;
@@ -277,6 +277,16 @@ export async function reconcileOAuthUser({
         avatar: avatar ? { url: avatar, publicId: null } : { url: null, publicId: null },
       });
     }
+  }
+
+  if (user.status !== "active") {
+    const error = new Error(
+      user.status === "suspended"
+        ? "Your account has been suspended. Please contact support."
+        : "This account has been deleted. Please contact support."
+    );
+    error.code = user.status === "suspended" ? "ACCOUNT_SUSPENDED" : "ACCOUNT_DELETED";
+    throw error;
   }
 
   // Generate tokens and create Session

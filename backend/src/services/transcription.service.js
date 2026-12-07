@@ -29,6 +29,17 @@ export async function transcribeMeetingWithDeepgram({ meetingId, userId }) {
   const { segments, rawText, language, durationSeconds } =
     await transcribeAndDiarizeRecording({ meetingId, userId });
 
+  const activeMeeting = await Meeting.findOne({
+    _id: meeting._id,
+    ownerId: userId,
+    status: { $ne: "deleted" },
+  });
+  if (!activeMeeting) {
+    const err = new Error("Meeting not found.");
+    err.code = "MEETING_NOT_FOUND";
+    throw err;
+  }
+
   const transcriptDoc = await Transcript.findOneAndUpdate(
     { meetingId: meeting._id },
     {
@@ -128,6 +139,17 @@ export async function transcribeMeeting({
       model: "whisper-large-v3",
       response_format: "verbose_json",
     });
+
+  const activeMeeting = await Meeting.findOne({
+    _id: meeting._id,
+    ownerId: userId,
+    status: { $ne: "deleted" },
+  });
+  if (!activeMeeting) {
+    const err = new Error("Meeting not found.");
+    err.code = "MEETING_NOT_FOUND";
+    throw err;
+  }
 
   const transcriptDoc =
     await Transcript.findOneAndUpdate(

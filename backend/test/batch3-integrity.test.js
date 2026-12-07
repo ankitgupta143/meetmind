@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { Writable } from "node:stream";
 import test from "node:test";
 import cloudinary from "../src/config/cloudinary.js";
 import {
@@ -25,6 +26,8 @@ import {
   scrubMeetingsFromConversations,
 } from "../src/services/globalConversation.service.js";
 import { processNextAccountDeletion } from "../src/services/meetingDeletion.service.js";
+import { createMeeting } from "../src/services/meeting.service.js";
+import { reconcileOAuthUser } from "../src/services/oauth.service.js";
 import { hashPassword } from "../src/services/password.service.js";
 import { generateAccessToken } from "../src/services/token.service.js";
 import { deleteUserAccount } from "../src/services/user.service.js";
@@ -74,7 +77,9 @@ test("scrubMeetingsFromConversations redacts saved answers, pulls deleted citati
 
   const updateCalls = [];
   const updateMock = t.mock.method(GlobalConversation, "updateMany", async (filter, update, options) => {
-    assert.ok(filter["messages.sources.meetingId"].$in.some((id) => String(id) === deletedMeetingId));
+    assert.ok(Array.isArray(filter.$or));
+    assert.ok(filter.$or.some((clause) => clause["messages.sources.meetingId"]?.$in?.some((id) => String(id) === deletedMeetingId)));
+    assert.ok(filter.$or.some((clause) => clause["messages.contextMeetingIds"]?.$in?.some((id) => String(id) === deletedMeetingId)));
     updateCalls.push({ update, options });
     return { modifiedCount: 2 };
   });
@@ -87,6 +92,7 @@ test("scrubMeetingsFromConversations redacts saved answers, pulls deleted citati
   assert.equal(updateMock.mock.callCount(), 2);
   assert.equal(updateCalls[0].update.$set["messages.$[msg].content"], REDACTED_MEETING_ANSWER);
   assert.ok(updateCalls[1].update.$pull["messages.$[].sources"].meetingId.$in.some((id) => String(id) === deletedMeetingId));
+  assert.ok(updateCalls[1].update.$pull["messages.$[].contextMeetingIds"].$in.some((id) => String(id) === deletedMeetingId));
 
   t.mock.method(GlobalConversation, "findOne", () => ({
     lean: async () => ({
@@ -100,6 +106,12 @@ test("scrubMeetingsFromConversations redacts saved answers, pulls deleted citati
             { meetingId: deletedMeetingId, meetingTitle: "Deleted Call", excerpt: "secret" },
             { meetingId: activeMeetingId, meetingTitle: "Active Call", excerpt: "keep me" },
           ],
+        },
+        {
+          role: "assistant",
+          content: "Uncited response mentioning deleted meeting context",
+          sources: [],
+          contextMeetingIds: [deletedMeetingId, activeMeetingId],
         },
       ],
     }),
@@ -115,6 +127,8 @@ test("scrubMeetingsFromConversations redacts saved answers, pulls deleted citati
   assert.equal(conv.messages[0].content, REDACTED_MEETING_ANSWER);
   assert.equal(conv.messages[0].sources.length, 1);
   assert.equal(conv.messages[0].sources[0].meetingTitle, "Active Call");
+  assert.equal(conv.messages[1].content, REDACTED_MEETING_ANSWER);
+  assert.deepEqual(conv.messages[1].contextMeetingIds, [activeMeetingId]);
 });
 
 test("action items support stable subdocument _id lookup as well as legacy index fallback", async (t) => {
@@ -326,9 +340,9 @@ test("deleteAccountSchema and deleteUserAccount enforce confirmation/password an
     if (typeof cb === "function") cb(null, res);
     return Promise.resolve(res);
   });
-  t.mock.method(Meeting, "find", () => ({
+  t.mock.method(Meeting, "find", (filter) => ({
     select: () => ({
-      lean: async () => [{ _id: meetingId }],
+      lean: async () => (filter?.status ? [] : [{ _id: meetingId }]),
     }),
   }));
 
@@ -442,4 +456,98 @@ test("processNextAccountDeletion resumes interrupted deleting accounts", async (
 
   assert.equal(await processNextAccountDeletion(), true);
   assert.equal(deletedUser.mock.callCount(), 1);
+});
+
+test("reconcileOAuthUser blocks accounts marked deleting without creating a session", async (t) => {
+  let userLookupCalls = 0;
+  t.mock.method(User, "findOne", async () => {
+    userLookupCalls += 1;
+    if (userLookupCalls === 1) {
+      return { _id: userId, status: "deleting" };
+    }
+    return { _id: userId, status: "deleting" };
+  });
+  const sessionCreate = t.mock.method(Session, "create", async () => {
+    throw new Error("Should not create session for deleting account");
+  });
+
+  await assert.rejects(
+    reconcileOAuthUser({
+      provider: "google",
+      providerId: "g-123",
+      email: "user@example.com",
+      firstName: "Test",
+      lastName: "User",
+    }),
+    { code: "ACCOUNT_DELETED" }
+  );
+
+  // Also test email-linking path
+  t.mock.method(User, "findOne", async (filter) =>
+    filter.googleId ? null : { _id: userId, status: "deleting" }
+  );
+  await assert.rejects(
+    reconcileOAuthUser({
+      provider: "google",
+      providerId: "g-123",
+      email: "user@example.com",
+      firstName: "Test",
+      lastName: "User",
+    }),
+    { code: "ACCOUNT_DELETED" }
+  );
+  assert.equal(sessionCreate.mock.callCount(), 0);
+});
+
+test("createMeeting aborts and cleans up Cloudinary if account begins deleting mid-upload", async (t) => {
+  let activeCheckCount = 0;
+  t.mock.method(User, "findOne", () => ({
+    select: () => ({
+      lean: async () => {
+        activeCheckCount += 1;
+        // First check before upload passes; post-upload check sees account deleting
+        return activeCheckCount === 1 ? { _id: userId } : null;
+      },
+    }),
+  }));
+
+  t.mock.method(cloudinary.uploader, "upload_stream", (_opts, cb) => {
+    return new Writable({
+      write(_c, _e, next) { next(); },
+      final(done) {
+        cb(null, {
+          type: "authenticated",
+          public_id: "meetmind/meetings/orphan-check",
+          format: "mp4",
+          resource_type: "video",
+          duration: 12,
+        });
+        done();
+      },
+    });
+  });
+
+  const destroyCalls = [];
+  t.mock.method(cloudinary.uploader, "destroy", async (publicId) => {
+    destroyCalls.push(publicId);
+    return { result: "ok" };
+  });
+  const meetingCreate = t.mock.method(Meeting, "create", async () => {
+    throw new Error("Should not create meeting for deleting user");
+  });
+
+  await assert.rejects(
+    createMeeting({
+      userId,
+      file: {
+        originalname: "sync.mp4",
+        mimetype: "video/mp4",
+        size: 1024,
+        buffer: Buffer.from([1, 2, 3]),
+      },
+    }),
+    { code: "USER_DELETED" }
+  );
+  assert.equal(meetingCreate.mock.callCount(), 0);
+  assert.ok(destroyCalls.includes("meetmind/meetings/orphan-check"));
 });

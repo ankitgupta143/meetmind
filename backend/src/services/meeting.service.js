@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import Meeting from "../models/Meeting.js";
+import User from "../models/User.js";
 import { deleteMeetingFromCloudinary, uploadMeetingToCloudinary } from "./cloudinary.service.js";
 import { scrubMeetingsFromConversations } from "./globalConversation.service.js";
 
@@ -110,6 +111,19 @@ export async function createMeeting({ userId, file }) {
     throw error;
   }
 
+  const activeUserBeforeUpload = await User.findOne({
+    _id: userId,
+    status: "active",
+  })
+    .select("_id")
+    .lean();
+
+  if (!activeUserBeforeUpload) {
+    const error = new Error("User account no longer exists.");
+    error.code = "USER_DELETED";
+    throw error;
+  }
+
   const mediaSource = file.path || file.buffer;
   const result = await uploadMeetingToCloudinary(mediaSource, {
     folder: "meetmind/meetings",
@@ -124,6 +138,20 @@ export async function createMeeting({ userId, file }) {
       error.code = "RECORDING_STORAGE_UNAVAILABLE";
       throw error;
     }
+
+    const activeUserBeforeCreate = await User.findOne({
+      _id: userId,
+      status: "active",
+    })
+      .select("_id")
+      .lean();
+
+    if (!activeUserBeforeCreate) {
+      const error = new Error("User account no longer exists.");
+      error.code = "USER_DELETED";
+      throw error;
+    }
+
     const meeting = await Meeting.create({
       ownerId: new mongoose.Types.ObjectId(userId),
       title: title || "Untitled Meeting",
@@ -143,6 +171,31 @@ export async function createMeeting({ userId, file }) {
         durationSeconds: result.duration || null,
       }
     });
+
+    // Re-check after insert in case account deletion started right as Meeting.create ran.
+    const activeUserAfterCreate = await User.findOne({
+      _id: userId,
+      status: "active",
+    })
+      .select("_id")
+      .lean();
+
+    if (!activeUserAfterCreate) {
+      await Meeting.updateOne(
+        { _id: meeting._id },
+        {
+          $set: {
+            status: "deleted",
+            deletionRetryAt: new Date(),
+            deletionAttempts: 0,
+          },
+        }
+      );
+      const error = new Error("User account no longer exists.");
+      error.code = "USER_DELETED";
+      throw error;
+    }
+
     return meeting;
   } catch (error) {
     // If MongoDB creation fails after Cloudinary succeeds,

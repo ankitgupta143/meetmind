@@ -448,11 +448,38 @@ export async function cleanupDeletingUserAccount(user) {
   }
 
   await Promise.all(cleanupTasks);
+
+  // Final sweep for any upload that finished inserting right before status flipped to "deleting".
+  const lateMeetings = await Meeting.find({
+    ownerId: user._id,
+    status: { $ne: "deleted" },
+  })
+    .select("_id")
+    .lean();
+  if (lateMeetings.length > 0) {
+    const lateIds = lateMeetings.map((m) => m._id);
+    await Promise.all([
+      Transcript.deleteMany({ meetingId: { $in: lateIds } }),
+      MeetingInsights.deleteMany({ meetingId: { $in: lateIds } }),
+      Notification.deleteMany({ meetingId: { $in: lateIds } }),
+      Meeting.updateMany(
+        { _id: { $in: lateIds } },
+        {
+          $set: {
+            status: "deleted",
+            deletionRetryAt: new Date(),
+            deletionAttempts: 0,
+          },
+        }
+      ),
+    ]);
+  }
+
   await User.deleteOne({ _id: user._id });
 
   return {
     deleted: true,
-    meetingsQueuedForCleanup: meetingIds.length,
+    meetingsQueuedForCleanup: meetingIds.length + lateMeetings.length,
   };
 }
 

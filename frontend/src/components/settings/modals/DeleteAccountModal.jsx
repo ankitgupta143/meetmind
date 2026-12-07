@@ -78,11 +78,6 @@ export default function DeleteAccountModal({ isOpen, onClose, user }) {
     <AnimatePresence>
       {isOpen && (
         <div
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) {
-              handleClose();
-            }
-          }}
           className="fixed inset-0 z-50 flex items-center justify-center p-4"
         >
           <motion.div

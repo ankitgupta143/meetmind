@@ -411,6 +411,7 @@ export async function askGlobalAssistant({ userId, message, scope = "all" }) {
       context: {
         meetingsConsidered: meetings.length,
         transcriptsAvailable: readyTranscriptCount,
+        meetingIds: meetings.map((m) => m._id),
       },
     };
   } catch (error) {
@@ -513,6 +514,7 @@ export async function askGlobalAssistantStream({
       context: {
         meetingsConsidered: meetings.length,
         transcriptsAvailable: readyTranscriptCount,
+        meetingIds: meetings.map((m) => m._id),
       },
     };
   } catch (error) {

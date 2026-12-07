@@ -65,6 +65,10 @@ const messageSchema = new Schema(
       type: [sourceSchema],
       default: undefined, // Backward compatible: undefined for older or user messages
     },
+    contextMeetingIds: {
+      type: [{ type: Schema.Types.ObjectId, ref: "Meeting" }],
+      default: undefined,
+    },
     createdAt: {
       type: Date,
       default: Date.now,

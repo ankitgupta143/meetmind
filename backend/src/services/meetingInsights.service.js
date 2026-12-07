@@ -821,6 +821,17 @@ export async function generateMeetingInsights({
 
     const sanitized = sanitizeInsightsPayload(rawInsights, aiSettings);
 
+    const activeMeeting = await Meeting.findOne({
+      _id: meeting._id,
+      ownerId: userId,
+      status: { $ne: "deleted" },
+    });
+    if (!activeMeeting) {
+      const err = new Error("Meeting not found.");
+      err.code = "MEETING_NOT_FOUND";
+      throw err;
+    }
+
     const updatedInsights = await MeetingInsights.findOneAndUpdate(
       { meetingId: meeting._id },
       {
@@ -854,13 +865,23 @@ export async function generateMeetingInsights({
 
     return updatedInsights;
   } catch (error) {
-    await MeetingInsights.findOneAndUpdate(
-      { meetingId: meeting._id },
-      {
-        status: "failed",
-        processingError: toSafeInsightsErrorMessage(error),
-      },
-    );
+    const activeOnError =
+      error?.code === "MEETING_NOT_FOUND"
+        ? null
+        : await Meeting.findOne({
+            _id: meeting._id,
+            ownerId: userId,
+            status: { $ne: "deleted" },
+          });
+    if (activeOnError) {
+      await MeetingInsights.findOneAndUpdate(
+        { meetingId: meeting._id },
+        {
+          status: "failed",
+          processingError: toSafeInsightsErrorMessage(error),
+        },
+      );
+    }
 
     throw error;
   }

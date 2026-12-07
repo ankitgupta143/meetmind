@@ -94,6 +94,20 @@ export async function applyTranscriptDiarization({ meetingId, userId, force = fa
       diarizationSegments,
     );
 
+    const activeMeeting = await Meeting.findOne({
+      _id: meeting._id,
+      ownerId: userId,
+      status: { $ne: "deleted" },
+    })
+      .select("_id")
+      .lean();
+
+    if (!activeMeeting) {
+      const error = new Error("Meeting not found.");
+      error.code = "MEETING_NOT_FOUND";
+      throw error;
+    }
+
     transcript.segments = mergedSegments;
     await transcript.save();
   }
@@ -108,6 +122,7 @@ export async function applyTranscriptDiarization({ meetingId, userId, force = fa
     await Meeting.updateOne(
       {
         _id: meeting._id,
+        status: { $ne: "deleted" },
         $or: [
           { participants: { $exists: false } },
           { participants: { $size: 0 } },

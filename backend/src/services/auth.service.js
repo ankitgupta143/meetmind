@@ -113,7 +113,7 @@ export async function loginUser({
     throw error;
   }
 
-  if (user.status === "deleted") {
+  if (user.status === "deleted" || user.status === "deleting") {
     const error = new Error(
       "This account has been deleted. Please contact support.",
     );

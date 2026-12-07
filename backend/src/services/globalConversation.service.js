@@ -8,6 +8,52 @@ const MAX_MESSAGE_LENGTH = 2000;
 export const REDACTED_MEETING_ANSWER =
   "[Response removed because a referenced meeting was deleted.]";
 
+async function buildAssistantMessage({ userId, content, sources = [], contextMeetingIds = [] }) {
+  const safeSources = Array.isArray(sources) ? sources : [];
+  const safeContextIds = Array.isArray(contextMeetingIds) ? contextMeetingIds : [];
+  const allReferencedIds = [
+    ...new Set(
+      [...safeSources.map((s) => s?.meetingId), ...safeContextIds]
+        .map((id) => (id ? String(id) : null))
+        .filter((id) => id && mongoose.Types.ObjectId.isValid(id))
+    ),
+  ];
+
+  if (allReferencedIds.length === 0) {
+    return {
+      role: "assistant",
+      content,
+      sources: safeSources,
+      createdAt: new Date(),
+    };
+  }
+
+  const activeMeetings = await Meeting.find({
+    _id: { $in: allReferencedIds },
+    ownerId: userId,
+    status: { $ne: "deleted" },
+  })
+    .select("_id")
+    .lean();
+
+  const activeSet = new Set(activeMeetings.map((m) => String(m._id)));
+  const deletedDuringAnswer = allReferencedIds.some((id) => !activeSet.has(id));
+  const retainedSources = safeSources.filter(
+    (src) => src?.meetingId && activeSet.has(String(src.meetingId))
+  );
+  const retainedContextIds = safeContextIds.filter(
+    (id) => id && activeSet.has(String(id))
+  );
+
+  return {
+    role: "assistant",
+    content: deletedDuringAnswer ? REDACTED_MEETING_ANSWER : content,
+    sources: retainedSources,
+    ...(retainedContextIds.length > 0 ? { contextMeetingIds: retainedContextIds } : {}),
+    createdAt: new Date(),
+  };
+}
+
 /**
  * Validates that an ID is a valid MongoDB ObjectId.
  */
@@ -117,8 +163,11 @@ export async function getConversationById({ userId, conversationId }) {
   const citedIds = [
     ...new Set(
       (conversation.messages || [])
-        .flatMap((m) => m.sources || [])
-        .map((s) => (s?.meetingId ? String(s.meetingId) : null))
+        .flatMap((m) => [
+          ...(m.sources || []).map((s) => s?.meetingId),
+          ...(m.contextMeetingIds || []),
+        ])
+        .map((id) => (id ? String(id) : null))
         .filter((id) => id && mongoose.Types.ObjectId.isValid(id))
     ),
   ];
@@ -133,15 +182,32 @@ export async function getConversationById({ userId, conversationId }) {
       .lean();
     const activeSet = new Set(activeMeetings.map((m) => String(m._id)));
     conversation.messages = (conversation.messages || []).map((msg) => {
-      if (!Array.isArray(msg.sources) || msg.sources.length === 0) return msg;
-      const retainedSources = msg.sources.filter(
-        (src) => src?.meetingId && activeSet.has(String(src.meetingId))
-      );
-      const removedAny = retainedSources.length < msg.sources.length;
+      const hasSources = Array.isArray(msg.sources) && msg.sources.length > 0;
+      const hasContextIds =
+        Array.isArray(msg.contextMeetingIds) && msg.contextMeetingIds.length > 0;
+      if (!hasSources && !hasContextIds) return msg;
+
+      const retainedSources = hasSources
+        ? msg.sources.filter(
+            (src) => src?.meetingId && activeSet.has(String(src.meetingId))
+          )
+        : msg.sources;
+      const retainedContextIds = hasContextIds
+        ? msg.contextMeetingIds.filter(
+            (id) => id && activeSet.has(String(id))
+          )
+        : msg.contextMeetingIds;
+
+      const removedSource = hasSources && retainedSources.length < msg.sources.length;
+      const removedContext =
+        hasContextIds && retainedContextIds.length < msg.contextMeetingIds.length;
+      const removedAny = removedSource || removedContext;
+
       return {
         ...msg,
         ...(removedAny ? { content: REDACTED_MEETING_ANSWER } : {}),
-        sources: retainedSources,
+        ...(hasSources ? { sources: retainedSources } : {}),
+        ...(hasContextIds ? { contextMeetingIds: retainedContextIds } : {}),
       };
     });
   }
@@ -236,12 +302,12 @@ export async function sendConversationMessage({
   const rawAnswer = (aiResult?.message || "").trim();
   const finalContent = rawAnswer || fallbackMessage;
 
-  const assistantMessage = {
-    role: "assistant",
+  const assistantMessage = await buildAssistantMessage({
+    userId,
     content: finalContent,
     sources: aiResult.sources || [],
-    createdAt: new Date(),
-  };
+    contextMeetingIds: aiResult?.context?.meetingIds || [],
+  });
 
   conversation.messages.push(assistantMessage);
 
@@ -384,12 +450,12 @@ export async function streamConversationMessage({
     const rawAnswer = (aiResult?.message || accumulatedText || "").trim();
     const finalContent = rawAnswer || fallbackMessage;
 
-    const assistantMessage = {
-      role: "assistant",
+    const assistantMessage = await buildAssistantMessage({
+      userId,
       content: finalContent,
       sources: aiResult.sources || [],
-      createdAt: new Date(),
-    };
+      contextMeetingIds: aiResult?.context?.meetingIds || [],
+    });
 
     conversation.messages.push(assistantMessage);
 
@@ -515,19 +581,37 @@ export async function scrubMeetingsFromConversations({ ownerId, meetingIds }) {
     return { modifiedCount: 0 };
   }
 
-  const filter = { "messages.sources.meetingId": { $in: validIds } };
-  if (ownerId && mongoose.Types.ObjectId.isValid(ownerId)) {
-    filter.ownerId = new mongoose.Types.ObjectId(ownerId);
-  }
+  const matchCondition = {
+    $or: [
+      { "messages.sources.meetingId": { $in: validIds } },
+      { "messages.contextMeetingIds": { $in: validIds } },
+    ],
+  };
+  const filter =
+    ownerId && mongoose.Types.ObjectId.isValid(ownerId)
+      ? { ownerId: new mongoose.Types.ObjectId(ownerId), ...matchCondition }
+      : matchCondition;
 
   await GlobalConversation.updateMany(
     filter,
     { $set: { "messages.$[msg].content": REDACTED_MEETING_ANSWER } },
-    { arrayFilters: [{ "msg.sources.meetingId": { $in: validIds } }] }
+    {
+      arrayFilters: [
+        {
+          $or: [
+            { "msg.sources.meetingId": { $in: validIds } },
+            { "msg.contextMeetingIds": { $in: validIds } },
+          ],
+        },
+      ],
+    }
   );
 
   const result = await GlobalConversation.updateMany(filter, {
-    $pull: { "messages.$[].sources": { meetingId: { $in: validIds } } },
+    $pull: {
+      "messages.$[].sources": { meetingId: { $in: validIds } },
+      "messages.$[].contextMeetingIds": { $in: validIds },
+    },
   });
 
   return { modifiedCount: result?.modifiedCount ?? 0 };

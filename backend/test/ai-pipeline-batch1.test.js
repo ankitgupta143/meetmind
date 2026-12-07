@@ -815,3 +815,74 @@ test("analyzeLongMeeting preserves late decisions and action items when reduce o
   assert.ok(taskTitles.includes("Early rollout task"));
   assert.ok(taskTitles.includes("Send beta contract"));
 });
+
+test("in-flight transcription and insights stages do not write results if meeting is deleted mid-call", async (t) => {
+  // 1. Deepgram transcription deleted mid-provider call
+  const dgMeetingId = "000000000000000000000041";
+  const meetingDoc = {
+    _id: dgMeetingId,
+    recording: {
+      publicId: "meetmind/meetings/race",
+      deliveryType: "authenticated",
+      resourceType: "video",
+      format: "mp4",
+    },
+  };
+  let dgLookupCount = 0;
+  t.mock.method(Meeting, "findOne", (filter) => {
+    if (filter["recording.publicId"]) return { select: () => ({ lean: async () => meetingDoc }) };
+    dgLookupCount += 1;
+    // Initial lookup passes, post-Deepgram lookup sees meeting deleted
+    return Promise.resolve(dgLookupCount === 1 ? meetingDoc : null);
+  });
+  t.mock.method(cloudinary.utils, "private_download_url", () => "https://api.cloudinary.com/v1_1/test/video/download?signature=race");
+  const transcriptUpsert = t.mock.method(Transcript, "findOneAndUpdate", async () => {
+    throw new Error("Transcript should not be written for deleted meeting");
+  });
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({
+      metadata: { duration: 10 },
+      results: {
+        channels: [{ detected_language: "en", alternatives: [{ transcript: "Hi." }] }],
+        utterances: [{ speaker: 0, start: 0, end: 1, transcript: "Hi." }],
+      },
+    }),
+  );
+
+  await assert.rejects(
+    transcribeMeetingWithDeepgram({ meetingId: dgMeetingId, userId: "owner" }),
+    { code: "MEETING_NOT_FOUND" },
+  );
+  assert.equal(transcriptUpsert.mock.callCount(), 0);
+
+  // 2. Insights generation deleted mid-LLM call
+  let insLookupCount = 0;
+  t.mock.method(Meeting, "findOne", async () => {
+    insLookupCount += 1;
+    return insLookupCount === 1 ? { _id: dgMeetingId, ownerId: "u1", title: "Race" } : null;
+  });
+  t.mock.method(Transcript, "findOne", async () => ({
+    _id: "t-race",
+    meetingId: dgMeetingId,
+    status: "completed",
+    segments: [{ speaker: "S1", startTime: 0, endTime: 5, text: "Hello world." }],
+    rawText: "Hello world.",
+  }));
+  t.mock.method(User, "findById", () => ({ select: () => ({ lean: async () => null }) }));
+  t.mock.method(MeetingInsights, "findOne", async () => null);
+  t.mock.method(MeetingInsights, "create", async (doc) => doc);
+  const insUpsert = t.mock.method(MeetingInsights, "findOneAndUpdate", async () => {
+    throw new Error("Insights should not be written for deleted meeting");
+  });
+  mockFetchHandler = async () =>
+    Response.json({
+      choices: [{ message: { content: JSON.stringify({ summary: { overview: "Hi", keyTakeaways: [] } }) } }],
+    });
+  t.after(() => { mockFetchHandler = null; });
+
+  await assert.rejects(
+    generateMeetingInsights({ meetingId: dgMeetingId, userId: "u1" }),
+    { code: "MEETING_NOT_FOUND" },
+  );
+  assert.equal(insUpsert.mock.callCount(), 0);
+});
