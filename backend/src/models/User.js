@@ -175,6 +175,12 @@ const userSchema = new Schema(
       default: null,
     },
 
+    activeUploads: {
+      type: [{ _id: false, token: String, expiresAt: Date }],
+      default: undefined,
+      select: false,
+    },
+
     // ─────────────────────────────
     // Profile
     // ─────────────────────────────

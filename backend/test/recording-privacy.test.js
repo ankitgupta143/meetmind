@@ -161,7 +161,7 @@ test("a non-owner cannot queue deletion, and the owner gets an immediate cleanup
   await assert.rejects(deleteMeeting({ meetingId, userId: otherId }), { code: "MEETING_NOT_FOUND" });
   assert.equal((await deleteMeeting({ meetingId, userId: ownerId })).cleanupPending, true);
   assert.equal((await deleteMeeting({ meetingId, userId: ownerId })).cleanupPending, true);
-  assert.equal(scrub.mock.callCount(), 4);
+  assert.equal(scrub.mock.callCount(), 2);
   assert.equal(storage.mock.callCount(), 0);
 });
 
@@ -198,7 +198,7 @@ test("failed Cloudinary cleanup retains the deletion job and an idempotent retry
   await processNextMeetingDeletion();
   assert.equal(destroy.mock.callCount(), 2);
   assert.ok(cleanup.every((operation) => operation.mock.callCount() === 1));
-  assert.equal(scrubConversations.mock.callCount(), 2);
+  assert.equal(scrubConversations.mock.callCount(), 1);
   assert.equal(finalize.mock.callCount(), 1);
 });
 

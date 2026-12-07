@@ -2,6 +2,7 @@ import Groq from "groq-sdk";
 import { getRecordingForOwner, openRecording } from "./recording.service.js";
 import { transcribeAndDiarizeRecording } from "./diarization.service.js";
 import { calculateSpeakerStats } from "../utils/calculateSpeakerStats.js";
+import { withActiveMeetingWrite } from "../utils/writeLock.js";
 import Meeting from "../models/Meeting.js";
 import MeetingInsights from "../models/MeetingInsights.js";
 import Transcript from "../models/Transcript.js";
@@ -29,55 +30,52 @@ export async function transcribeMeetingWithDeepgram({ meetingId, userId }) {
   const { segments, rawText, language, durationSeconds } =
     await transcribeAndDiarizeRecording({ meetingId, userId });
 
-  const activeMeeting = await Meeting.findOne({
-    _id: meeting._id,
-    ownerId: userId,
-    status: { $ne: "deleted" },
-  });
-  if (!activeMeeting) {
-    const err = new Error("Meeting not found.");
-    err.code = "MEETING_NOT_FOUND";
-    throw err;
-  }
-
-  const transcriptDoc = await Transcript.findOneAndUpdate(
-    { meetingId: meeting._id },
-    {
-      meetingId: meeting._id,
-      language: language || "en",
-      status: "completed",
-      provider: "deepgram",
-      rawText: rawText || "",
-      completedAt: new Date(),
-      segments,
-    },
-    {
-      new: true,
-      upsert: true,
-      setDefaultsOnInsert: true,
-    },
-  );
-
-  if (durationSeconds > 0) {
-    meeting.durationSeconds = durationSeconds;
-  }
-
   const uniqueSpeakers = Array.from(
     new Set(segments.map((s) => s.speaker).filter(Boolean)),
   );
-  if (
-    uniqueSpeakers.length > 0 &&
-    (!Array.isArray(meeting.participants) || meeting.participants.length === 0)
-  ) {
-    meeting.participants = uniqueSpeakers.map((name) => ({ name }));
-  }
-
-  await meeting.save();
-
   const speakerStats = calculateSpeakerStats(segments);
-  await MeetingInsights.findOneAndUpdate(
-    { meetingId: meeting._id },
-    { $set: { "analytics.speakerStats": speakerStats } },
+
+  const transcriptDoc = await withActiveMeetingWrite(
+    { meetingId: meeting._id, userId },
+    async (activeMeeting) => {
+      const savedTranscript = await Transcript.findOneAndUpdate(
+        { meetingId: activeMeeting._id },
+        {
+          meetingId: activeMeeting._id,
+          language: language || "en",
+          status: "completed",
+          provider: "deepgram",
+          rawText: rawText || "",
+          completedAt: new Date(),
+          segments,
+        },
+        {
+          new: true,
+          upsert: true,
+          setDefaultsOnInsert: true,
+        },
+      );
+
+      if (durationSeconds > 0) {
+        activeMeeting.durationSeconds = durationSeconds;
+      }
+
+      if (
+        uniqueSpeakers.length > 0 &&
+        (!Array.isArray(activeMeeting.participants) || activeMeeting.participants.length === 0)
+      ) {
+        activeMeeting.participants = uniqueSpeakers.map((name) => ({ name }));
+      }
+
+      await activeMeeting.save();
+
+      await MeetingInsights.findOneAndUpdate(
+        { meetingId: activeMeeting._id },
+        { $set: { "analytics.speakerStats": speakerStats } },
+      );
+
+      return savedTranscript;
+    },
   );
 
   return {
@@ -140,62 +138,58 @@ export async function transcribeMeeting({
       response_format: "verbose_json",
     });
 
-  const activeMeeting = await Meeting.findOne({
-    _id: meeting._id,
-    ownerId: userId,
-    status: { $ne: "deleted" },
-  });
-  if (!activeMeeting) {
-    const err = new Error("Meeting not found.");
-    err.code = "MEETING_NOT_FOUND";
-    throw err;
-  }
+  const transcriptDoc = await withActiveMeetingWrite(
+    { meetingId: meeting._id, userId },
+    async (activeMeeting) => {
+      const savedTranscript =
+        await Transcript.findOneAndUpdate(
+          {
+            meetingId: activeMeeting._id,
+          },
+          {
+            meetingId: activeMeeting._id,
 
-  const transcriptDoc =
-    await Transcript.findOneAndUpdate(
-      {
-        meetingId: meeting._id,
-      },
-      {
-        meetingId: meeting._id,
+            language:
+              transcription.language?.toLowerCase() || "en",
 
-        language:
-          transcription.language?.toLowerCase() || "en",
+            status: "completed",
 
-        status: "completed",
+            provider: "groq-whisper",
 
-        provider: "groq-whisper",
+            rawText: transcription.text || "",
 
-        rawText: transcription.text || "",
+            completedAt: new Date(),
 
-        completedAt: new Date(),
+            segments: (transcription.segments || []).map(
+              (segment) => ({
+                speaker: "Speaker 1",
+                startTime: segment.start,
+                endTime: segment.end,
+                text: segment.text?.trim() || "",
+              })
+            ),
+          },
+          {
+            new: true,
+            upsert: true,
+            setDefaultsOnInsert: true,
+          }
+        );
 
-        segments: (transcription.segments || []).map(
-          (segment) => ({
-            speaker: "Speaker 1",
-            startTime: segment.start,
-            endTime: segment.end,
-            text: segment.text?.trim() || "",
-          })
-        ),
-      },
-      {
-        new: true,
-        upsert: true,
-        setDefaultsOnInsert: true,
-      }
-    );
+      console.log(
+        "Transcript saved:",
+        savedTranscript._id
+      );
 
-  console.log(
-    "Transcript saved:",
-    transcriptDoc._id
+      // Keep meeting duration in sync with transcription.
+      activeMeeting.durationSeconds =
+        transcription.duration || 0;
+
+      await activeMeeting.save();
+
+      return savedTranscript;
+    },
   );
-
-  // Keep meeting duration in sync with transcription.
-  meeting.durationSeconds =
-    transcription.duration || 0;
-
-  await meeting.save();
 
   return {
     transcript: transcriptDoc,

@@ -21,10 +21,13 @@ async function buildAssistantMessage({ userId, content, sources = [], contextMee
 
   if (allReferencedIds.length === 0) {
     return {
-      role: "assistant",
-      content,
-      sources: safeSources,
-      createdAt: new Date(),
+      assistantMessage: {
+        role: "assistant",
+        content,
+        sources: safeSources,
+        createdAt: new Date(),
+      },
+      allReferencedIds: [],
     };
   }
 
@@ -46,11 +49,99 @@ async function buildAssistantMessage({ userId, content, sources = [], contextMee
   );
 
   return {
-    role: "assistant",
-    content: deletedDuringAnswer ? REDACTED_MEETING_ANSWER : content,
-    sources: retainedSources,
-    ...(retainedContextIds.length > 0 ? { contextMeetingIds: retainedContextIds } : {}),
-    createdAt: new Date(),
+    assistantMessage: {
+      role: "assistant",
+      content: deletedDuringAnswer ? REDACTED_MEETING_ANSWER : content,
+      sources: retainedSources,
+      ...(retainedContextIds.length > 0 ? { contextMeetingIds: retainedContextIds } : {}),
+      createdAt: new Date(),
+    },
+    allReferencedIds,
+  };
+}
+
+async function persistAssistantMessage({
+  conversation,
+  userId,
+  trimmedMessage,
+  existingUserMessages,
+  content,
+  sources,
+  contextMeetingIds,
+}) {
+  const { assistantMessage, allReferencedIds } = await buildAssistantMessage({
+    userId,
+    content,
+    sources,
+    contextMeetingIds,
+  });
+
+  const shouldRename =
+    existingUserMessages === 0 &&
+    (!conversation.title || conversation.title === "New conversation");
+  const nextTitle = shouldRename
+    ? trimmedMessage.length > 40
+      ? `${trimmedMessage.slice(0, 37)}...`
+      : trimmedMessage
+    : conversation.title;
+  const now = new Date();
+
+  const updatedConversation = await GlobalConversation.findOneAndUpdate(
+    { _id: conversation._id, ownerId: userId },
+    {
+      $push: { messages: assistantMessage },
+      $set: {
+        lastMessageAt: now,
+        ...(shouldRename ? { title: nextTitle } : {}),
+      },
+    },
+    { new: true }
+  );
+
+  const savedDoc = updatedConversation || conversation;
+  let savedAssistantMessage = savedDoc.messages[savedDoc.messages.length - 1] || assistantMessage;
+
+  if (allReferencedIds.length > 0) {
+    const stillActive = await Meeting.find({
+      _id: { $in: allReferencedIds },
+      ownerId: userId,
+      status: { $ne: "deleted" },
+    })
+      .select("_id")
+      .lean();
+    const stillActiveSet = new Set(stillActive.map((m) => String(m._id)));
+    const disappearedIds = allReferencedIds.filter((id) => !stillActiveSet.has(id));
+
+    if (disappearedIds.length > 0) {
+      await scrubMeetingsFromConversations({
+        ownerId: userId,
+        meetingIds: disappearedIds,
+      });
+      savedAssistantMessage = {
+        ...(savedAssistantMessage.toObject ? savedAssistantMessage.toObject() : savedAssistantMessage),
+        content: REDACTED_MEETING_ANSWER,
+        sources: (savedAssistantMessage.sources || []).filter(
+          (src) => src?.meetingId && stillActiveSet.has(String(src.meetingId))
+        ),
+        ...(Array.isArray(savedAssistantMessage.contextMeetingIds)
+          ? {
+              contextMeetingIds: savedAssistantMessage.contextMeetingIds.filter(
+                (id) => id && stillActiveSet.has(String(id))
+              ),
+            }
+          : {}),
+      };
+    }
+  }
+
+  return {
+    savedAssistantMessage,
+    conversationMeta: {
+      _id: savedDoc._id,
+      title: savedDoc.title || nextTitle,
+      lastMessageAt: savedDoc.lastMessageAt || now,
+      updatedAt: savedDoc.updatedAt || now,
+    },
   };
 }
 
@@ -302,40 +393,20 @@ export async function sendConversationMessage({
   const rawAnswer = (aiResult?.message || "").trim();
   const finalContent = rawAnswer || fallbackMessage;
 
-  const assistantMessage = await buildAssistantMessage({
+  const { savedAssistantMessage, conversationMeta } = await persistAssistantMessage({
+    conversation,
     userId,
+    trimmedMessage,
+    existingUserMessages,
     content: finalContent,
     sources: aiResult.sources || [],
     contextMeetingIds: aiResult?.context?.meetingIds || [],
   });
 
-  conversation.messages.push(assistantMessage);
-
-  if (
-    existingUserMessages === 0 &&
-    (!conversation.title || conversation.title === "New conversation")
-  ) {
-    conversation.title =
-      trimmedMessage.length > 40
-        ? `${trimmedMessage.slice(0, 37)}...`
-        : trimmedMessage;
-  }
-
-  conversation.lastMessageAt = new Date();
-  await conversation.save();
-
-  const savedAssistantMessage =
-    conversation.messages[conversation.messages.length - 1];
-
   return {
     userMessage: savedUserMessage,
     assistantMessage: savedAssistantMessage,
-    conversation: {
-      _id: conversation._id,
-      title: conversation.title,
-      lastMessageAt: conversation.lastMessageAt,
-      updatedAt: conversation.updatedAt,
-    },
+    conversation: conversationMeta,
   };
 }
 
@@ -450,39 +521,19 @@ export async function streamConversationMessage({
     const rawAnswer = (aiResult?.message || accumulatedText || "").trim();
     const finalContent = rawAnswer || fallbackMessage;
 
-    const assistantMessage = await buildAssistantMessage({
+    const { savedAssistantMessage, conversationMeta } = await persistAssistantMessage({
+      conversation,
       userId,
+      trimmedMessage,
+      existingUserMessages,
       content: finalContent,
       sources: aiResult.sources || [],
       contextMeetingIds: aiResult?.context?.meetingIds || [],
     });
 
-    conversation.messages.push(assistantMessage);
-
-    if (
-      existingUserMessages === 0 &&
-      (!conversation.title || conversation.title === "New conversation")
-    ) {
-      conversation.title =
-        trimmedMessage.length > 40
-          ? `${trimmedMessage.slice(0, 37)}...`
-          : trimmedMessage;
-    }
-
-    conversation.lastMessageAt = new Date();
-    await conversation.save();
-
-    const savedAssistantMessage =
-      conversation.messages[conversation.messages.length - 1];
-
     sendEvent("done", {
       assistantMessage: savedAssistantMessage,
-      conversation: {
-        _id: conversation._id,
-        title: conversation.title,
-        lastMessageAt: conversation.lastMessageAt,
-        updatedAt: conversation.updatedAt,
-      },
+      conversation: conversationMeta,
     });
 
     res.end();
@@ -592,27 +643,86 @@ export async function scrubMeetingsFromConversations({ ownerId, meetingIds }) {
       ? { ownerId: new mongoose.Types.ObjectId(ownerId), ...matchCondition }
       : matchCondition;
 
-  await GlobalConversation.updateMany(
+  // Single atomic aggregation-pipeline update so answer redaction and reference removal
+  // always happen together with no window where IDs are pulled while unredacted text remains.
+  const result = await GlobalConversation.updateMany(
     filter,
-    { $set: { "messages.$[msg].content": REDACTED_MEETING_ANSWER } },
-    {
-      arrayFilters: [
-        {
-          $or: [
-            { "msg.sources.meetingId": { $in: validIds } },
-            { "msg.contextMeetingIds": { $in: validIds } },
-          ],
+    [
+      {
+        $set: {
+          messages: {
+            $map: {
+              input: "$messages",
+              as: "msg",
+              in: {
+                $let: {
+                  vars: {
+                    hasDeletedSource: {
+                      $gt: [
+                        {
+                          $size: {
+                            $filter: {
+                              input: { $ifNull: ["$$msg.sources", []] },
+                              as: "src",
+                              cond: { $in: ["$$src.meetingId", validIds] },
+                            },
+                          },
+                        },
+                        0,
+                      ],
+                    },
+                    hasDeletedContext: {
+                      $gt: [
+                        {
+                          $size: {
+                            $filter: {
+                              input: { $ifNull: ["$$msg.contextMeetingIds", []] },
+                              as: "cid",
+                              cond: { $in: ["$$cid", validIds] },
+                            },
+                          },
+                        },
+                        0,
+                      ],
+                    },
+                  },
+                  in: {
+                    $cond: [
+                      { $or: ["$$hasDeletedSource", "$$hasDeletedContext"] },
+                      {
+                        $mergeObjects: [
+                          "$$msg",
+                          {
+                            content: REDACTED_MEETING_ANSWER,
+                            sources: {
+                              $filter: {
+                                input: { $ifNull: ["$$msg.sources", []] },
+                                as: "src",
+                                cond: { $not: [{ $in: ["$$src.meetingId", validIds] }] },
+                              },
+                            },
+                            contextMeetingIds: {
+                              $filter: {
+                                input: { $ifNull: ["$$msg.contextMeetingIds", []] },
+                                as: "cid",
+                                cond: { $not: [{ $in: ["$$cid", validIds] }] },
+                              },
+                            },
+                          },
+                        ],
+                      },
+                      "$$msg",
+                    ],
+                  },
+                },
+              },
+            },
+          },
         },
-      ],
-    }
+      },
+    ],
+    { updatePipeline: true }
   );
-
-  const result = await GlobalConversation.updateMany(filter, {
-    $pull: {
-      "messages.$[].sources": { meetingId: { $in: validIds } },
-      "messages.$[].contextMeetingIds": { $in: validIds },
-    },
-  });
 
   return { modifiedCount: result?.modifiedCount ?? 0 };
 }

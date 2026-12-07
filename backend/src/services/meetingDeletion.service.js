@@ -12,7 +12,16 @@ export async function processNextMeetingDeletion() {
   const lease = randomUUID();
   const now = new Date();
   const meeting = await Meeting.findOneAndUpdate(
-    { status: "deleted", deletionRetryAt: { $lte: now } },
+    {
+      status: "deleted",
+      deletionRetryAt: { $lte: now },
+      activeWrites: { $not: { $elemMatch: { expiresAt: { $gt: now } } } },
+      $or: [
+        { processingStatus: { $ne: "processing" } },
+        { processingLeaseUntil: null },
+        { processingLeaseUntil: { $lte: now } },
+      ],
+    },
     {
       $set: { deletionRetryAt: new Date(now.getTime() + 5 * 60_000), deletionLease: lease },
       $inc: { deletionAttempts: 1 },

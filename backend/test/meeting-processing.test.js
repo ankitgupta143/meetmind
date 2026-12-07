@@ -177,6 +177,12 @@ test("transcription saves the transcript and duration without completing the mee
     if (filter["recording.publicId"]) return { select: () => ({ lean: async () => meeting }) };
     return Promise.resolve(meeting);
   });
+  t.mock.method(Meeting, "findOneAndUpdate", async (filter) => {
+    assert.equal(filter.ownerId, "owner");
+    assert.equal(filter.status.$ne, "deleted");
+    return meeting;
+  });
+  t.mock.method(Meeting, "updateOne", async () => ({ matchedCount: 1 }));
   t.mock.method(cloudinary.utils, "private_download_url", () => recordingUrl);
   const transcript = t.mock.method(Transcript, "findOneAndUpdate", async (filter, data, options) => {
     assert.equal(filter.meetingId, meetingId);

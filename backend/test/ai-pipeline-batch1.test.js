@@ -106,12 +106,15 @@ test("generateMeetingInsights runs map-reduce across long transcripts and preser
   const formatted = formatTranscriptForInsights({ segments });
   assert.ok(formatted.length > 11_000, "Fixture must exceed single-chunk limit");
 
-  t.mock.method(Meeting, "findOne", async () => ({
+  const meetingDoc = {
     _id: "m1",
     ownerId: "u1",
     title: "Long Launch Sync",
     durationSeconds: 2415,
-  }));
+  };
+  t.mock.method(Meeting, "findOne", async () => meetingDoc);
+  t.mock.method(Meeting, "findOneAndUpdate", async () => meetingDoc);
+  t.mock.method(Meeting, "updateOne", async () => ({ matchedCount: 1 }));
   t.mock.method(Transcript, "findOne", async () => ({
     _id: "t1",
     meetingId: "m1",
@@ -307,6 +310,8 @@ test("transcribeMeetingWithDeepgram stores single-pass transcript, duration, spe
     if (filter["recording.publicId"]) return { select: () => ({ lean: async () => meeting }) };
     return Promise.resolve(meeting);
   });
+  t.mock.method(Meeting, "findOneAndUpdate", async () => meeting);
+  t.mock.method(Meeting, "updateOne", async () => ({ matchedCount: 1 }));
   t.mock.method(cloudinary.utils, "private_download_url", () => recordingUrl);
 
   let savedTranscript = null;
@@ -359,12 +364,15 @@ test("formatTranscriptForInsights coalesces consecutive turns from the same spea
 });
 
 test("generateMeetingInsights recovers from transient 429 rate limits inside chunk processing", async (t) => {
-  t.mock.method(Meeting, "findOne", async () => ({
+  const m429 = {
     _id: "m-429",
     ownerId: "u1",
     title: "Rate limit recovery",
     durationSeconds: 120,
-  }));
+  };
+  t.mock.method(Meeting, "findOne", async () => m429);
+  t.mock.method(Meeting, "findOneAndUpdate", async () => m429);
+  t.mock.method(Meeting, "updateOne", async () => ({ matchedCount: 1 }));
   t.mock.method(Transcript, "findOne", async () => ({
     _id: "t-429",
     meetingId: "m-429",
@@ -414,12 +422,15 @@ test("generateMeetingInsights recovers from transient 429 rate limits inside chu
 });
 
 test("generateMeetingInsights recovers from Groq 400 json_validate_failed by falling back cleanly", async (t) => {
-  t.mock.method(Meeting, "findOne", async () => ({
+  const mJvf = {
     _id: "m-jvf",
     ownerId: "u1",
     title: "JSON validate fallback",
     durationSeconds: 120,
-  }));
+  };
+  t.mock.method(Meeting, "findOne", async () => mJvf);
+  t.mock.method(Meeting, "findOneAndUpdate", async () => mJvf);
+  t.mock.method(Meeting, "updateOne", async () => ({ matchedCount: 1 }));
   t.mock.method(Transcript, "findOne", async () => ({
     _id: "t-jvf",
     meetingId: "m-jvf",
@@ -548,12 +559,15 @@ test("generateMeetingInsights fails the meeting and sanitizes stored processingE
     text: `Detailed engineering segment ${i} discussing API latency and database indexing.`,
   }));
 
-  t.mock.method(Meeting, "findOne", async () => ({
+  const mPartial = {
     _id: "m-partial",
     ownerId: "u1",
     title: "Partial Fail Check",
     durationSeconds: 2200,
-  }));
+  };
+  t.mock.method(Meeting, "findOne", async () => mPartial);
+  t.mock.method(Meeting, "findOneAndUpdate", async () => mPartial);
+  t.mock.method(Meeting, "updateOne", async () => ({ matchedCount: 1 }));
   t.mock.method(Transcript, "findOne", async () => ({
     _id: "t-partial",
     meetingId: "m-partial",
@@ -678,6 +692,7 @@ test("upload cap and diarization stage align cleanly when Deepgram is unconfigur
   assert.equal(getMaxMeetingUploadBytes(), 25 * 1024 * 1024);
 
   t.mock.method(Meeting, "findOne", () => ({ select: () => ({ lean: async () => ({ _id: "m-fb" }) }) }));
+  t.mock.method(Meeting, "findOneAndUpdate", async () => ({ _id: "m-fb" }));
   t.mock.method(Meeting, "updateOne", async () => ({ matchedCount: 1 }));
   t.mock.method(MeetingInsights, "findOneAndUpdate", async () => ({}));
   t.mock.method(Transcript, "findOne", async () => ({
@@ -734,12 +749,15 @@ test("analyzeLongMeeting preserves late decisions and action items when reduce o
     text: "Final late decision: Lock pricing before beta and assign Sara to send contract.",
   });
 
-  t.mock.method(Meeting, "findOne", async () => ({
+  const mMerge = {
     _id: "m-merge",
     ownerId: "u1",
     title: "Merge Coverage Check",
     durationSeconds: 2410,
-  }));
+  };
+  t.mock.method(Meeting, "findOne", async () => mMerge);
+  t.mock.method(Meeting, "findOneAndUpdate", async () => mMerge);
+  t.mock.method(Meeting, "updateOne", async () => ({ matchedCount: 1 }));
   t.mock.method(Transcript, "findOne", async () => ({
     _id: "t-merge",
     meetingId: "m-merge",
@@ -828,13 +846,17 @@ test("in-flight transcription and insights stages do not write results if meetin
       format: "mp4",
     },
   };
-  let dgLookupCount = 0;
   t.mock.method(Meeting, "findOne", (filter) => {
     if (filter["recording.publicId"]) return { select: () => ({ lean: async () => meetingDoc }) };
-    dgLookupCount += 1;
-    // Initial lookup passes, post-Deepgram lookup sees meeting deleted
-    return Promise.resolve(dgLookupCount === 1 ? meetingDoc : null);
+    return Promise.resolve(meetingDoc);
   });
+  let dgReserveCount = 0;
+  t.mock.method(Meeting, "findOneAndUpdate", async () => {
+    dgReserveCount += 1;
+    // Deepgram deleted mid-call -> write lock returns null
+    return null;
+  });
+  t.mock.method(Meeting, "updateOne", async () => ({ matchedCount: 1 }));
   t.mock.method(cloudinary.utils, "private_download_url", () => "https://api.cloudinary.com/v1_1/test/video/download?signature=race");
   const transcriptUpsert = t.mock.method(Transcript, "findOneAndUpdate", async () => {
     throw new Error("Transcript should not be written for deleted meeting");
@@ -853,14 +875,19 @@ test("in-flight transcription and insights stages do not write results if meetin
     transcribeMeetingWithDeepgram({ meetingId: dgMeetingId, userId: "owner" }),
     { code: "MEETING_NOT_FOUND" },
   );
+  assert.equal(dgReserveCount, 1);
   assert.equal(transcriptUpsert.mock.callCount(), 0);
 
   // 2. Insights generation deleted mid-LLM call
-  let insLookupCount = 0;
-  t.mock.method(Meeting, "findOne", async () => {
-    insLookupCount += 1;
-    return insLookupCount === 1 ? { _id: dgMeetingId, ownerId: "u1", title: "Race" } : null;
+  const mRace = { _id: dgMeetingId, ownerId: "u1", title: "Race" };
+  t.mock.method(Meeting, "findOne", async () => mRace);
+  let insLockCount = 0;
+  t.mock.method(Meeting, "findOneAndUpdate", async () => {
+    insLockCount += 1;
+    // First lock (before LLM, setting processing) succeeds; final lock (after LLM) sees deleted
+    return insLockCount === 1 ? mRace : null;
   });
+  t.mock.method(Meeting, "updateOne", async () => ({ matchedCount: 1 }));
   t.mock.method(Transcript, "findOne", async () => ({
     _id: "t-race",
     meetingId: dgMeetingId,

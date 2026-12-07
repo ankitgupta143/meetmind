@@ -449,7 +449,24 @@ export async function cleanupDeletingUserAccount(user) {
 
   await Promise.all(cleanupTasks);
 
-  // Final sweep for any upload that finished inserting right before status flipped to "deleting".
+  // Coordinate with any concurrent upload still between active check and Meeting.create().
+  let hasLiveUpload = Boolean(
+    await User.exists({
+      _id: user._id,
+      activeUploads: { $elemMatch: { expiresAt: { $gt: new Date() } } },
+    })
+  );
+  for (let attempt = 0; attempt < 3 && hasLiveUpload; attempt++) {
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    hasLiveUpload = Boolean(
+      await User.exists({
+        _id: user._id,
+        activeUploads: { $elemMatch: { expiresAt: { $gt: new Date() } } },
+      })
+    );
+  }
+
+  // Final sweep for any upload that settled right before status flipped to "deleting".
   const lateMeetings = await Meeting.find({
     ownerId: user._id,
     status: { $ne: "deleted" },
@@ -475,10 +492,21 @@ export async function cleanupDeletingUserAccount(user) {
     ]);
   }
 
+  if (hasLiveUpload) {
+    // Keep account locked in `status: "deleting"` until the in-flight upload finishes
+    // or its lease expires, then let `processNextAccountDeletion()` finalize removal.
+    return {
+      deleted: true,
+      cleanupPending: true,
+      meetingsQueuedForCleanup: meetingIds.length + lateMeetings.length,
+    };
+  }
+
   await User.deleteOne({ _id: user._id });
 
   return {
     deleted: true,
+    cleanupPending: false,
     meetingsQueuedForCleanup: meetingIds.length + lateMeetings.length,
   };
 }

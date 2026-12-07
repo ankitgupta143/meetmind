@@ -78,9 +78,11 @@ export async function processNextMeeting() {
     return result.matchedCount > 0;
   }
 
+  let deletedMidJob = false;
   try {
     const owner = await User.findById(meeting.ownerId).select("status").lean();
     if (owner?.status && owner.status !== "active") {
+      deletedMidJob = true;
       return true;
     }
     if (meeting.processingAttempts > MAX_ATTEMPTS) {
@@ -109,6 +111,9 @@ export async function processNextMeeting() {
     });
     if (result.matchedCount) await notify(meeting, true);
   } catch (error) {
+    if (error?.code === "MEETING_NOT_FOUND") {
+      deletedMidJob = true;
+    }
     const status = error.status ?? error.statusCode;
     const requestId =
       error?.headers?.get?.("x-request-id") || error?.request_id || "n/a";
@@ -155,6 +160,12 @@ export async function processNextMeeting() {
     if (result.matchedCount && !retry) await notify(meeting, false);
   } finally {
     clearInterval(heartbeat);
+    if (deletedMidJob) {
+      await Meeting.updateOne(
+        { _id: meeting._id, status: "deleted", processingLeaseId: leaseId },
+        { $unset: { processingLeaseId: "", processingLeaseUntil: "" } },
+      ).catch(() => {});
+    }
   }
   return true;
 }

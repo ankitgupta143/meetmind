@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import mongoose from "mongoose";
 import Meeting from "../models/Meeting.js";
 import User from "../models/User.js";
@@ -111,10 +112,18 @@ export async function createMeeting({ userId, file }) {
     throw error;
   }
 
-  const activeUserBeforeUpload = await User.findOne({
-    _id: userId,
-    status: "active",
-  })
+  const uploadToken = randomUUID();
+  const uploadLeaseUntil = new Date(Date.now() + 5 * 60_000);
+  const activeUserBeforeUpload = await User.findOneAndUpdate(
+    {
+      _id: userId,
+      status: "active",
+    },
+    {
+      $push: { activeUploads: { token: uploadToken, expiresAt: uploadLeaseUntil } },
+    },
+    { new: true }
+  )
     .select("_id")
     .lean();
 
@@ -124,15 +133,16 @@ export async function createMeeting({ userId, file }) {
     throw error;
   }
 
-  const mediaSource = file.path || file.buffer;
-  const result = await uploadMeetingToCloudinary(mediaSource, {
-    folder: "meetmind/meetings",
-    resource_type: "video",
-  });
-
-  const title = file.originalname.replace(/\.[^/.]+$/, "").trim();
-
+  let result = null;
   try {
+    const mediaSource = file.path || file.buffer;
+    result = await uploadMeetingToCloudinary(mediaSource, {
+      folder: "meetmind/meetings",
+      resource_type: "video",
+    });
+
+    const title = file.originalname.replace(/\.[^/.]+$/, "").trim();
+
     if (result.type !== "authenticated" || !result.public_id || !result.format || !result.resource_type) {
       const error = new Error("Private recording storage could not be confirmed.");
       error.code = "RECORDING_STORAGE_UNAVAILABLE";
@@ -172,36 +182,11 @@ export async function createMeeting({ userId, file }) {
       }
     });
 
-    // Re-check after insert in case account deletion started right as Meeting.create ran.
-    const activeUserAfterCreate = await User.findOne({
-      _id: userId,
-      status: "active",
-    })
-      .select("_id")
-      .lean();
-
-    if (!activeUserAfterCreate) {
-      await Meeting.updateOne(
-        { _id: meeting._id },
-        {
-          $set: {
-            status: "deleted",
-            deletionRetryAt: new Date(),
-            deletionAttempts: 0,
-          },
-        }
-      );
-      const error = new Error("User account no longer exists.");
-      error.code = "USER_DELETED";
-      throw error;
-    }
-
     return meeting;
   } catch (error) {
-    // If MongoDB creation fails after Cloudinary succeeds,
-    // remove the uploaded recording so we don't leave
-    // an orphaned file in Cloudinary.
-    if (result.public_id) {
+    // If MongoDB creation fails or user was deleting after Cloudinary succeeded,
+    // remove the uploaded recording so we don't leave an orphaned file in Cloudinary.
+    if (result?.public_id) {
       try {
         await deleteMeetingFromCloudinary({
           publicId: result.public_id,
@@ -214,6 +199,11 @@ export async function createMeeting({ userId, file }) {
     }
 
     throw error;
+  } finally {
+    await User.updateOne(
+      { _id: userId },
+      { $pull: { activeUploads: { token: uploadToken } } }
+    ).catch(() => {});
   }
 }
 

@@ -89,10 +89,13 @@ test("scrubMeetingsFromConversations redacts saved answers, pulls deleted citati
     meetingIds: [deletedMeetingId],
   });
   assert.equal(scrubResult.modifiedCount, 2);
-  assert.equal(updateMock.mock.callCount(), 2);
-  assert.equal(updateCalls[0].update.$set["messages.$[msg].content"], REDACTED_MEETING_ANSWER);
-  assert.ok(updateCalls[1].update.$pull["messages.$[].sources"].meetingId.$in.some((id) => String(id) === deletedMeetingId));
-  assert.ok(updateCalls[1].update.$pull["messages.$[].contextMeetingIds"].$in.some((id) => String(id) === deletedMeetingId));
+  assert.equal(updateMock.mock.callCount(), 1);
+  assert.equal(updateCalls[0].options?.updatePipeline, true);
+  assert.ok(Array.isArray(updateCalls[0].update));
+  assert.equal(
+    updateCalls[0].update[0].$set.messages.$map.in.$let.in.$cond[1].$mergeObjects[1].content,
+    REDACTED_MEETING_ANSWER
+  );
 
   t.mock.method(GlobalConversation, "findOne", () => ({
     lean: async () => ({
@@ -365,6 +368,7 @@ test("deleteAccountSchema and deleteUserAccount enforce confirmation/password an
     return { modifiedCount: 1 };
   });
   const deletedUser = t.mock.method(User, "deleteOne", async () => ({ deletedCount: 1 }));
+  t.mock.method(User, "exists", async () => null);
 
   const req = {
     user: { id: userId },
@@ -453,6 +457,7 @@ test("processNextAccountDeletion resumes interrupted deleting accounts", async (
     t.mock.method(model, "deleteMany", async () => ({ deletedCount: 0 }));
   }
   const deletedUser = t.mock.method(User, "deleteOne", async () => ({ deletedCount: 1 }));
+  t.mock.method(User, "exists", async () => null);
 
   assert.equal(await processNextAccountDeletion(), true);
   assert.equal(deletedUser.mock.callCount(), 1);
@@ -500,16 +505,24 @@ test("reconcileOAuthUser blocks accounts marked deleting without creating a sess
 });
 
 test("createMeeting aborts and cleans up Cloudinary if account begins deleting mid-upload", async (t) => {
-  let activeCheckCount = 0;
-  t.mock.method(User, "findOne", () => ({
+  let releasedToken = null;
+  t.mock.method(User, "findOneAndUpdate", (_filter, update) => ({
     select: () => ({
       lean: async () => {
-        activeCheckCount += 1;
-        // First check before upload passes; post-upload check sees account deleting
-        return activeCheckCount === 1 ? { _id: userId } : null;
+        releasedToken = update.$push.activeUploads.token;
+        return { _id: userId };
       },
     }),
   }));
+  t.mock.method(User, "findOne", () => ({
+    select: () => ({
+      lean: async () => null, // Post-upload check sees account deleting
+    }),
+  }));
+  const pullUploadMock = t.mock.method(User, "updateOne", async (_filter, update) => {
+    assert.equal(update.$pull.activeUploads.token, releasedToken);
+    return { modifiedCount: 1 };
+  });
 
   t.mock.method(cloudinary.uploader, "upload_stream", (_opts, cb) => {
     return new Writable({
@@ -549,5 +562,38 @@ test("createMeeting aborts and cleans up Cloudinary if account begins deleting m
     { code: "USER_DELETED" }
   );
   assert.equal(meetingCreate.mock.callCount(), 0);
+  assert.equal(pullUploadMock.mock.callCount(), 1);
   assert.ok(destroyCalls.includes("meetmind/meetings/orphan-check"));
+});
+
+test("processNextMeetingDeletion waits for active writes and cleanupDeletingUserAccount defers while upload is live", async (t) => {
+  const { processNextMeetingDeletion } = await import("../src/services/meetingDeletion.service.js");
+  const { cleanupDeletingUserAccount } = await import("../src/services/user.service.js");
+
+  let claimFilter = null;
+  t.mock.method(Meeting, "findOneAndUpdate", (filter) => {
+    claimFilter = filter;
+    return { select: () => ({ lean: async () => null }) };
+  });
+  assert.equal(await processNextMeetingDeletion(), false);
+  assert.ok(claimFilter.activeWrites.$not.$elemMatch.expiresAt.$gt instanceof Date);
+  assert.ok(Array.isArray(claimFilter.$or));
+
+  t.mock.method(Meeting, "find", () => ({
+    select: () => ({
+      lean: async () => [],
+    }),
+  }));
+  for (const model of [Session, Integration, Notification, GlobalConversation]) {
+    t.mock.method(model, "deleteMany", async () => ({ deletedCount: 0 }));
+  }
+  t.mock.method(User, "exists", async () => ({ _id: userId }));
+  const deletedUser = t.mock.method(User, "deleteOne", async () => {
+    throw new Error("Should not remove user while an active upload reservation exists");
+  });
+
+  const result = await cleanupDeletingUserAccount({ _id: userId, avatar: null });
+  assert.equal(result.deleted, true);
+  assert.equal(result.cleanupPending, true);
+  assert.equal(deletedUser.mock.callCount(), 0);
 });

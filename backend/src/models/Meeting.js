@@ -122,6 +122,11 @@ const meetingSchema = new Schema(
     deletionRetryAt: { type: Date, select: false },
     deletionAttempts: { type: Number, select: false },
     deletionLease: { type: String, select: false },
+    activeWrites: {
+      type: [{ _id: false, token: String, expiresAt: Date }],
+      default: undefined,
+      select: false,
+    },
 
     isFavorite: {
       type: Boolean,

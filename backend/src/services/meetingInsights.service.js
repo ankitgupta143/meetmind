@@ -4,6 +4,7 @@ import Transcript from "../models/Transcript.js";
 import MeetingInsights from "../models/MeetingInsights.js";
 import { calculateSpeakerStats } from "../utils/calculateSpeakerStats.js";
 import { getUserAiSettings } from "../utils/aiSettings.js";
+import { withActiveMeetingWrite } from "../utils/writeLock.js";
 
 const groq = new Groq({
   apiKey: process.env.GROQ_API_KEY,
@@ -769,22 +770,24 @@ export async function generateMeetingInsights({
     return total + duration;
   }, 0);
 
-  const existingInsights = await MeetingInsights.findOne({
-    meetingId: meeting._id,
-  });
-
-  if (existingInsights) {
-    existingInsights.status = "processing";
-    existingInsights.processingError = null;
-    await existingInsights.save();
-  } else {
-    await MeetingInsights.create({
+  await withActiveMeetingWrite({ meetingId: meeting._id, userId }, async () => {
+    const existingInsights = await MeetingInsights.findOne({
       meetingId: meeting._id,
-      status: "processing",
-      provider: "groq",
-      model: activeModel,
     });
-  }
+
+    if (existingInsights) {
+      existingInsights.status = "processing";
+      existingInsights.processingError = null;
+      await existingInsights.save();
+    } else {
+      await MeetingInsights.create({
+        meetingId: meeting._id,
+        status: "processing",
+        provider: "groq",
+        model: activeModel,
+      });
+    }
+  });
 
   try {
     const formattedTranscript = formatTranscriptForInsights(transcript);
@@ -821,66 +824,57 @@ export async function generateMeetingInsights({
 
     const sanitized = sanitizeInsightsPayload(rawInsights, aiSettings);
 
-    const activeMeeting = await Meeting.findOne({
-      _id: meeting._id,
-      ownerId: userId,
-      status: { $ne: "deleted" },
-    });
-    if (!activeMeeting) {
-      const err = new Error("Meeting not found.");
-      err.code = "MEETING_NOT_FOUND";
-      throw err;
-    }
-
-    const updatedInsights = await MeetingInsights.findOneAndUpdate(
-      { meetingId: meeting._id },
-      {
-        meetingId: meeting._id,
-        status: "completed",
-        provider: "groq",
-        model: activeModel,
-        processingError: null,
-        generatedAt: new Date(),
-        summary: sanitized.summary,
-        actionItems: sanitized.actionItems,
-        decisions: sanitized.decisions,
-        risks: sanitized.risks,
-        timeline: sanitized.timeline,
-        analytics: {
-          totalDurationSeconds: meeting.durationSeconds || 0,
-          messageCount,
-          wordCount,
-          totalTalkTimeSeconds,
-          speakerStats: aiSettings.autoAnalytics ? resolvedSpeakerStats : [],
-          sentiment: sanitized.analytics.sentiment,
-          topics: sanitized.analytics.topics,
-        },
-      },
-      {
-        new: true,
-        upsert: true,
-        setDefaultsOnInsert: true,
-      },
+    const updatedInsights = await withActiveMeetingWrite(
+      { meetingId: meeting._id, userId },
+      async (activeMeeting) =>
+        MeetingInsights.findOneAndUpdate(
+          { meetingId: activeMeeting._id },
+          {
+            meetingId: activeMeeting._id,
+            status: "completed",
+            provider: "groq",
+            model: activeModel,
+            processingError: null,
+            generatedAt: new Date(),
+            summary: sanitized.summary,
+            actionItems: sanitized.actionItems,
+            decisions: sanitized.decisions,
+            risks: sanitized.risks,
+            timeline: sanitized.timeline,
+            analytics: {
+              totalDurationSeconds: meeting.durationSeconds || 0,
+              messageCount,
+              wordCount,
+              totalTalkTimeSeconds,
+              speakerStats: aiSettings.autoAnalytics ? resolvedSpeakerStats : [],
+              sentiment: sanitized.analytics.sentiment,
+              topics: sanitized.analytics.topics,
+            },
+          },
+          {
+            new: true,
+            upsert: true,
+            setDefaultsOnInsert: true,
+          },
+        ),
     );
 
     return updatedInsights;
   } catch (error) {
-    const activeOnError =
-      error?.code === "MEETING_NOT_FOUND"
-        ? null
-        : await Meeting.findOne({
-            _id: meeting._id,
-            ownerId: userId,
-            status: { $ne: "deleted" },
-          });
-    if (activeOnError) {
-      await MeetingInsights.findOneAndUpdate(
-        { meetingId: meeting._id },
-        {
-          status: "failed",
-          processingError: toSafeInsightsErrorMessage(error),
-        },
-      );
+    if (error?.code !== "MEETING_NOT_FOUND") {
+      try {
+        await withActiveMeetingWrite({ meetingId: meeting._id, userId }, async () => {
+          await MeetingInsights.findOneAndUpdate(
+            { meetingId: meeting._id },
+            {
+              status: "failed",
+              processingError: toSafeInsightsErrorMessage(error),
+            },
+          );
+        });
+      } catch {
+        // Meeting was deleted concurrently; skip recreating insights failure state.
+      }
     }
 
     throw error;

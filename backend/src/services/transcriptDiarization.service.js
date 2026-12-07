@@ -4,6 +4,7 @@ import { matchTranscriptSpeakers } from "../utils/matchTranscriptSpeakers.js";
 import { diarizeMeeting } from "./diarization.service.js";
 import MeetingInsights from "../models/MeetingInsights.js";
 import { calculateSpeakerStats } from "../utils/calculateSpeakerStats.js";
+import { withActiveMeetingWrite } from "../utils/writeLock.js";
 
 export async function previewTranscriptDiarization({ meetingId, userId }) {
   const meeting = await Meeting.findOne({
@@ -94,22 +95,10 @@ export async function applyTranscriptDiarization({ meetingId, userId, force = fa
       diarizationSegments,
     );
 
-    const activeMeeting = await Meeting.findOne({
-      _id: meeting._id,
-      ownerId: userId,
-      status: { $ne: "deleted" },
-    })
-      .select("_id")
-      .lean();
-
-    if (!activeMeeting) {
-      const error = new Error("Meeting not found.");
-      error.code = "MEETING_NOT_FOUND";
-      throw error;
-    }
-
-    transcript.segments = mergedSegments;
-    await transcript.save();
+    await withActiveMeetingWrite({ meetingId: meeting._id, userId }, async () => {
+      transcript.segments = mergedSegments;
+      await transcript.save();
+    });
   }
 
   const speakerStats = calculateSpeakerStats(mergedSegments);
@@ -118,34 +107,36 @@ export async function applyTranscriptDiarization({ meetingId, userId, force = fa
     new Set(mergedSegments.map((s) => s.speaker).filter(Boolean)),
   );
 
-  if (uniqueSpeakers.length > 0) {
-    await Meeting.updateOne(
+  await withActiveMeetingWrite({ meetingId: meeting._id, userId }, async () => {
+    if (uniqueSpeakers.length > 0) {
+      await Meeting.updateOne(
+        {
+          _id: meeting._id,
+          status: { $ne: "deleted" },
+          $or: [
+            { participants: { $exists: false } },
+            { participants: { $size: 0 } },
+          ],
+        },
+        {
+          $set: {
+            participants: uniqueSpeakers.map((name) => ({ name })),
+          },
+        },
+      );
+    }
+
+    await MeetingInsights.findOneAndUpdate(
       {
-        _id: meeting._id,
-        status: { $ne: "deleted" },
-        $or: [
-          { participants: { $exists: false } },
-          { participants: { $size: 0 } },
-        ],
+        meetingId: meeting._id,
       },
       {
         $set: {
-          participants: uniqueSpeakers.map((name) => ({ name })),
+          "analytics.speakerStats": speakerStats,
         },
       },
     );
-  }
-
-  await MeetingInsights.findOneAndUpdate(
-    {
-      meetingId: meeting._id,
-    },
-    {
-      $set: {
-        "analytics.speakerStats": speakerStats,
-      },
-    },
-  );
+  });
 
   return {
     transcriptId: transcript._id,
