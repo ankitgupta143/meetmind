@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { UploadCloud, FileAudio, FileVideo, Sparkles } from "lucide-react";
+import { AlertCircle, UploadCloud, FileAudio, FileVideo } from "lucide-react";
 import { UPLOAD_STEPS } from "@/constants/upload";
 import api from "@/lib/api";
 import { useUploadModal } from "@/context/UploadModalContext";
+import { MeetMindLoaderMark } from "@/components/ui/loading-state";
 
 export default function UploadProgress({
   file,
@@ -44,11 +45,10 @@ export default function UploadProgress({
         const response = await api.post("/meetings", formData, {
           headers: { "Content-Type": "multipart/form-data" },
           onUploadProgress: (event) => {
-            if (!event.total) return;
-            const percentage = Math.round(
-              (event.loaded * 100) / event.total
-            );
-            setProgress(percentage);
+            if (!mounted.current || !event.total) return;
+            setProgress(event.loaded >= event.total
+              ? 100
+              : Math.floor((event.loaded * 100) / event.total));
           },
         });
 
@@ -81,6 +81,8 @@ export default function UploadProgress({
   }, [file, setMeeting, setStep, setUploadVersion]);
 
   const isVideo = file?.type?.startsWith("video");
+  const isFinalizing = progress === 100 && !error;
+  const heading = error ? "Upload failed" : isFinalizing ? "Preparing your recording…" : "Uploading recording…";
 
   const formatSize = (bytes) => {
     if (!bytes) return "0 MB";
@@ -90,17 +92,27 @@ export default function UploadProgress({
   return (
     <div className="p-6 sm:p-10">
       <div className="text-center">
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-tr from-indigo-600 to-violet-600 text-white shadow-lg shadow-indigo-600/30">
-          <UploadCloud size={28} className="animate-pulse" />
+        <div className="mx-auto flex min-h-16 items-center justify-center">
+          {isFinalizing ? (
+            <MeetMindLoaderMark size="large" />
+          ) : (
+            <span className="flex size-16 items-center justify-center rounded-2xl bg-primary/15 text-primary" aria-hidden="true">
+              {error ? <AlertCircle size={28} /> : <UploadCloud size={28} className="motion-safe:animate-pulse" />}
+            </span>
+          )}
         </div>
 
-        <h2 className="mt-5 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-          Uploading Recording
+        <h2 role="status" className="mt-5 text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
+          {heading}
         </h2>
 
-        <p className="mt-1 text-xs text-slate-400">
-          Keep this window open until the recording is uploaded.
-        </p>
+        {!error && (
+          <p className="mt-1 text-xs text-muted-foreground">
+            {isFinalizing
+              ? "Your device sent the file. MeetMind is saving it before transcription begins."
+              : "Keep this window open until the recording is uploaded."}
+          </p>
+        )}
       </div>
 
       <div className="mt-8 rounded-[2rem] border border-white/[0.08] bg-slate-900/40 p-6 backdrop-blur-xl">
@@ -124,7 +136,7 @@ export default function UploadProgress({
           </div>
 
           <span className="font-mono text-xs font-bold text-indigo-400">
-            {progress}%
+            {isFinalizing ? "File sent" : `${progress}%`}
           </span>
         </div>
 
@@ -137,7 +149,7 @@ export default function UploadProgress({
         </div>
 
         <div className="mt-3 flex items-center justify-between text-[11px] text-slate-400 font-mono">
-          <span>{error ? "Upload Failed" : "Streaming bytes..."}</span>
+          <span>{error ? "Upload failed" : isFinalizing ? "Waiting for confirmation…" : "Sending file…"}</span>
           <span>
             {((file?.size * progress) / 100 / 1024 / 1024).toFixed(1)} / {formatSize(file?.size)}
           </span>
@@ -145,7 +157,7 @@ export default function UploadProgress({
 
         {error && (
           <div className="mt-5 space-y-3">
-            <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-300">
+            <div role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-300">
               {error}
             </div>
 
