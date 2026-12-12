@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 
-import MeetingSidebar from "./MeetingSidebar";
+import MeetingSectionNav from "./MeetingSectionNav";
 import AISummary from "./AISummary";
 import Transcript from "./Transcript";
 import ActionItems from "./ActionItems";
@@ -70,12 +70,12 @@ export default function MeetingWorkspace({
 
   return (
     <MeetingAudioProvider meeting={meeting}>
-      <div className="grid min-w-0 gap-4 xl:gap-6 xl:grid-cols-[280px_minmax(0,1fr)]">
+      <div className="min-w-0 space-y-4">
         <MeetingAudioPlayer />
 
-        <MeetingSidebar
+        <MeetingSectionNav
           activeTab={activeTab}
-          setActiveTab={setActiveTab}
+          onChange={setActiveTab}
           insights={insights}
         />
 
@@ -97,7 +97,6 @@ export default function MeetingWorkspace({
           </AnimatePresence>
         </section>
       </div>
-
     </MeetingAudioProvider>
   );
 }

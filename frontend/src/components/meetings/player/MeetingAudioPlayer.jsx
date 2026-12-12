@@ -101,7 +101,7 @@ export default function MeetingAudioPlayer() {
       initial={{ opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, ease: MOTION_EASE }}
-      className="w-full min-w-0 xl:col-span-full"
+      className="w-full min-w-0"
     >
       <div className="relative rounded-xl sm:rounded-[2rem] border border-border bg-card/95 dark:bg-slate-950/85 p-2.5 sm:p-3.5 shadow-2xl shadow-indigo-950/10 dark:shadow-black/50 backdrop-blur-2xl sm:px-6 sm:py-3.5">
         {/* Glow ambient background spot (clipped inside its own container) */}
