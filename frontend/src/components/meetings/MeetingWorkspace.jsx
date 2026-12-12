@@ -70,7 +70,9 @@ export default function MeetingWorkspace({
 
   return (
     <MeetingAudioProvider meeting={meeting}>
-      <div className="grid min-w-0 gap-4 xl:gap-6 xl:grid-cols-[280px_minmax(0,1fr)] lg:pb-28">
+      <div className="grid min-w-0 gap-4 xl:gap-6 xl:grid-cols-[280px_minmax(0,1fr)]">
+        <MeetingAudioPlayer />
+
         <MeetingSidebar
           activeTab={activeTab}
           setActiveTab={setActiveTab}
@@ -96,7 +98,6 @@ export default function MeetingWorkspace({
         </section>
       </div>
 
-      <MeetingAudioPlayer />
     </MeetingAudioProvider>
   );
 }

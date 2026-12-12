@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import useAssistantChat from "./hooks/useAssistantChat";
 import ChatHeader from "./ChatHeader";
 import ChatInput from "./ChatInput";
@@ -17,13 +18,20 @@ export default function AIAssistant({ meetingId }) {
     clearConversation,
     regenerateResponse,
   } = useAssistantChat(meetingId);
+  const composerRef = useRef(null);
+
+  useEffect(() => {
+    if (messages.length > 0) {
+      composerRef.current?.scrollIntoView({ block: "nearest" });
+    }
+  }, [messages, isLoading]);
 
   return (
-    <div className="flex h-[max(18rem,calc(100dvh-11rem))] min-w-0 lg:h-[clamp(26rem,calc(100dvh-260px),780px)] flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
+    <div className="flex min-w-0 flex-col overflow-clip rounded-2xl border border-border bg-card shadow-xs">
       <ChatHeader onNewChat={clearConversation} />
 
       {messages.length === 0 ? (
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 py-4 sm:px-8">
+        <div className="px-4 py-4 sm:px-8">
           <EmptyConversation />
           <PromptSuggestions onSuggestionClick={sendMessage} />
         </div>
@@ -35,12 +43,14 @@ export default function AIAssistant({ meetingId }) {
         />
       )}
 
-      <ChatInput
-        value={input}
-        onChange={setInput}
-        onSubmit={() => sendMessage()}
-        isLoading={isLoading}
-      />
+      <div ref={composerRef}>
+        <ChatInput
+          value={input}
+          onChange={setInput}
+          onSubmit={() => sendMessage()}
+          isLoading={isLoading}
+        />
+      </div>
     </div>
   );
 }

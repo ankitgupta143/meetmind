@@ -125,14 +125,14 @@ export default function MeetingsToolbar({
                     }}
                     className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-medium transition cursor-pointer ${
                       isSelected
-                        ? "bg-indigo-600/25 text-indigo-300 font-semibold"
-                        : "text-slate-300 hover:bg-white/[0.08] hover:text-white"
+                        ? "bg-primary/15 text-primary font-semibold"
+                        : "text-muted-foreground hover:bg-surface-hover hover:text-foreground"
                     }`}
                   >
                     <span>{opt.label}</span>
                     {isSelected && (
                       <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={SPRING_SNAPPY}>
-                        <Check size={14} className="text-indigo-400" />
+                        <Check size={14} className="text-primary" />
                       </motion.span>
                     )}
                   </button>

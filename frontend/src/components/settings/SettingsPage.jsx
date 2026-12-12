@@ -299,13 +299,13 @@ function SettingsContent({ user, updateUser }) {
                   }}
                   className={`flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
                     accent === key
-                      ? "border-indigo-500/50 bg-indigo-500/15 text-primary dark:text-white"
+                      ? "border-primary/50 bg-primary/15 text-primary"
                       : "border-border bg-surface-raised text-muted-foreground hover:bg-surface-hover hover:text-foreground"
                   }`}
                 >
                   <span className={`size-2.5 rounded-full ${color}`} />
                   {label}
-                  {accent === key && <Check className="size-3.5 text-indigo-500" />}
+                  {accent === key && <Check className="size-3.5 text-primary" />}
                 </button>
               ))}
             </div>
@@ -637,14 +637,14 @@ function SettingsContent({ user, updateUser }) {
                 onClick={() => setActive(id)}
                 className={`relative mb-1 flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-xs font-semibold transition cursor-pointer ${
                   isActive
-                    ? "text-white"
+                    ? "text-primary-foreground"
                     : "text-muted-foreground hover:bg-surface-hover hover:text-foreground"
                 }`}
               >
                 {isActive && (
                   <motion.div
                     layoutId="settingsActiveTabPill"
-                    className="absolute inset-0 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 shadow-md shadow-indigo-600/30"
+                    className="absolute inset-0 rounded-xl bg-primary shadow-sm"
                     transition={{ type: "spring", stiffness: 350, damping: 30 }}
                   />
                 )}

@@ -493,8 +493,9 @@ body {
 .light:root[data-accent="blue"],
 .light[data-accent="blue"],
 .light [data-accent="blue"] {
-  --primary: #0284c7;
+  --primary: #075985;
   --primary-foreground: #ffffff;
+  --legacy-accent-text: #075985;
   --ring: #0284c7;
   --sidebar-primary: #0284c7;
   --sidebar-ring: #0284c7;
@@ -549,8 +550,9 @@ body {
 .light:root[data-accent="emerald"],
 .light[data-accent="emerald"],
 .light [data-accent="emerald"] {
-  --primary: #059669;
+  --primary: #065f46;
   --primary-foreground: #ffffff;
+  --legacy-accent-text: #065f46;
   --ring: #059669;
   --sidebar-primary: #059669;
   --sidebar-ring: #059669;
@@ -588,6 +590,24 @@ body {
 
 /* Selection */
 [data-accent="emerald"] ::selection { background-color: rgba(16, 185, 129, 0.3) !important; }
+
+/* Legacy accent utilities also appear on light surfaces in dialogs and menus. */
+.light[data-accent] :is([class~="text-indigo-200"], [class~="text-indigo-300"], [class~="text-indigo-400"], [class~="text-indigo-500"], [class~="text-indigo-600"]) {
+  color: var(--legacy-accent-text, #4338ca) !important;
+}
+
+.light[data-accent] [class~="bg-indigo-600"] {
+  background-color: var(--primary) !important;
+}
+
+.light[data-accent] [class*="from-indigo-600"] {
+  --tw-gradient-from: var(--primary) !important;
+}
+
+.light[data-accent="blue"] [class*="to-violet-600"] { --tw-gradient-to: #0e7490 !important; }
+.light[data-accent="emerald"] [class*="to-violet-600"] { --tw-gradient-to: #047857 !important; }
+.light[data-accent="blue"] [class*="via-indigo-500"] { --tw-gradient-via: #0369a1 !important; }
+.light[data-accent="emerald"] [class*="via-indigo-500"] { --tw-gradient-via: #047857 !important; }
 
 
 
@@ -767,25 +787,6 @@ body {
     }
 
     .motion-scroll:focus-within { animation: none; }
-  }
-}
-
-@media (min-width: 64rem) {
-  .app-content {
-    --app-sidebar-width: 260px;
-  }
-
-  body:has([data-app-sidebar="collapsed"]) .app-content {
-    --app-sidebar-width: 80px;
-  }
-
-  .meeting-player {
-    bottom: 1rem;
-    left: calc(var(--app-sidebar-width, 260px) + 1.5rem);
-    right: 1.5rem;
-    width: auto;
-    max-width: 64rem;
-    margin-inline: auto;
   }
 }
 

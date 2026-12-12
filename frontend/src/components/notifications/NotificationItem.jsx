@@ -61,7 +61,7 @@ export default function NotificationItem({ notification, onRead }) {
 
   return (
     <button
-      className={`flex w-full gap-3 px-5 py-3.5 text-left transition hover:bg-white/[0.04] ${notification.read ? "bg-transparent" : "bg-indigo-500/[0.08]"}`}
+      className={`flex w-full gap-3 px-5 py-3.5 text-left transition hover:bg-surface-hover ${notification.read ? "bg-transparent" : "bg-primary/10"}`}
       onClick={() => onRead(notification.id)}
       type="button"
     >
@@ -72,19 +72,19 @@ export default function NotificationItem({ notification, onRead }) {
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-start justify-between gap-2">
-          <span className="text-xs font-semibold text-white">
+          <span className="text-xs font-semibold text-foreground">
             {notification.title}
           </span>
           {!notification.read && (
-            <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-400" />
+            <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
           )}
         </span>
         {notification.description && (
-          <span className="mt-0.5 block truncate text-[11px] text-slate-400">
+          <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
             {notification.description}
           </span>
         )}
-        <span className="mt-1 block font-mono text-[10px] text-slate-500">
+        <span className="mt-1 block font-mono text-[10px] text-muted-foreground">
           {notification.timestamp}
         </span>
       </span>

@@ -188,8 +188,8 @@ export default function GlobalAIAssistant() {
                           }}
                           className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-xs transition cursor-pointer ${
                             scopeFilter === opt.id
-                              ? "bg-indigo-600 text-white font-medium"
-                              : "text-slate-300 hover:bg-white/[0.06] hover:text-white"
+                              ? "bg-primary text-primary-foreground font-medium"
+                              : "text-muted-foreground hover:bg-surface-hover hover:text-foreground"
                           }`}
                         >
                           <span>{opt.label}</span>

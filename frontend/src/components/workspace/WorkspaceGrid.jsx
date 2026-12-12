@@ -165,18 +165,19 @@ export default function WorkspaceGrid({
               return (
                 <button
                   key={tab.id}
+                  aria-pressed={isSelected}
                   onClick={() => setActiveTab(tab.id)}
                   className={`relative rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                     isSelected
-                      ? "text-white"
-                      : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
+                      ? "text-primary-foreground"
+                      : "text-muted-foreground hover:bg-surface-hover hover:text-foreground"
                   }`}
                 >
                   {isSelected && (
                     <motion.span
                       layoutId="workspaceCollectionTabPill"
                       transition={SPRING_SNAPPY}
-                      className="absolute inset-0 rounded-lg bg-indigo-600 shadow-md shadow-indigo-600/30"
+                      className="absolute inset-0 rounded-lg bg-primary shadow-sm"
                     />
                   )}
                   <span className="relative z-10">{tab.label}</span>

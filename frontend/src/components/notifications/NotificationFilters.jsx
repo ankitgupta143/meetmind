@@ -7,10 +7,11 @@ export default function NotificationFilters({ activeFilter, onChange }) {
         const isActive = activeFilter === filter.value;
         return (
           <button
+            aria-pressed={isActive}
             className={`rounded-full px-3 py-1 text-xs font-medium transition ${
               isActive
-                ? "bg-indigo-500/20 border border-indigo-500/40 text-indigo-300"
-                : "text-slate-400 hover:bg-white/[0.05] hover:text-white"
+                ? "border border-primary/40 bg-primary/15 text-primary"
+                : "border border-transparent text-muted-foreground hover:bg-surface-hover hover:text-foreground"
             }`}
             key={filter.value}
             onClick={() => onChange(filter.value)}
