@@ -95,9 +95,12 @@ export async function applyTranscriptDiarization({ meetingId, userId, force = fa
       diarizationSegments,
     );
 
-    await withActiveMeetingWrite({ meetingId: meeting._id, userId }, async () => {
-      transcript.segments = mergedSegments;
-      await transcript.save();
+    await withActiveMeetingWrite({ meetingId: meeting._id, userId }, async (_meeting, session) => {
+      await Transcript.updateOne(
+        { _id: transcript._id },
+        { $set: { segments: mergedSegments } },
+        { session },
+      );
     });
   }
 
@@ -107,7 +110,7 @@ export async function applyTranscriptDiarization({ meetingId, userId, force = fa
     new Set(mergedSegments.map((s) => s.speaker).filter(Boolean)),
   );
 
-  await withActiveMeetingWrite({ meetingId: meeting._id, userId }, async () => {
+  await withActiveMeetingWrite({ meetingId: meeting._id, userId }, async (_meeting, session) => {
     if (uniqueSpeakers.length > 0) {
       await Meeting.updateOne(
         {
@@ -123,6 +126,7 @@ export async function applyTranscriptDiarization({ meetingId, userId, force = fa
             participants: uniqueSpeakers.map((name) => ({ name })),
           },
         },
+        { session },
       );
     }
 
@@ -135,12 +139,13 @@ export async function applyTranscriptDiarization({ meetingId, userId, force = fa
           "analytics.speakerStats": speakerStats,
         },
       },
+      { session },
     );
   });
 
   return {
     transcriptId: transcript._id,
-    segments: transcript.segments,
+    segments: mergedSegments,
     speakerStats,
   };
 }

@@ -10,6 +10,10 @@ globalThis.fetch = (...args) =>
   mockFetchHandler ? mockFetchHandler(...args) : originalFetch(...args);
 
 const { default: Meeting } = await import("../src/models/Meeting.js");
+const writeSession = {};
+test.beforeEach((t) => {
+  t.mock.method(Meeting.db, "transaction", async (fn) => fn(writeSession));
+});
 const { default: Transcript } = await import("../src/models/Transcript.js");
 const { default: MeetingInsights } = await import("../src/models/MeetingInsights.js");
 const { default: Notification } = await import("../src/models/Notification.js");
@@ -315,7 +319,8 @@ test("transcribeMeetingWithDeepgram stores single-pass transcript, duration, spe
   t.mock.method(cloudinary.utils, "private_download_url", () => recordingUrl);
 
   let savedTranscript = null;
-  t.mock.method(Transcript, "findOneAndUpdate", async (_filter, doc) => {
+  t.mock.method(Transcript, "findOneAndUpdate", async (_filter, doc, options) => {
+    assert.equal(options.session, writeSession);
     savedTranscript = doc;
     return { _id: "t-dg", ...doc };
   });

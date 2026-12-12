@@ -1,35 +1,32 @@
 import { randomUUID } from "node:crypto";
 import Meeting from "../models/Meeting.js";
 
-const WRITE_LEASE_MS = 60_000;
-
 /**
- * Execute `fn` while holding an atomic short-lived write reservation on an active
- * (non-deleted) Meeting document so concurrent deletion cleanup waits until this
- * write settles and never races with recreating Transcript/MeetingInsights rows.
+ * Write the parent and its derived records in one transaction. Deletion also
+ * writes the parent, so MongoDB orders the two operations or retries a conflict.
+ * Provider requests must finish before entering this transaction.
  */
 export async function withActiveMeetingWrite({ meetingId, userId }, fn) {
   const writeToken = randomUUID();
-  const expiresAt = new Date(Date.now() + WRITE_LEASE_MS);
 
-  const reserved = await Meeting.findOneAndUpdate(
-    { _id: meetingId, ownerId: userId, status: { $ne: "deleted" } },
-    { $push: { activeWrites: { token: writeToken, expiresAt } } },
-    { returnDocument: "after" }
-  );
+  return Meeting.db.transaction(async (session) => {
+    const meeting = await Meeting.findOneAndUpdate(
+      { _id: meetingId, ownerId: userId, status: { $ne: "deleted" } },
+      { $push: { activeWrites: { token: writeToken } } },
+      { returnDocument: "after", session },
+    );
+    if (!meeting) {
+      const err = new Error("Meeting not found.");
+      err.code = "MEETING_NOT_FOUND";
+      throw err;
+    }
 
-  if (!reserved) {
-    const err = new Error("Meeting not found.");
-    err.code = "MEETING_NOT_FOUND";
-    throw err;
-  }
-
-  try {
-    return await fn(reserved);
-  } finally {
+    const result = await fn(meeting, session);
     await Meeting.updateOne(
       { _id: meetingId },
-      { $pull: { activeWrites: { token: writeToken } } }
-    ).catch(() => {});
-  }
+      { $pull: { activeWrites: { token: writeToken } } },
+      { session },
+    );
+    return result;
+  });
 }

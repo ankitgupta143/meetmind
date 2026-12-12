@@ -1,5 +1,7 @@
 # Recording privacy rollout
 
+Use a MongoDB replica set or sharded cluster with transaction support in each environment. Meeting creation and writes of transcripts and recaps use transactions so account or meeting deletion can safely overlap with processing.
+
 MeetMind stores new recordings as authenticated Cloudinary assets. The browser streams recording bytes via HTTP `Range` requests through the owner-checked MeetMind API using short-lived playback tickets. The signed provider URL stays on the backend, and audio/video starts playing without downloading the full recording into memory first.
 
 ## Protect existing recordings

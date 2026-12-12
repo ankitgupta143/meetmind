@@ -505,6 +505,8 @@ test("reconcileOAuthUser blocks accounts marked deleting without creating a sess
 });
 
 test("createMeeting aborts and cleans up Cloudinary if account begins deleting mid-upload", async (t) => {
+  const writeSession = {};
+  t.mock.method(User.db, "transaction", async (fn) => fn(writeSession));
   let releasedToken = null;
   t.mock.method(User, "findOneAndUpdate", (_filter, update) => ({
     select: () => ({
@@ -514,13 +516,14 @@ test("createMeeting aborts and cleans up Cloudinary if account begins deleting m
       },
     }),
   }));
-  t.mock.method(User, "findOne", () => ({
-    select: () => ({
-      lean: async () => null, // Post-upload check sees account deleting
-    }),
-  }));
-  const pullUploadMock = t.mock.method(User, "updateOne", async (_filter, update) => {
+  const pullUploadMock = t.mock.method(User, "updateOne", async (filter, update, options) => {
     assert.equal(update.$pull.activeUploads.token, releasedToken);
+    if (options?.session) {
+      assert.equal(options.session, writeSession);
+      assert.equal(filter.status, "active");
+      assert.equal(filter["activeUploads.token"], releasedToken);
+      return { matchedCount: 0 };
+    }
     return { modifiedCount: 1 };
   });
 
@@ -562,7 +565,7 @@ test("createMeeting aborts and cleans up Cloudinary if account begins deleting m
     { code: "USER_DELETED" }
   );
   assert.equal(meetingCreate.mock.callCount(), 0);
-  assert.equal(pullUploadMock.mock.callCount(), 1);
+  assert.equal(pullUploadMock.mock.callCount(), 2);
   assert.ok(destroyCalls.includes("meetmind/meetings/orphan-check"));
 });
 

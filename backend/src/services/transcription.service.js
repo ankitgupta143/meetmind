@@ -37,7 +37,7 @@ export async function transcribeMeetingWithDeepgram({ meetingId, userId }) {
 
   const transcriptDoc = await withActiveMeetingWrite(
     { meetingId: meeting._id, userId },
-    async (activeMeeting) => {
+    async (activeMeeting, session) => {
       const savedTranscript = await Transcript.findOneAndUpdate(
         { meetingId: activeMeeting._id },
         {
@@ -53,6 +53,7 @@ export async function transcribeMeetingWithDeepgram({ meetingId, userId }) {
           new: true,
           upsert: true,
           setDefaultsOnInsert: true,
+          session,
         },
       );
 
@@ -67,11 +68,12 @@ export async function transcribeMeetingWithDeepgram({ meetingId, userId }) {
         activeMeeting.participants = uniqueSpeakers.map((name) => ({ name }));
       }
 
-      await activeMeeting.save();
+      await activeMeeting.save({ session });
 
       await MeetingInsights.findOneAndUpdate(
         { meetingId: activeMeeting._id },
         { $set: { "analytics.speakerStats": speakerStats } },
+        { session },
       );
 
       return savedTranscript;
@@ -140,7 +142,7 @@ export async function transcribeMeeting({
 
   const transcriptDoc = await withActiveMeetingWrite(
     { meetingId: meeting._id, userId },
-    async (activeMeeting) => {
+    async (activeMeeting, session) => {
       const savedTranscript =
         await Transcript.findOneAndUpdate(
           {
@@ -173,6 +175,7 @@ export async function transcribeMeeting({
             new: true,
             upsert: true,
             setDefaultsOnInsert: true,
+            session,
           }
         );
 
@@ -185,7 +188,7 @@ export async function transcribeMeeting({
       activeMeeting.durationSeconds =
         transcription.duration || 0;
 
-      await activeMeeting.save();
+      await activeMeeting.save({ session });
 
       return savedTranscript;
     },

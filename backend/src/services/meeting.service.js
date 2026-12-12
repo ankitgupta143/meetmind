@@ -149,20 +149,7 @@ export async function createMeeting({ userId, file }) {
       throw error;
     }
 
-    const activeUserBeforeCreate = await User.findOne({
-      _id: userId,
-      status: "active",
-    })
-      .select("_id")
-      .lean();
-
-    if (!activeUserBeforeCreate) {
-      const error = new Error("User account no longer exists.");
-      error.code = "USER_DELETED";
-      throw error;
-    }
-
-    const meeting = await Meeting.create({
+    const meetingData = {
       ownerId: new mongoose.Types.ObjectId(userId),
       title: title || "Untitled Meeting",
       meetingDate: new Date(),
@@ -180,13 +167,28 @@ export async function createMeeting({ userId, file }) {
         mimeType: file.mimetype,
         durationSeconds: result.duration || null,
       }
-    });
+    };
 
-    return meeting;
+    return await User.db.transaction(async (session) => {
+      // Account deletion updates this same user document before its cleanup sweep.
+      const result = await User.updateOne(
+        { _id: userId, status: "active", "activeUploads.token": uploadToken },
+        { $pull: { activeUploads: { token: uploadToken } } },
+        { session },
+      );
+      if (!result.matchedCount) {
+        const error = new Error("User account no longer exists.");
+        error.code = "USER_DELETED";
+        throw error;
+      }
+
+      const [meeting] = await Meeting.create([meetingData], { session });
+      return meeting;
+    });
   } catch (error) {
     // If MongoDB creation fails or user was deleting after Cloudinary succeeded,
     // remove the uploaded recording so we don't leave an orphaned file in Cloudinary.
-    if (result?.public_id) {
+    if (result?.public_id && !error.hasErrorLabel?.("UnknownTransactionCommitResult")) {
       try {
         await deleteMeetingFromCloudinary({
           publicId: result.public_id,

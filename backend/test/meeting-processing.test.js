@@ -157,6 +157,8 @@ test("retry rejects invalid IDs and meetings outside the owner's eligible upload
 });
 
 test("transcription saves the transcript and duration without completing the meeting", async (t) => {
+  const writeSession = {};
+  t.mock.method(Meeting.db, "transaction", async (fn) => fn(writeSession));
   const recordingUrl = "https://api.cloudinary.com/v1_1/test/video/download?signature=mock";
   const meeting = {
     _id: meetingId,
@@ -177,9 +179,10 @@ test("transcription saves the transcript and duration without completing the mee
     if (filter["recording.publicId"]) return { select: () => ({ lean: async () => meeting }) };
     return Promise.resolve(meeting);
   });
-  t.mock.method(Meeting, "findOneAndUpdate", async (filter) => {
+  t.mock.method(Meeting, "findOneAndUpdate", async (filter, _update, options) => {
     assert.equal(filter.ownerId, "owner");
     assert.equal(filter.status.$ne, "deleted");
+    assert.equal(options.session, writeSession);
     return meeting;
   });
   t.mock.method(Meeting, "updateOne", async () => ({ matchedCount: 1 }));
@@ -189,6 +192,7 @@ test("transcription saves the transcript and duration without completing the mee
     assert.equal(data.rawText, "The transcript");
     assert.equal(data.status, "completed");
     assert.equal(options.upsert, true);
+    assert.equal(options.session, writeSession);
     return { _id: "transcript" };
   });
   const requestedUrls = [];

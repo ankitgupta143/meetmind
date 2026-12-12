@@ -770,22 +770,22 @@ export async function generateMeetingInsights({
     return total + duration;
   }, 0);
 
-  await withActiveMeetingWrite({ meetingId: meeting._id, userId }, async () => {
+  await withActiveMeetingWrite({ meetingId: meeting._id, userId }, async (_meeting, session) => {
     const existingInsights = await MeetingInsights.findOne({
       meetingId: meeting._id,
-    });
+    }, null, { session });
 
     if (existingInsights) {
       existingInsights.status = "processing";
       existingInsights.processingError = null;
-      await existingInsights.save();
+      await existingInsights.save({ session });
     } else {
-      await MeetingInsights.create({
+      await MeetingInsights.create([{
         meetingId: meeting._id,
         status: "processing",
         provider: "groq",
         model: activeModel,
-      });
+      }], { session });
     }
   });
 
@@ -826,7 +826,7 @@ export async function generateMeetingInsights({
 
     const updatedInsights = await withActiveMeetingWrite(
       { meetingId: meeting._id, userId },
-      async (activeMeeting) =>
+      async (activeMeeting, session) =>
         MeetingInsights.findOneAndUpdate(
           { meetingId: activeMeeting._id },
           {
@@ -855,6 +855,7 @@ export async function generateMeetingInsights({
             new: true,
             upsert: true,
             setDefaultsOnInsert: true,
+            session,
           },
         ),
     );
@@ -863,13 +864,14 @@ export async function generateMeetingInsights({
   } catch (error) {
     if (error?.code !== "MEETING_NOT_FOUND") {
       try {
-        await withActiveMeetingWrite({ meetingId: meeting._id, userId }, async () => {
+        await withActiveMeetingWrite({ meetingId: meeting._id, userId }, async (_meeting, session) => {
           await MeetingInsights.findOneAndUpdate(
             { meetingId: meeting._id },
             {
               status: "failed",
               processingError: toSafeInsightsErrorMessage(error),
             },
+            { session },
           );
         });
       } catch {
