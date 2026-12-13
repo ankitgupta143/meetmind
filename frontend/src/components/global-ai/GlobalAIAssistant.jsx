@@ -1,4 +1,5 @@
 "use client";
+import Emblem from "../art/Emblem";
 
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -11,7 +12,6 @@ import {
   Check,
   Menu,
   Plus,
-  Sparkles,
   Square,
   User,
 } from "lucide-react";
@@ -26,9 +26,7 @@ import {
   SpotlightCard,
   StaggerGroup,
   StaggerItem,
-  FloatingElement,
   MOTION_EASE,
-  SPRING_SNAPPY,
 } from "@/components/motion/MotionPrimitives";
 
 const SCOPE_OPTIONS = [
@@ -144,11 +142,10 @@ export default function GlobalAIAssistant() {
               </button>
               <div>
                 <h1 className="text-sm font-bold text-white sm:text-base flex items-center gap-2">
-                  Global AI Intelligence
-                  <Sparkles size={14} className="text-cyan-400" />
+                  Meeting assistant
                 </h1>
                 <p className="hidden text-xs text-slate-400 sm:block">
-                  Search &amp; synthesize across up to 30 recent meetings in your active scope
+                  Ask about up to 30 recent meetings in the selected period
                 </p>
               </div>
             </div>
@@ -214,23 +211,14 @@ export default function GlobalAIAssistant() {
           {messages.length === 0 ? (
             <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-3 py-4 sm:px-10">
               <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center">
-                <FloatingElement amplitude={4} duration={4.5} className="w-fit">
-                  <motion.div
-                    initial={{ scale: 0.75, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                    transition={SPRING_SNAPPY}
-                    className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-violet-600 text-white shadow-xl shadow-indigo-600/30"
-                  >
-                    <Bot size={28} />
-                  </motion.div>
-                </FloatingElement>
+                <Emblem name="assistant" className="mb-5 size-24 rounded-2xl" />
                 <motion.h2
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.35, ease: MOTION_EASE }}
                   className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white"
                 >
-                  Your entire meeting memory, connected.
+                  Ask about your meetings
                 </motion.h2>
                 <motion.p
                   initial={{ opacity: 0, y: 10 }}
@@ -238,8 +226,7 @@ export default function GlobalAIAssistant() {
                   transition={{ duration: 0.35, delay: 0.06, ease: MOTION_EASE }}
                   className="mt-2 max-w-xl text-xs sm:text-sm leading-relaxed text-slate-400"
                 >
-                  Ask MeetMind to connect the dots across conversations,
-                  decisions, speaker sentiment, and cross-team commitments.
+                  Look up a decision, compare discussions or find out who took on a task.
                 </motion.p>
                 <StaggerGroup mode="mount" delay={0.1} stagger={0.055} className="mt-8 grid gap-3 sm:grid-cols-2">
                   {GLOBAL_ASSISTANT_PROMPTS.map(
@@ -416,8 +403,7 @@ export default function GlobalAIAssistant() {
               )}
             </div>
             <p className="mx-auto mt-2 max-w-3xl text-center text-[10px] text-slate-500">
-              MeetMind AI parses transcripts with semantic context. Verify
-              mission-critical details with source recordings.
+              Check important details against the original transcript.
             </p>
           </div>
         </section>

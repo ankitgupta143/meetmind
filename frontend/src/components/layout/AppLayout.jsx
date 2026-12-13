@@ -47,7 +47,7 @@ const AppLayout = ({ children }) => {
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-              className="app-content min-w-0 flex-1 overflow-visible border-t border-border bg-background px-3 py-4 sm:px-6 sm:py-6 lg:mt-3 lg:rounded-xl lg:border lg:bg-card lg:p-7"
+              className="app-content min-w-0 flex-1 overflow-visible border-t border-border bg-background px-3 py-4 sm:px-6 sm:py-6 lg:mt-3 lg:border-0 lg:px-0 lg:py-4"
             >
               {children}
             </motion.main>

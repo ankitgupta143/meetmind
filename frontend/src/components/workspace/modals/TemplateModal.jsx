@@ -92,7 +92,7 @@ export default function TemplateModal({ isOpen, onClose, template, Icon }) {
             <div>
               <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-violet-400">
                 <Sparkles size={12} className="text-cyan-400" />
-                <span>Synthesis Template</span>
+                <span>Meeting template</span>
               </div>
               <h3 className="text-lg sm:text-xl font-bold tracking-tight text-white">
                 {template.title}

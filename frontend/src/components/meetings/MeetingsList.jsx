@@ -2,8 +2,7 @@
 
 import { motion } from "framer-motion";
 import MeetingCard from "./MeetingCard";
-import { CalendarDays, Sparkles, FilterX } from "lucide-react";
-import { useUploadModal } from "@/context/UploadModalContext";
+import { CalendarDays, FilterX } from "lucide-react";
 
 export default function MeetingsList({
   meetings = [],
@@ -14,7 +13,6 @@ export default function MeetingsList({
   onMeetingUpdated,
   onMeetingDeleted,
 }) {
-  const { setOpen } = useUploadModal();
 
   if (loading) {
     return (
@@ -72,15 +70,8 @@ export default function MeetingsList({
           No meetings recorded yet
         </h3>
         <p className="mt-1 text-xs text-slate-400 max-w-sm mx-auto">
-          Upload an audio or video file to trigger automatic AI diarization, transcription, and action item synthesis.
+          Use Upload meeting above to add a recording and get a transcript and recap.
         </p>
-        <button
-          onClick={() => setOpen(true)}
-          className="mt-5 inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-semibold text-white shadow-lg shadow-indigo-600/25 transition hover:bg-indigo-500 active:scale-95 cursor-pointer"
-        >
-          <Sparkles size={14} />
-          <span>Upload First Meeting</span>
-        </button>
       </div>
     );
   }

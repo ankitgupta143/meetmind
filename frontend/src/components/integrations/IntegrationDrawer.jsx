@@ -231,9 +231,9 @@ const IntegrationDrawer = ({
                 <CheckCircle2 className="size-4" />
               </div>
               <div>
-                <p className="font-bold text-white">Real-time Intelligence</p>
+                <p className="font-bold text-white">Meeting recaps</p>
                 <p className="mt-0.5 text-slate-400">
-                  Enables instant diarization, speaker participation metrics, and automated summaries.
+                  Share meeting notes, decisions and follow-ups.
                 </p>
               </div>
             </div>

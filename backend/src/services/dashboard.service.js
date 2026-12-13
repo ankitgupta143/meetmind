@@ -119,7 +119,7 @@ export async function getDashboardOverview({ userId }) {
     (m) => m.processingStatus === "processing" || m.processingStatus === "pending"
   ).length;
 
-  // Calculate new meetings this week (last 7 days)
+  // Calculate new meetings in the last 7 days (last 7 days)
   const now = new Date();
   const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
   const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
@@ -128,30 +128,16 @@ export async function getDashboardOverview({ userId }) {
     (m) => new Date(m.createdAt || m.meetingDate) >= sevenDaysAgo
   ).length;
 
-  const newMeetingsThisMonth = meetings.filter(
-    (m) => new Date(m.createdAt || m.meetingDate) >= thirtyDaysAgo
-  ).length;
-
-  // Calculate total duration (seconds) and estimated time saved
-  const totalDurationSeconds = meetings.reduce(
-    (sum, m) => sum + (Number(m.durationSeconds) || 0),
-    0
-  );
-
-  // An average user saves ~75% of review time with AI summaries + action items
-  const timeSavedHours = Math.max(
-    Math.round(((totalDurationSeconds * 0.75) / 3600) * 10) / 10,
-    completedMeetings > 0 ? 1 : 0
-  );
-
-  const monthlyDurationSeconds = meetings
-    .filter((m) => new Date(m.createdAt || m.meetingDate) >= thirtyDaysAgo)
-    .reduce((sum, m) => sum + (Number(m.durationSeconds) || 0), 0);
-
-  const recentTimeSavedHours = Math.max(
-    Math.round(((monthlyDurationSeconds * 0.75) / 3600) * 10) / 10,
-    newMeetingsThisMonth > 0 ? 0.5 : 0
-  );
+  // Measure recording length, not how long someone might spend reviewing it.
+  let totalDurationSeconds = 0;
+  let recentDurationSeconds = 0;
+  for (const meeting of meetings) {
+    const seconds = Number(meeting.durationSeconds);
+    if (!Number.isFinite(seconds) || seconds <= 0) continue;
+    totalDurationSeconds += seconds;
+    const added = new Date(meeting.createdAt || meeting.meetingDate);
+    if (added >= thirtyDaysAgo && added <= now) recentDurationSeconds += seconds;
+  }
 
   // 2. Fetch MeetingInsights for these meetings
   const meetingIds = meetings.map((m) => m._id);
@@ -241,47 +227,47 @@ export async function getDashboardOverview({ userId }) {
       ? Math.round((completedMeetings / totalMeetings) * 100)
       : 0;
 
-  // 5. Dynamic AI Discoveries / Insights Cards
+  // 5. Meeting insights
   const aiInsights = [
     {
       id: 1,
       title: "Processing Completion",
-      value: completedMeetings > 0 ? `${completionRate}% Ready` : "Ready to Analyze",
+      value: completedMeetings > 0 ? `${completionRate}% Ready` : "No results yet",
       description:
         completedMeetings > 0
-          ? `${completedMeetings} of ${totalMeetings} meetings transcribed, diarized, and summarized.`
-          : "Upload your first meeting recording to unlock automated insights and synthesis.",
+          ? `${completedMeetings} of ${totalMeetings} meetings processed.`
+          : "Completed recordings will appear here.",
     },
     {
       id: 2,
-      title: "Action Items Velocity",
+      title: "Open tasks",
       value: String(pendingActionItems),
       description:
         pendingActionItems > 0
           ? `${pendingActionItems} action item${pendingActionItems === 1 ? "" : "s"} pending review (${actionItemsCompletionRate}% completed so far).`
           : totalActionItems > 0
-          ? "All action items resolved! Team execution is at 100%."
+          ? "All tasks are complete."
           : "No pending action items across your meetings.",
     },
     {
       id: 3,
-      title: "Key Strategic Focus",
+      title: "Decisions",
       value: `${totalDecisions} Decisions`,
       description:
         latestDecisionTitle
-          ? `Latest recorded decision: "${latestDecisionTitle}"`
+          ? `Recorded decision: "${latestDecisionTitle}"`
           : totalMeetings > 0
-          ? "Decisions and consensus items are tracked automatically across transcripts."
-          : "Consensus and decisions will be extracted automatically from your discussions.",
+          ? "No decisions recorded yet."
+          : "Decisions from your meetings will appear here.",
     },
   ];
 
   // 6. QuickStats formatting
   const quickStats = [
     {
-      title: "Meetings Analyzed",
+      title: "Meetings processed",
       value: String(completedMeetings),
-      subtitle: `+${newMeetingsThisWeek} this week`,
+      subtitle: `+${newMeetingsThisWeek} in the last 7 days`,
     },
     {
       title: "Action Items",
@@ -297,9 +283,9 @@ export async function getDashboardOverview({ userId }) {
           : "No meetings yet",
     },
     {
-      title: "Time Saved",
-      value: `${timeSavedHours}h`,
-      subtitle: `+${recentTimeSavedHours} hrs this month`,
+      title: "Recording time",
+      value: formatDuration(totalDurationSeconds),
+      subtitle: `${formatDuration(recentDurationSeconds)} added in the last 30 days`,
     },
   ];
 
@@ -326,8 +312,8 @@ export async function getDashboardOverview({ userId }) {
   // 8. Hero description
   const heroDescription =
     totalMeetings > 0
-      ? `Your AI assistant has analyzed ${completedMeetings} meetings, extracted ${totalActionItems} action items, and logged ${totalDecisions} decisions.`
-      : "Ready to transform today's conversations into clear decisions, action items, and AI-powered insights.";
+      ? `MeetMind has processed ${completedMeetings} meetings, extracted ${totalActionItems} action items, and logged ${totalDecisions} decisions.`
+      : "Upload a recording to get meeting notes.";
 
   return {
     stats: {
@@ -336,8 +322,7 @@ export async function getDashboardOverview({ userId }) {
       processingMeetings,
       newMeetingsThisWeek,
       totalDurationSeconds,
-      timeSavedHours,
-      recentTimeSavedHours,
+      recentDurationSeconds,
       totalActionItems,
       completedActionItems,
       pendingActionItems,

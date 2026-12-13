@@ -10,7 +10,7 @@ import PasswordInput from "./PasswordInput";
 import PasswordStrength from "./PasswordStrength";
 import AuthDivider from "./AuthDivider";
 import OAuthButtons from "./OAuthButtons";
-import { Sparkles, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 export default function RegisterForm() {
   const [form, setForm] = useState({
@@ -87,22 +87,17 @@ export default function RegisterForm() {
 
   return (
     <div className="w-full max-w-sm">
-      <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-indigo-500/30 bg-indigo-500/15 px-2.5 py-0.5 text-[10px] font-bold text-indigo-300">
-        <Sparkles size={12} className="text-cyan-400" />
-        <span>START FREE</span>
-      </div>
-
       <h1 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-        Create account
+        Register for MeetMind
       </h1>
       <p className="mt-1 text-xs text-slate-400">
-        Transform meeting recordings into structured workspace intelligence.
+        Save your recordings, notes and follow-ups in one place.
       </p>
 
       <form onSubmit={submit} className="mt-5 space-y-3" noValidate>
         <div className="grid grid-cols-2 gap-2.5">
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-300">First Name</label>
+            <label className="mb-1 block text-xs font-semibold text-slate-300">First name</label>
             <input
               disabled={submitting}
               value={form.firstName}
@@ -116,7 +111,7 @@ export default function RegisterForm() {
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-300">Last Name</label>
+            <label className="mb-1 block text-xs font-semibold text-slate-300">Last name</label>
             <input
               disabled={submitting}
               value={form.lastName}
@@ -131,7 +126,7 @@ export default function RegisterForm() {
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-semibold text-slate-300">Email Address</label>
+          <label className="mb-1 block text-xs font-semibold text-slate-300">Email address</label>
           <input
             disabled={submitting}
             type="email"
@@ -159,7 +154,7 @@ export default function RegisterForm() {
         <div>
           <PasswordInput
             disabled={submitting}
-            label="Confirm Password"
+            label="Confirm password"
             value={form.confirm}
             onChange={(val) => update("confirm", val)}
             placeholder="Repeat password"
@@ -167,29 +162,29 @@ export default function RegisterForm() {
           />
         </div>
 
-        <label className="flex items-start gap-2 text-xs text-slate-400 pt-1">
+        <div className="flex items-start gap-2 text-sm text-muted-foreground pt-1">
           <input
             type="checkbox"
             disabled={submitting}
+            id="accept-terms"
             checked={form.terms}
             onChange={(e) => update("terms", e.target.checked)}
             className="mt-0.5 size-3.5 accent-indigo-600 rounded"
           />
-          <span>
+          <label htmlFor="accept-terms" className="[&_a]:whitespace-nowrap [&_a]:font-medium [&_a]:text-primary [&_a]:underline [&_a]:underline-offset-2">
             I agree to the{" "}
-            <a href="#terms" className="font-semibold text-indigo-400 hover:text-indigo-300">
-              Terms
-            </a>{" "}
-            and Privacy Policy.
-          </span>
-        </label>
+            <Link href="/terms" target="_blank" rel="noopener noreferrer" aria-label="Terms of Use (opens in a new tab)">Terms of Use</Link>
+            {" "}and acknowledge the{" "}
+            <Link href="/privacy" target="_blank" rel="noopener noreferrer" aria-label="Privacy Policy (opens in a new tab)">Privacy Policy</Link>.
+          </label>
+        </div>
 
         <button
           type="submit"
           disabled={submitting}
-          className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-xs font-semibold text-white shadow-lg shadow-indigo-600/25 transition hover:shadow-indigo-600/40 active:scale-95 disabled:opacity-50 cursor-pointer"
+          className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-primary text-xs font-semibold text-primary-foreground transition hover:opacity-90 active:scale-95 disabled:opacity-50 cursor-pointer"
         >
-          <span>{submitting ? "Creating Account..." : "Create Free Account"}</span>
+          <span>{submitting ? "Registering…" : "Register for free"}</span>
           <ArrowRight size={14} />
         </button>
       </form>

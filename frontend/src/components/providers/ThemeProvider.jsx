@@ -6,7 +6,7 @@ import { ThemeProvider as NextThemesProvider } from "next-themes";
 export default function ThemeProvider({ children }) {
   useEffect(() => {
     try {
-      const saved = localStorage.getItem("meetmind_accent_color") || "purple";
+      const saved = localStorage.getItem("meetmind_accent_color") || "teal";
       document.documentElement.setAttribute("data-accent", saved);
     } catch (_) {}
   }, []);
@@ -14,7 +14,7 @@ export default function ThemeProvider({ children }) {
   return (
     <NextThemesProvider
       attribute="class"
-      defaultTheme="dark"
+      defaultTheme="light"
       enableSystem
       themes={["light", "dark"]}
       disableTransitionOnChange

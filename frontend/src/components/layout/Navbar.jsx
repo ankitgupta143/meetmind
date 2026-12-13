@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { Search, UploadCloud, LogOut, Menu } from "lucide-react";
@@ -13,6 +13,7 @@ import { MOTION_EASE } from "@/components/motion/MotionPrimitives";
 
 const Navbar = ({ onMenuClick, menuButton, menuOpen }) => {
   const router = useRouter();
+  const hasPageUpload = ["/dashboard", "/meetings", "/workspace"].includes(usePathname());
   const { setOpen } = useUploadModal();
   const { user, logout } = useAuth();
   const [searchVal, setSearchVal] = useState("");
@@ -77,15 +78,17 @@ const Navbar = ({ onMenuClick, menuButton, menuOpen }) => {
       </div>
 
       <div className="flex shrink-0 items-center gap-1 sm:gap-4">
-        <button
-          onClick={() => setOpen(true)}
-          aria-label="Upload meeting"
-          className="motion-shimmer motion-press group flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg bg-primary px-2.5 py-2.5 sm:px-3.5 text-sm font-semibold text-primary-foreground shadow-md shadow-indigo-600/20 transition-all duration-200 hover:bg-indigo-200 hover:-translate-y-0.5 hover:shadow-indigo-600/35"
-        >
-          <UploadCloud size={17} className="transition-transform duration-200 group-hover:-translate-y-0.5" />
-          <span className="hidden sm:inline">Upload Meeting</span>
-          <span className="hidden min-[360px]:inline sm:hidden">Upload</span>
-        </button>
+        {!hasPageUpload && (
+          <button
+            onClick={() => setOpen(true)}
+            aria-label="Upload meeting"
+            className="motion-press group flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg bg-primary px-2.5 py-2.5 sm:px-3.5 text-sm font-semibold text-primary-foreground shadow-md shadow-indigo-600/20 transition-all duration-200 hover:bg-indigo-200 hover:-translate-y-0.5 hover:shadow-indigo-600/35"
+          >
+            <UploadCloud size={17} className="transition-transform duration-200 group-hover:-translate-y-0.5" />
+            <span className="hidden sm:inline">Upload meeting</span>
+            <span className="hidden min-[360px]:inline sm:hidden">Upload</span>
+          </button>
+        )}
 
         <NotificationDrawer />
 
@@ -96,7 +99,7 @@ const Navbar = ({ onMenuClick, menuButton, menuOpen }) => {
             </span>
 
             {/* Avatar with glowing ring */}
-            <Link href="/profile" aria-label="Open profile" className="motion-press relative flex size-11 sm:size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-indigo-300 font-semibold text-slate-950 ring-2 ring-transparent transition-all duration-200 hover:ring-indigo-400/60 hover:scale-105">
+            <Link href="/profile" aria-label="Open profile" className="motion-press relative flex size-11 sm:size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-accent font-semibold text-primary ring-2 ring-transparent transition-all duration-200 hover:ring-indigo-400/60 hover:scale-105">
               {avatarUrl ? (
                 <Image
                   src={avatarUrl}

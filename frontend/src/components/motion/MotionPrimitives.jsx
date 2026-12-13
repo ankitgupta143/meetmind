@@ -5,8 +5,6 @@ import {
   motion,
   useScroll,
   useSpring,
-  useMotionValue,
-  useMotionTemplate,
   useInView,
   useReducedMotion,
   animate,
@@ -203,46 +201,23 @@ export function StaggerItem({
   );
 }
 
-/**
- * Pointer-tracking spotlight card inspired by Linear / Raycast.
- * Uses MotionValues so hover tracking runs with zero React re-renders.
- */
 export function SpotlightCard({
   children,
   className,
-  spotlightColor = "rgba(129, 140, 248, 0.14)",
-  hoverLift = true,
+  hoverLift = false,
   as = "div",
-  onMouseMove,
   ...props
 }) {
   const Component = motion[as] || motion.div;
-  const mouseX = useMotionValue(-300);
-  const mouseY = useMotionValue(-300);
   const shouldReduceMotion = useReducedMotion();
-
-  const background = useMotionTemplate`radial-gradient(380px circle at ${mouseX}px ${mouseY}px, ${spotlightColor}, transparent 75%)`;
-
-  const handleMouseMove = (event) => {
-    const rect = event.currentTarget.getBoundingClientRect();
-    mouseX.set(event.clientX - rect.left);
-    mouseY.set(event.clientY - rect.top);
-    onMouseMove?.(event);
-  };
 
   return (
     <Component
-      onMouseMove={handleMouseMove}
       whileHover={hoverLift && !shouldReduceMotion ? { y: -3 } : undefined}
       transition={SPRING_SNAPPY}
       className={cn("group relative overflow-hidden", className)}
       {...props}
     >
-      <motion.div
-        aria-hidden="true"
-        className="pointer-events-none absolute -inset-px rounded-[inherit] opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-        style={{ background }}
-      />
       {children}
     </Component>
   );

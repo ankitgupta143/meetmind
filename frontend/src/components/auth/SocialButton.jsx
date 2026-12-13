@@ -7,7 +7,7 @@ export default function SocialButton({ provider, onClick }) {
     >
       <span
         className={`flex size-4 items-center justify-center rounded-full text-[10px] font-bold text-white ${
-          provider === "Google" ? "bg-rose-600" : "bg-slate-700"
+          provider === "Google" ? "bg-rose-600" : "bg-[#24292f]"
         }`}
       >
         {provider === "Google" ? "G" : "GH"}

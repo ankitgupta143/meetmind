@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { Search, X, ChevronDown, Sparkles, UserCheck, Pencil, Play } from "lucide-react";
+import { Search, X, ChevronDown, UserCheck, Pencil, Play } from "lucide-react";
 import api from "@/lib/api";
 import SpeakerRenameModal from "./modals/SpeakerRenameModal";
 import { useMeetingAudio } from "@/context/MeetingAudioContext";
@@ -239,10 +239,9 @@ export default function Transcript({ meetingId, participants = [], onSpeakerUpda
             <div>
               <h2 className="text-xl font-bold tracking-tight text-white flex items-center gap-2">
                 Meeting Transcript
-                <Sparkles size={16} className="text-indigo-400" />
               </h2>
               <p className="mt-1 text-xs text-slate-400">
-                AI-diarized timestamped conversation stream.
+                Search by phrase or filter by speaker.
               </p>
             </div>
 

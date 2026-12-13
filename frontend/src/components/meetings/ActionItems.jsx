@@ -10,7 +10,6 @@ import {
   Pencil,
   Trash2,
   X,
-  Sparkles,
   Plus,
   Copy,
 } from "lucide-react";
@@ -348,10 +347,9 @@ export default function ActionItems({ insights, participants = [] }) {
             <div>
               <h2 className="text-xl font-bold tracking-tight text-white flex items-center gap-2">
                 Action Items
-                <Sparkles size={16} className="text-emerald-400" />
               </h2>
               <p className="mt-1 text-xs text-slate-400">
-                AI-extracted and user deliverables, follow-ups, and assignments.
+                Track owners, deadlines and progress.
               </p>
 
               {/* Status Count Pills */}

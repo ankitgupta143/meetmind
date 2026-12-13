@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { CalendarDays, Clock3, Users, ChevronRight, Sparkles, Link2 } from "lucide-react";
+import { CalendarDays, Clock3, Users, ChevronRight, Link2 } from "lucide-react";
 import {
   Reveal,
   StaggerGroup,
@@ -25,8 +25,7 @@ const UpcomingMeetings = ({ meetings = [] }) => {
       <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold tracking-tight text-white flex items-center gap-2">
-            Upcoming Schedule
-            <Sparkles size={16} className="text-amber-400" />
+            Upcoming meetings
           </h2>
           <p className="mt-1 text-xs text-slate-400">
             Scheduled meetings in your workspace.

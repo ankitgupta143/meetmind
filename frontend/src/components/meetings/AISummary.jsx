@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Sparkles, Lightbulb, Target, CheckCircle2, Copy, Check } from "lucide-react";
+import { NotebookText, Lightbulb, Target, CheckCircle2, Copy, Check } from "lucide-react";
 import { toast } from "sonner";
 import {
   SpotlightCard,
@@ -16,7 +16,7 @@ export default function AISummary({ insights }) {
 
   const overview =
     insights?.summary?.overview?.trim() ||
-    "No meeting overview is available yet. Once the transcript is processed, AI will generate a concise executive summary.";
+    "Your recap will appear here after transcription.";
 
   const keyTakeaways = Array.isArray(insights?.summary?.keyTakeaways)
     ? insights.summary.keyTakeaways
@@ -34,7 +34,7 @@ export default function AISummary({ insights }) {
     if (!overview) return;
     navigator.clipboard.writeText(overview);
     setCopied(true);
-    toast.success("Executive summary copied to clipboard!");
+    toast.success("Recap copied");
     setTimeout(() => setCopied(false), 2000);
   };
 
@@ -52,15 +52,15 @@ export default function AISummary({ insights }) {
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-tr from-indigo-600 to-violet-600 text-white shadow-lg shadow-indigo-600/30">
-                <Sparkles size={18} />
+                <NotebookText size={18} />
               </div>
 
               <div>
                 <h2 className="text-lg font-bold tracking-tight text-white">
-                  Executive AI Overview
+                  Meeting recap
                 </h2>
                 <p className="text-xs text-slate-400">
-                  Synthesized high-level summary of all topics
+                  Summary of the discussion
                 </p>
               </div>
             </div>
@@ -122,7 +122,7 @@ export default function AISummary({ insights }) {
               Key Takeaways
             </h2>
             <p className="text-xs text-slate-400">
-              Crucial discussion points & highlights
+              Key points from the conversation
             </p>
           </div>
         </div>
@@ -132,7 +132,6 @@ export default function AISummary({ insights }) {
             {keyTakeaways.map((takeaway, index) => (
               <StaggerItem key={`${takeaway}-${index}`}>
                 <SpotlightCard
-                  spotlightColor="rgba(245, 158, 11, 0.12)"
                   className="group flex h-full gap-3 rounded-2xl border border-white/[0.06] bg-slate-900/40 p-4 transition-colors duration-200 hover:border-amber-500/35 hover:bg-slate-900/70"
                 >
                   <div className="relative z-10 mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-amber-500/20 text-amber-400 text-xs font-bold">

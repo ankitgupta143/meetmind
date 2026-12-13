@@ -9,7 +9,7 @@ export default function Templates() {
     <section>
       <div className="mb-5">
         <h2 className="text-xl font-bold tracking-tight text-white flex items-center gap-2">
-          Synthesis Templates
+          Meeting templates
           <Sparkles size={16} className="text-violet-400" />
         </h2>
         <p className="mt-1 text-xs text-slate-400">

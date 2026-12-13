@@ -120,12 +120,12 @@ export default function VerifyEmailCard() {
           Email Verified!
         </h1>
         <p className="mt-2 text-xs leading-relaxed text-slate-400">
-          Your account is fully activated. You can now access your meeting intelligence workspace.
+          Your email is verified. You can now open your workspace.
         </p>
 
         <Link
           href="/login"
-          className="mt-6 inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-xs font-semibold text-white shadow-lg shadow-indigo-600/25 transition hover:shadow-indigo-600/40 active:scale-95 cursor-pointer"
+          className="mt-6 inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-primary text-xs font-semibold text-primary-foreground transition hover:opacity-90 active:scale-95 cursor-pointer"
         >
           <span>Sign In to Workspace</span>
           <ArrowRight className="size-3.5" />
@@ -161,7 +161,7 @@ export default function VerifyEmailCard() {
           <button
             type="submit"
             disabled={resending || cooldown > 0}
-            className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-xs font-semibold text-white shadow-lg shadow-indigo-600/25 transition hover:shadow-indigo-600/40 active:scale-95 disabled:opacity-50 cursor-pointer"
+            className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-primary text-xs font-semibold text-primary-foreground transition hover:opacity-90 active:scale-95 disabled:opacity-50 cursor-pointer"
           >
             {resending ? (
               <Loader2 className="size-3.5 animate-spin" />
@@ -209,7 +209,7 @@ export default function VerifyEmailCard() {
         <button
           onClick={handleResend}
           disabled={resending || cooldown > 0}
-          className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-xs font-semibold text-white shadow-lg shadow-indigo-600/25 transition hover:shadow-indigo-600/40 active:scale-95 disabled:opacity-50 cursor-pointer"
+          className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-primary text-xs font-semibold text-primary-foreground transition hover:opacity-90 active:scale-95 disabled:opacity-50 cursor-pointer"
         >
           {resending ? (
             <Loader2 className="size-3.5 animate-spin" />

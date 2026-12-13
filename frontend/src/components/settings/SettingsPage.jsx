@@ -1,4 +1,5 @@
 "use client";
+import PageHeading from "@/components/layout/PageHeading";
 
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
@@ -19,7 +20,6 @@ import {
   Lock,
   Palette,
   ShieldCheck,
-  Sparkles,
   Trash2,
   UserRound,
 } from "lucide-react";
@@ -133,7 +133,7 @@ function SettingsContent({ user, updateUser }) {
   const userSettings = user?.settings || {};
 
   const [accent, setAccent] = useState(
-    () => userSettings.appearance?.accentColor || "purple"
+    () => userSettings.appearance?.accentColor === "indigo" ? "teal" : userSettings.appearance?.accentColor || "teal"
   );
   const [aiModel, setAiModel] = useState(
     () => normalizeUiAiModel(userSettings.ai?.model)
@@ -253,8 +253,8 @@ function SettingsContent({ user, updateUser }) {
     appearance: (
       <>
         <SectionHeading
-          title="Appearance & Themes"
-          description="Personalize your MeetMind interface aesthetics."
+          title="Appearance"
+          description="Choose a theme and accent color."
         />
         <div className="space-y-6">
           <div>
@@ -263,7 +263,7 @@ function SettingsContent({ user, updateUser }) {
             </p>
             <div className="flex flex-wrap gap-5">
               {[
-                ["Dark (Default)", "dark"],
+                ["Dark", "dark"],
                 ["Light", "light"],
                 ["System", "system"],
               ].map(([item, value]) => (
@@ -279,13 +279,14 @@ function SettingsContent({ user, updateUser }) {
 
           <div>
             <p className="mb-3 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              Accent Color Aura
+              Accent color
             </p>
             <div className="flex flex-wrap gap-2.5">
               {[
-                ["purple", "bg-indigo-500", "Cyber Indigo"],
-                ["blue", "bg-cyan-500", "Electric Cyan"],
-                ["emerald", "bg-emerald-500", "Emerald Glow"],
+                ["teal", "bg-teal-700", "Teal"],
+                ["purple", "bg-[#5142b0]", "Indigo"],
+                ["blue", "bg-cyan-500", "Blue"],
+                ["emerald", "bg-emerald-500", "Emerald"],
               ].map(([key, color, label]) => (
                 <button
                   type="button"
@@ -313,7 +314,7 @@ function SettingsContent({ user, updateUser }) {
 
           <div className="divide-y divide-border rounded-2xl border border-border bg-surface-raised/40 px-5">
             {field(
-              "Enable silky 60fps animations",
+              "Interface animations",
               <Toggle
                 checked={settings.animations}
                 onChange={(value) => toggle("animations", value)}
@@ -345,8 +346,8 @@ function SettingsContent({ user, updateUser }) {
               "Email Notifications",
               [
                 ["Meeting Completed & Transcribed", "meeting"],
-                ["AI Executive Summary Ready", "summary"],
-                ["Weekly Intelligence Digest", "digest"],
+                ["Meeting recap ready", "summary"],
+                ["Weekly summary", "digest"],
               ],
             ],
             [
@@ -386,8 +387,8 @@ function SettingsContent({ user, updateUser }) {
     ai: (
       <>
         <SectionHeading
-          title="AI Synthesis Engine"
-          description="Set defaults for transcription, diarization and automated summary generation."
+          title="AI preferences"
+          description="Choose how MeetMind transcribes recordings and writes notes."
         />
         <div className="space-y-5">
           <div>
@@ -404,7 +405,7 @@ function SettingsContent({ user, updateUser }) {
               className="mt-2 h-10 w-full rounded-xl border border-border bg-surface-raised px-3 text-xs text-foreground outline-none focus:border-indigo-500 cursor-pointer"
             >
               <option value="gpt-oss-20b" className="bg-popover text-popover-foreground">
-                Fast Synthesis (GPT-OSS 20B)
+                Fast (GPT-OSS 20B)
               </option>
               <option value="gpt-oss-120b" className="bg-popover text-popover-foreground">
                 Deep Analysis (GPT-OSS 120B)
@@ -414,7 +415,7 @@ function SettingsContent({ user, updateUser }) {
 
           <div>
             <p className="mb-2.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              Executive Summary Style
+              Summary style
             </p>
             <div className="flex flex-wrap gap-4">
               <Choice
@@ -423,7 +424,7 @@ function SettingsContent({ user, updateUser }) {
                 onClick={() => setSummaryStyle("short")}
               />
               <Choice
-                label="Balanced Synthesis"
+                label="Balanced"
                 checked={summaryStyle === "balanced"}
                 onClick={() => setSummaryStyle("balanced")}
               />
@@ -460,13 +461,13 @@ function SettingsContent({ user, updateUser }) {
 
           <div>
             <p className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              Automated Synthesis Triggers
+              Automatic processing
             </p>
             <div className="divide-y divide-border rounded-2xl border border-border bg-surface-raised/40 px-5">
               {[
                 ["Auto-Generate Summary", "autoSummary"],
                 ["Extract Action Items & Deadlines", "actionItems"],
-                ["Identify Key Strategic Decisions", "decisions"],
+                ["Identify decisions", "decisions"],
                 ["Compute Tonal & Topic Analytics", "analytics"],
               ].map(([label, key]) =>
                 field(
@@ -599,7 +600,7 @@ function SettingsContent({ user, updateUser }) {
             ["Frontend Framework", "Next.js (Turbopack)"],
             ["Styling System", "Neo-Glass Obsidian CSS"],
             ["Motion Engine", "Framer Motion"],
-            ["AI Engine", "Groq Whisper & Deepgram Nova-3"],
+            ["Transcription providers", "Groq Whisper & Deepgram Nova-3"],
           ].map(([key, value]) => (
             <div key={key} className="flex justify-between py-3 text-xs">
               <span className="text-muted-foreground">{key}</span>
@@ -613,18 +614,7 @@ function SettingsContent({ user, updateUser }) {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <div>
-        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary">
-          <Sparkles size={14} className="text-primary" />
-          <span>System Preferences</span>
-        </div>
-        <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
-          Settings
-        </h1>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Control your MeetMind experience, AI engine defaults and visual theme.
-        </p>
-      </div>
+      <PageHeading title="Settings" art="settings">Choose your appearance, notifications and meeting preferences.</PageHeading>
 
       <div className="grid min-w-0 gap-6 xl:grid-cols-[220px_minmax(0,1fr)]">
         <aside className="h-fit rounded-2xl border border-border bg-card p-3 shadow-xs">

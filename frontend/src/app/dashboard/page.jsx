@@ -61,10 +61,7 @@ export default function DashboardPage() {
           <DashboardSkeleton />
         ) : (
           <>
-            <HeroSection
-              description={data?.hero?.description}
-              stats={data?.stats}
-            />
+            <HeroSection stats={data?.stats} />
 
             <ContinueWorking meeting={data?.continueWorking} />
 

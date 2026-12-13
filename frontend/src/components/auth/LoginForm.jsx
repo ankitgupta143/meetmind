@@ -9,7 +9,7 @@ import { validateEmail, validatePassword } from "@/lib/validation";
 import PasswordInput from "./PasswordInput";
 import AuthDivider from "./AuthDivider";
 import OAuthButtons from "./OAuthButtons";
-import { Sparkles, ArrowRight, ArrowLeft, ShieldCheck, KeyRound, Smartphone } from "lucide-react";
+import { ArrowRight, ArrowLeft, ShieldCheck, KeyRound, Smartphone } from "lucide-react";
 
 export default function LoginForm() {
   const [email, setEmail] = useState("");
@@ -184,7 +184,7 @@ export default function LoginForm() {
           <button
             type="submit"
             disabled={submitting}
-            className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-xs font-semibold text-white shadow-lg shadow-emerald-600/25 transition hover:shadow-emerald-600/40 active:scale-95 disabled:opacity-50 cursor-pointer"
+            className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-primary text-xs font-semibold text-primary-foreground transition hover:opacity-90 active:scale-95 disabled:opacity-50 cursor-pointer"
           >
             <ShieldCheck size={14} />
             <span>{submitting ? "Verifying..." : "Verify & Sign In"}</span>
@@ -227,16 +227,11 @@ export default function LoginForm() {
   // RENDER NORMAL CREDENTIAL LOGIN SCREEN
   return (
     <div className="w-full max-w-sm">
-      <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-indigo-500/30 bg-indigo-500/15 px-2.5 py-0.5 text-[10px] font-bold text-indigo-300">
-        <Sparkles size={12} className="text-cyan-400" />
-        <span>AUTHENTICATION</span>
-      </div>
-
       <h1 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
         Sign in to MeetMind
       </h1>
       <p className="mt-1 text-xs text-slate-400">
-        Enter your credentials to access your meeting intelligence.
+        Review your recordings, notes and follow-ups.
       </p>
 
       <form onSubmit={handlePasswordSubmit} className="mt-6 space-y-4">
@@ -266,7 +261,7 @@ export default function LoginForm() {
               href="/forgot-password"
               className="text-xs font-semibold text-indigo-400 hover:text-indigo-300"
             >
-              Forgot?
+              Forgot password?
             </Link>
           </div>
           <PasswordInput
@@ -280,9 +275,9 @@ export default function LoginForm() {
         <button
           type="submit"
           disabled={submitting}
-          className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-xs font-semibold text-white shadow-lg shadow-indigo-600/25 transition hover:shadow-indigo-600/40 active:scale-95 disabled:opacity-50 cursor-pointer"
+          className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-primary text-xs font-semibold text-primary-foreground transition hover:opacity-90 active:scale-95 disabled:opacity-50 cursor-pointer"
         >
-          <span>{submitting ? "Signing in..." : "Sign in to Workspace"}</span>
+          <span>{submitting ? "Signing in..." : "Sign in"}</span>
           <ArrowRight size={14} />
         </button>
       </form>

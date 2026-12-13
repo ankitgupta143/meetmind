@@ -163,7 +163,7 @@ export default function PostToSlackModal({ isOpen, onClose, meeting }) {
                   <Sparkles size={15} className="text-amber-400" />
                 </h3>
                 <p className="text-xs text-slate-400">
-                  Deliver executive intelligence & action items directly to your team
+                  Share the recap and action items with your team
                 </p>
               </div>
             </div>
@@ -245,7 +245,7 @@ export default function PostToSlackModal({ isOpen, onClose, meeting }) {
                   <div className="space-y-1.5 text-xs text-slate-300">
                     <div className="flex items-center gap-2">
                       <div className="size-1.5 rounded-full bg-indigo-400" />
-                      <span>Executive Overview & Key Takeaways</span>
+                      <span>Recap and key points</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <div className="size-1.5 rounded-full bg-cyan-400" />

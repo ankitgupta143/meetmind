@@ -5,7 +5,6 @@ import {
   CheckCircle2,
   BrainCircuit,
   Clock3,
-  TrendingUp,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import {
@@ -19,14 +18,13 @@ import {
 const defaultCardsConfig = [
   {
     key: "meetings",
-    title: "Meetings Analyzed",
+    title: "Meetings processed",
     defaultVal: "0",
-    defaultSub: "0 this week",
+    defaultSub: "0 in the last 7 days",
     icon: CalendarDays,
     bgClass: "bg-indigo-300/10 border-indigo-300/20 text-indigo-200",
     topLine: "group-hover:via-blue-400/60",
     hoverGlow: "hover:border-indigo-300/30",
-    spotlight: "rgba(129, 140, 248, 0.16)",
   },
   {
     key: "actionItems",
@@ -37,7 +35,6 @@ const defaultCardsConfig = [
     bgClass: "bg-emerald-400/10 border-emerald-400/20 text-emerald-300",
     topLine: "group-hover:via-emerald-400/60",
     hoverGlow: "hover:border-emerald-400/30",
-    spotlight: "rgba(52, 211, 153, 0.15)",
   },
   {
     key: "aiSummaries",
@@ -48,33 +45,45 @@ const defaultCardsConfig = [
     bgClass: "bg-violet-400/10 border-violet-400/20 text-violet-300",
     topLine: "group-hover:via-violet-400/60",
     hoverGlow: "hover:border-violet-400/30",
-    spotlight: "rgba(167, 139, 250, 0.16)",
   },
   {
-    key: "timeSaved",
-    title: "Time Saved",
-    defaultVal: "0h",
-    defaultSub: "+0 hrs this month",
+    key: "recordingDuration",
+    title: "Recording time",
+    defaultVal: "0 min",
+    defaultSub: "0 min added in the last 30 days",
     icon: Clock3,
     bgClass: "bg-amber-400/10 border-amber-400/20 text-amber-300",
     topLine: "group-hover:via-amber-400/60",
     hoverGlow: "hover:border-amber-400/30",
-    spotlight: "rgba(251, 191, 36, 0.15)",
   },
 ];
+
+function formatDuration(seconds) {
+  if (!Number.isFinite(seconds) || seconds < 0) return "—";
+  if (seconds > 0 && seconds < 60) return "< 1 min";
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return minutes + " min";
+  const extra = minutes % 60;
+  return Math.floor(minutes / 60) + " hr" + (extra ? " " + extra + " min" : "");
+}
 
 const QuickStats = ({ stats, quickStats }) => {
   const cards = defaultCardsConfig.map((config, index) => {
     let value = config.defaultVal;
     let subtitle = config.defaultSub;
 
-    if (Array.isArray(quickStats) && quickStats[index]) {
+    if (config.key === "recordingDuration") {
+      value = formatDuration(stats?.totalDurationSeconds);
+      subtitle = stats?.recentDurationSeconds == null
+        ? "All recordings"
+        : formatDuration(stats.recentDurationSeconds) + " added in the last 30 days";
+    } else if (Array.isArray(quickStats) && quickStats[index]) {
       value = quickStats[index].value ?? value;
       subtitle = quickStats[index].subtitle ?? subtitle;
     } else if (stats) {
       if (config.key === "meetings") {
         value = String(stats.completedMeetings ?? 0);
-        subtitle = `+${stats.newMeetingsThisWeek ?? 0} this week`;
+        subtitle = `+${stats.newMeetingsThisWeek ?? 0} in the last 7 days`;
       } else if (config.key === "actionItems") {
         value = String(stats.totalActionItems ?? 0);
         subtitle = `${stats.completedActionItems ?? 0} Completed (${stats.actionItemsCompletionRate ?? 0}%)`;
@@ -84,9 +93,6 @@ const QuickStats = ({ stats, quickStats }) => {
         const rate = total > 0 ? Math.round((completed / total) * 100) : 0;
         value = String(stats.totalDecisions ?? 0);
         subtitle = total > 0 ? `${rate}% meetings processed` : "No meetings yet";
-      } else if (config.key === "timeSaved") {
-        value = `${stats.timeSavedHours ?? 0}h`;
-        subtitle = `+${stats.recentTimeSavedHours ?? 0} hrs this month`;
       }
     }
 
@@ -111,7 +117,6 @@ const QuickStats = ({ stats, quickStats }) => {
         return (
           <StaggerItem key={stat.title}>
             <SpotlightCard
-              spotlightColor={stat.spotlight}
               className={`dashboard-stat-card h-full rounded-xl border border-border bg-card p-5 transition-colors duration-200 ${stat.hoverGlow}`}
             >
               <div className="relative z-10 flex items-center justify-between">
@@ -123,15 +128,11 @@ const QuickStats = ({ stats, quickStats }) => {
                   <Icon size={20} />
                 </motion.div>
 
-                <div className="flex items-center gap-1 text-[11px] font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 rounded-full">
-                  <TrendingUp size={12} />
-                  <span>Active</span>
-                </div>
               </div>
 
               <div className="relative z-10 mt-6">
                 <h2 className="text-3xl font-semibold tracking-tight text-foreground">
-                  <AnimatedNumber value={stat.value} />
+                  {stat.key === "recordingDuration" ? stat.value : <AnimatedNumber value={stat.value} />}
                 </h2>
 
                 <p className="mt-1 text-xs font-medium text-muted-foreground">

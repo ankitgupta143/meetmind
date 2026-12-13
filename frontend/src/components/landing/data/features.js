@@ -1,2 +1,10 @@
-import { BarChart3, Bot, FileDown, MessageSquareText, Mic2, Plug, ScrollText } from "lucide-react";
-export const features = [{ title: "AI Summary", description: "Review a draft summary, decisions, and action items.", icon: Bot }, { title: "Transcript", description: "Search your uploaded recordings with timestamped transcripts.", icon: ScrollText }, { title: "Meeting Chat", description: "Ask questions and get answers from any meeting.", icon: MessageSquareText }, { title: "Analytics", description: "Understand participation, topics, and outcomes.", icon: BarChart3 }, { title: "Export", description: "Share insights in the format your team uses.", icon: FileDown }, { title: "Integrations", description: "Post a meeting recap to your configured Slack channel.", icon: Plug }];
+import { BarChart3, FileDown, MessageSquareText, Plug, ScrollText, ListChecks } from "lucide-react";
+
+export const features = [
+  { title: "Meeting recap", description: "Edit the draft summary, decisions and action items before sharing.", icon: ListChecks },
+  { title: "Searchable transcript", description: "Find a phrase and see who said it and when.", icon: ScrollText },
+  { title: "Meeting chat", description: "Ask a question about the discussion and check the source excerpt.", icon: MessageSquareText },
+  { title: "Analytics", description: "Review participation, topics and outcomes across meetings.", icon: BarChart3 },
+  { title: "Export", description: "Download the recap or copy the checklist for your team.", icon: FileDown },
+  { title: "Slack integration", description: "Post the reviewed recap to a connected channel.", icon: Plug },
+];

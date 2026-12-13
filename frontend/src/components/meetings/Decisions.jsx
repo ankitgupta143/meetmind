@@ -8,7 +8,6 @@ import {
   Trash2,
   X,
   LoaderCircle,
-  Sparkles,
   Plus,
   Copy,
 } from "lucide-react";
@@ -220,10 +219,9 @@ export default function Decisions({ insights, participants = [] }) {
             <div>
               <h2 className="text-xl font-bold tracking-tight text-white flex items-center gap-2">
                 Decisions
-                <Sparkles size={16} className="text-violet-400" />
               </h2>
               <p className="mt-1 text-xs text-slate-400">
-                Key agreements, architectural pivots, and strategic consensus.
+                What the team agreed to and who owns each decision.
               </p>
             </div>
 

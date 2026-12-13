@@ -289,10 +289,10 @@ export default function Sidebar({
         )}
       </div>
 
-      <div className="mt-4 rounded-2xl border border-indigo-500/20 bg-indigo-950/30 p-3 text-[11px] leading-relaxed text-indigo-300">
-        <strong className="text-white">Workspace AI Active</strong>
+      <div className="mt-4 rounded-2xl border border-indigo-500/20 bg-accent p-3 text-[11px] leading-relaxed text-indigo-300">
+        <strong className="text-white">Meeting sources</strong>
         <br />
-        Answers index content from all recorded meetings.
+        Use the date filter to choose which meetings to search.
       </div>
     </aside>
   );

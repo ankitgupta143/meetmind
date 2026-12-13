@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { Sheet, SheetContent, SheetTitle, useCloseSheetAt } from "@/components/ui/sheet";
 import { MOTION_EASE, SPRING_SNAPPY } from "@/components/motion/MotionPrimitives";
 import {
   LayoutDashboard,
   CalendarDays,
-  Sparkles,
+  AudioLines,
+  MessageSquareText,
   Search,
   Users,
   Settings,
@@ -17,13 +18,12 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   X,
-  Zap,
 } from "lucide-react";
 
 const menu = [
   { title: "Dashboard",    href: "/dashboard",    icon: LayoutDashboard },
   { title: "Meetings",     href: "/meetings",     icon: CalendarDays    },
-  { title: "AI Assistant", href: "/ai-assistant", icon: Sparkles, badge: "AI" },
+  { title: "AI Assistant", href: "/ai-assistant", icon: MessageSquareText },
   { title: "Search",       href: "/search",       icon: Search          },
   { title: "Workspace",    href: "/workspace",    icon: Users           },
   { title: "Integrations", href: "/integrations", icon: Puzzle          },
@@ -39,8 +39,8 @@ function SidebarContent({ collapsed, setCollapsed, onClose }) {
         <div className={`px-4 pt-5 ${collapsed ? "flex flex-col items-center" : ""}`}>
           {collapsed ? (
             <>
-                <div className="relative mb-5 flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-300 text-slate-950">
-                <Sparkles size={19} />
+                <div className="relative mb-5 flex h-10 w-10 items-center justify-center rounded-xl bg-accent text-primary">
+                <AudioLines size={25} />
               </div>
               <button
                 onClick={() => setCollapsed(false)}
@@ -53,14 +53,13 @@ function SidebarContent({ collapsed, setCollapsed, onClose }) {
           ) : (
             <div className="flex items-center justify-between">
               <Link href="/" onClick={onClose ?? undefined} className="group flex items-center gap-3">
-                <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-300 text-slate-950 transition-colors group-hover:bg-indigo-200">
-                  <Sparkles size={19} />
+                <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-accent text-primary transition-colors group-hover:bg-indigo-200">
+                  <AudioLines size={25} />
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
                     <h2 className="text-lg font-bold tracking-tight text-white">MeetMind</h2>
                   </div>
-                  <p className="text-[11px] font-medium text-muted-foreground">AI meeting intelligence</p>
                 </div>
               </Link>
 
@@ -119,7 +118,7 @@ function SidebarContent({ collapsed, setCollapsed, onClose }) {
                 {isActive && (
                   <motion.div
                     layoutId="sidebarActivePill"
-                    className="absolute inset-0 rounded-lg border border-indigo-300/20 bg-indigo-300/12 shadow-[0_0_20px_-6px_rgba(129,140,248,0.45)]"
+                    className="absolute inset-0 rounded-lg bg-accent"
                     transition={SPRING_SNAPPY}
                   />
                 )}
@@ -141,11 +140,6 @@ function SidebarContent({ collapsed, setCollapsed, onClose }) {
                     className="relative z-10 flex flex-1 items-center justify-between"
                   >
                     <span className="text-sm">{item.title}</span>
-                    {item.badge && (
-                      <span className="rounded-full bg-gradient-to-r from-cyan-500/20 to-indigo-500/20 border border-cyan-500/30 px-2 py-0.5 text-[10px] font-bold text-cyan-300">
-                        {item.badge}
-                      </span>
-                    )}
                   </motion.div>
                 )}
               </Link>
@@ -156,25 +150,6 @@ function SidebarContent({ collapsed, setCollapsed, onClose }) {
 
       {/* Footer */}
       <div className="px-3 pb-4">
-        <AnimatePresence initial={false}>
-          {!collapsed && (
-            <motion.div
-              initial={{ opacity: 0, height: 0, marginBottom: 0 }}
-              animate={{ opacity: 1, height: "auto", marginBottom: 12 }}
-              exit={{ opacity: 0, height: 0, marginBottom: 0 }}
-              transition={{ duration: 0.22, ease: MOTION_EASE }}
-              className="overflow-hidden rounded-xl border border-border bg-surface-raised p-3.5"
-            >
-              <div className="flex items-center gap-2 text-foreground">
-                <Zap size={15} className="text-indigo-300 animate-pulse" />
-                <span className="text-xs font-semibold">AI Copilot Ready</span>
-              </div>
-              <p className="mt-1 text-[11px] text-slate-400 leading-relaxed">
-                Auto-diarization & sentiment analytics active.
-              </p>
-            </motion.div>
-          )}
-        </AnimatePresence>
 
         <div className="border-t border-border pt-3">
           <Link
@@ -193,7 +168,7 @@ function SidebarContent({ collapsed, setCollapsed, onClose }) {
             {pathname === "/settings" && (
               <motion.div
                 layoutId="sidebarActivePill"
-                className="absolute inset-0 rounded-lg border border-indigo-300/20 bg-indigo-300/12 shadow-[0_0_20px_-6px_rgba(129,140,248,0.45)]"
+                className="absolute inset-0 rounded-lg bg-accent"
                 transition={SPRING_SNAPPY}
               />
             )}

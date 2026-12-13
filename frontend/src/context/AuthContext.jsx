@@ -11,6 +11,8 @@ const PUBLIC_ROUTES = [
   "/",
   "/login",
   "/register",
+  "/terms",
+  "/privacy",
   "/forgot-password",
   "/reset-password",
   "/verify-email",
@@ -41,6 +43,10 @@ export function AuthProvider({ children }) {
 
     checkSession();
   }, []);
+
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-still-art", user?.settings?.appearance?.animations === false);
+  }, [user]);
 
   // Sync user accent color to DOM
   useEffect(() => {

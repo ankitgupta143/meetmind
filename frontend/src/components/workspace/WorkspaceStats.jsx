@@ -18,7 +18,6 @@ export default function WorkspaceStats({ stats }) {
       sublabel: `${stats?.totalHoursRecorded ?? "0 hr"} recorded`,
       icon: CalendarDays,
       color: "bg-indigo-500/15 border-indigo-500/30 text-indigo-400",
-      spotlight: "rgba(129, 140, 248, 0.16)",
     },
     {
       label: "Favorite Meetings",
@@ -26,7 +25,6 @@ export default function WorkspaceStats({ stats }) {
       sublabel: "Starred discussions",
       icon: Star,
       color: "bg-amber-500/15 border-amber-500/30 text-amber-400",
-      spotlight: "rgba(251, 191, 36, 0.14)",
     },
     {
       label: "AI Conversations",
@@ -34,7 +32,6 @@ export default function WorkspaceStats({ stats }) {
       sublabel: "Saved research sessions",
       icon: MessageSquare,
       color: "bg-violet-500/15 border-violet-500/30 text-violet-400",
-      spotlight: "rgba(167, 139, 250, 0.16)",
     },
     {
       label: "Pending Deliverables",
@@ -42,7 +39,6 @@ export default function WorkspaceStats({ stats }) {
       sublabel: "Action items to complete",
       icon: CheckCircle2,
       color: "bg-emerald-500/15 border-emerald-500/30 text-emerald-400",
-      spotlight: "rgba(52, 211, 153, 0.14)",
     },
   ];
 
@@ -58,7 +54,6 @@ export default function WorkspaceStats({ stats }) {
         return (
           <StaggerItem key={stat.label}>
             <SpotlightCard
-              spotlightColor={stat.spotlight}
               className="h-full rounded-2xl border border-white/[0.08] bg-slate-950/60 p-5 shadow-xl backdrop-blur-2xl transition-colors duration-200 hover:border-indigo-500/35"
             >
               <div className="relative z-10 flex items-center justify-between">
@@ -69,9 +64,6 @@ export default function WorkspaceStats({ stats }) {
                 >
                   <Icon size={18} />
                 </motion.div>
-                <span className="text-[10px] font-medium text-slate-500 uppercase tracking-wider">
-                  Live Data
-                </span>
               </div>
               <p className="relative z-10 mt-4 text-2xl sm:text-3xl font-extrabold text-white">
                 <AnimatedNumber value={stat.value} />

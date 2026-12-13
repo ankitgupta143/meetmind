@@ -11,7 +11,7 @@ import {
   LayoutDashboard,
   Puzzle,
   Search,
-  Sparkles,
+  AudioLines,
   Users,
 } from "lucide-react";
 
@@ -29,7 +29,7 @@ export default function NotFound() {
   const quickLinks = [
     {
       title: "Dashboard",
-      description: "Overview of your hours saved & metrics",
+      description: "Recent meetings and activity",
       href: "/dashboard",
       icon: LayoutDashboard,
       color: "text-indigo-400 bg-indigo-500/10 border-indigo-500/20",
@@ -45,7 +45,7 @@ export default function NotFound() {
       title: "AI Assistant",
       description: "Ask questions across your transcripts",
       href: "/ai-assistant",
-      icon: Sparkles,
+      icon: AudioLines,
       color: "text-sky-400 bg-sky-500/10 border-sky-500/20",
     },
     {
@@ -58,21 +58,7 @@ export default function NotFound() {
   ];
 
   return (
-    <div className="relative flex min-h-dvh flex-col items-center justify-between overflow-hidden bg-slate-950 px-4 py-8 text-slate-100 sm:px-6 lg:px-8">
-      {/* Ambient background glow effects */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-40 left-1/4 h-[450px] w-[450px] rounded-full bg-indigo-600/15 blur-[140px]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-40 right-1/4 h-[450px] w-[450px] rounded-full bg-violet-600/15 blur-[140px]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-[600px] w-[600px] rounded-full bg-indigo-500/5 blur-[160px]"
-      />
-
+    <div className="relative flex min-h-dvh flex-col items-center justify-between overflow-hidden bg-background px-4 py-8 text-slate-100 sm:px-6 lg:px-8">
       {/* Top Brand Bar */}
       <header className="relative z-10 flex w-full max-w-5xl items-center justify-between">
         <Link
@@ -80,14 +66,14 @@ export default function NotFound() {
           href="/"
         >
           <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-tr from-indigo-500 to-violet-500 shadow-md shadow-indigo-500/25 transition group-hover:scale-105">
-            <Sparkles className="text-white" size={20} />
+            <AudioLines className="text-white" size={20} />
           </div>
           <div>
             <span className="text-lg font-bold tracking-tight text-white">
               MeetMind
             </span>
             <span className="block text-[11px] font-medium text-slate-400">
-              AI meeting intelligence
+              Meeting notes
             </span>
           </div>
         </Link>
@@ -111,7 +97,7 @@ export default function NotFound() {
 
         {/* Large Gradient 404 Number */}
         <h1 className="mt-4 font-mono text-7xl font-extrabold tracking-tight sm:text-8xl md:text-9xl">
-          <span className="bg-gradient-to-r from-indigo-400 via-violet-300 to-pink-400 bg-clip-text text-transparent drop-shadow-[0_10px_20px_rgba(99,102,241,0.25)]">
+          <span className="text-primary">
             404
           </span>
         </h1>
@@ -204,7 +190,7 @@ export default function NotFound() {
 
       {/* Footer */}
       <footer className="relative z-10 text-center text-xs text-slate-500">
-        <p>&copy; {new Date().getFullYear()} MeetMind &bull; AI Meeting Intelligence</p>
+        <p>&copy; {new Date().getFullYear()} MeetMind &bull; Meeting notes</p>
       </footer>
     </div>
   );

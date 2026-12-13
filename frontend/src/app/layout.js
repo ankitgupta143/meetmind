@@ -1,5 +1,7 @@
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import "./editorial.css";
+import "../components/art/scenes.css";
 import { Toaster } from "sonner";
 
 const geistSans = Geist({
@@ -16,7 +18,7 @@ export const viewport = { viewportFit: "cover", interactiveWidget: "resizes-cont
 
 export const metadata = {
   title: "MeetMind",
-  description: "AI Meeting Intelligence",
+  description: "Search meeting transcripts and share decisions and follow-ups.",
 };
 
 import { UploadModalProvider } from "@/context/UploadModalContext";

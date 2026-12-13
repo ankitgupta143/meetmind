@@ -1,6 +1,7 @@
 "use client";
+import PageHeading from "@/components/layout/PageHeading";
 
-import { MessageSquareText, Search, Sparkles, UploadCloud } from "lucide-react";
+import { MessageSquareText, Search, UploadCloud } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { useUploadModal } from "@/context/UploadModalContext";
@@ -13,18 +14,10 @@ export default function WorkspaceHeader() {
 
   return (
     <section className="relative overflow-hidden rounded-xl border border-border bg-card p-6 sm:p-8">
-      <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-indigo-200">
-            <Sparkles size={14} /> Your Personal Knowledge Hub
-          </p>
-          <h1 className="mt-2.5 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-            Welcome back, {userName}
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm text-muted-foreground leading-relaxed">
-            Manage your favorited recordings, cross-meeting action deliverables, AI research sessions, and synthesis templates in one unified command center.
-          </p>
-        </div>
+      <div className="relative flex flex-col gap-6 xl:flex-row xl:items-center xl:justify-between">
+        <PageHeading art="workspace" title={userName === "there" ? "Workspace" : userName + "’s workspace"}>
+          Find your saved meetings, tasks, assistant chats and templates.
+        </PageHeading>
         <div className="flex flex-wrap gap-2.5">
           <button
             onClick={() => router.push("/search")}

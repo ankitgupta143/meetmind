@@ -1,4 +1,5 @@
 "use client";
+import Emblem from "../art/Emblem";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -11,7 +12,6 @@ import {
   CloudUpload,
   FileAudio,
   Loader2,
-  Sparkles,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -56,7 +56,7 @@ export default function OnboardingPage() {
 
   if (loading || !user) {
     return (
-      <main className="relative flex min-h-dvh items-center justify-center bg-[#080c14] p-4">
+      <main className="relative flex min-h-dvh items-center justify-center setup-page bg-background p-4">
         <div className="flex flex-col items-center gap-3">
           <Loader2 className="size-8 animate-spin text-indigo-400" />
           <p className="text-xs text-slate-400">Verifying session...</p>
@@ -143,17 +143,12 @@ export default function OnboardingPage() {
   const screens = {
     1: (
       <div className="text-center">
-        <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-gradient-to-tr from-indigo-600 to-violet-600 text-white shadow-xl shadow-indigo-600/30">
-          <Sparkles className="size-7" />
-        </span>
-        <p className="mt-6 text-xs font-bold uppercase tracking-widest text-indigo-400">
-          Welcome to MeetMind AI
-        </p>
+        <Emblem name="onboarding" className="mx-auto mb-6 size-44 rounded-2xl" />
         <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
-          Make every conversation actionable.
+          Set up MeetMind
         </h1>
         <p className="mx-auto mt-3 max-w-md text-xs sm:text-sm leading-relaxed text-slate-400">
-          Let&apos;s personalize your workspace with your preferred tools and AI synthesis workflows.
+          Choose your role, connect your tools and add your first recording.
         </p>
       </div>
     ),
@@ -302,7 +297,7 @@ export default function OnboardingPage() {
                 </div>
                 <div className="h-1.5 w-full rounded-full bg-black/40 overflow-hidden">
                   <div
-                    className="h-full bg-gradient-to-r from-indigo-500 to-cyan-400 transition-all duration-300"
+                    className="h-full bg-primary transition-all duration-300"
                     style={{ width: `${uploadProgress}%` }}
                   />
                 </div>
@@ -331,18 +326,14 @@ export default function OnboardingPage() {
   };
 
   return (
-    <main className="relative flex min-h-dvh items-center justify-center bg-[#080c14] p-2 sm:p-6 overflow-hidden">
-      {/* Ambient lighting auras */}
-      <div className="pointer-events-none absolute -top-40 left-1/4 h-96 w-96 rounded-full bg-indigo-600/15 blur-[120px]" />
-      <div className="pointer-events-none absolute -bottom-40 right-1/4 h-96 w-96 rounded-full bg-violet-600/15 blur-[120px]" />
-
+    <main className="relative flex min-h-dvh items-center justify-center setup-page bg-background p-2 sm:p-6 overflow-hidden">
       <div className="relative z-10 w-full max-w-xl rounded-[2.5rem] border border-white/[0.08] bg-slate-950/70 p-4 shadow-2xl backdrop-blur-2xl sm:p-10">
         <div className="mb-8 flex gap-1.5">
           {[1, 2, 3, 4, 5].map((item) => (
             <span
               key={item}
               className={`h-1 flex-1 rounded-full transition-all duration-300 ${
-                item <= step ? "bg-gradient-to-r from-indigo-500 to-cyan-400" : "bg-white/10"
+                item <= step ? "bg-primary" : "bg-white/10"
               }`}
             />
           ))}
@@ -388,7 +379,7 @@ export default function OnboardingPage() {
               type="button"
               onClick={next}
               disabled={isSubmitting}
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-indigo-600/25 transition hover:shadow-indigo-600/40 active:scale-95 disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-xs font-bold text-primary-foreground transition hover:opacity-90 active:scale-95 disabled:opacity-50 cursor-pointer"
             >
               {isSubmitting ? (
                 <>

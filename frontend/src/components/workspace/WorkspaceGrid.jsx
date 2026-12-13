@@ -15,7 +15,6 @@ import {
   MessageSquare,
   Pin,
   Search,
-  Sparkles,
   Star,
   Users,
   X,
@@ -105,11 +104,10 @@ export default function WorkspaceGrid({
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between border-b border-white/[0.08] pb-4">
         <div>
           <h2 className="text-xl font-bold tracking-tight text-white flex items-center gap-2">
-            Curated Knowledge Collections
-            <Sparkles size={16} className="text-cyan-400" />
+            Saved work
           </h2>
           <p className="mt-1 text-xs text-slate-400">
-            Live meetings, pinned discussions, saved AI conversations, and actionable tasks.
+            Find a pinned meeting, saved chat or task.
           </p>
         </div>
 
@@ -579,7 +577,7 @@ export default function WorkspaceGrid({
                       Saved AI Conversations
                     </h3>
                     <p className="text-[11px] text-slate-400">
-                      Cross-meeting intelligence and research sessions with Groq AI.
+                      Questions and answers from your meetings.
                     </p>
                   </div>
                 </div>

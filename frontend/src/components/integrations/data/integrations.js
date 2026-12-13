@@ -124,7 +124,7 @@ export const integrationSections = [
       {
         id: "openai",
         name: "OpenAI",
-        description: "Use advanced AI models for richer meeting intelligence.",
+        description: "Choose a model for summaries and meeting questions.",
         icon: Bot,
         color: "bg-teal-50 text-teal-600",
       },

@@ -8,10 +8,7 @@ import {
   CalendarDays,
   Users,
   Clock3,
-  Sparkles,
-  Upload,
 } from "lucide-react";
-import { useUploadModal } from "@/context/UploadModalContext";
 import {
   Reveal,
   StaggerGroup,
@@ -34,7 +31,6 @@ const statusStyles = {
 
 const RecentMeetings = ({ meetings = [] }) => {
   const router = useRouter();
-  const { setOpen } = useUploadModal();
 
   return (
     <Reveal
@@ -46,10 +42,9 @@ const RecentMeetings = ({ meetings = [] }) => {
         <div className="min-w-0">
           <h2 className="text-xl font-bold tracking-tight text-white flex items-center gap-2">
             Recent Meetings
-            <Sparkles size={16} className="shrink-0 text-indigo-400" />
           </h2>
           <p className="mt-1 text-xs text-slate-400">
-            Pick up where you left off or review AI synthesis reports.
+            Open a recording to review notes and follow-ups.
           </p>
         </div>
 
@@ -68,15 +63,8 @@ const RecentMeetings = ({ meetings = [] }) => {
           </div>
           <h3 className="text-sm font-bold text-white">No meetings recorded yet</h3>
           <p className="mt-1 text-xs text-slate-400 max-w-sm">
-            Upload your audio or video file to start generating automated summaries, action items, and transcripts.
+            Use Upload meeting above to add a recording and get a transcript and recap.
           </p>
-          <button
-            onClick={() => setOpen(true)}
-            className="motion-shimmer motion-press mt-4 flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-md shadow-indigo-600/30 transition hover:bg-indigo-500"
-          >
-            <Upload size={14} />
-            <span>Upload Your First Meeting</span>
-          </button>
         </div>
       ) : (
         <StaggerGroup stagger={0.05} className="space-y-3">

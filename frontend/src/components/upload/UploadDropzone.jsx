@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { UploadCloud, FileAudio, Sparkles, FileVideo } from "lucide-react";
+import { UploadCloud, FileAudio, FileVideo } from "lucide-react";
 import { FloatingElement, StaggerGroup, StaggerItem, SPRING_SNAPPY } from "@/components/motion/MotionPrimitives";
 
 import {
@@ -53,27 +53,23 @@ export default function UploadDropzone({ setStep, setSelectedFile }) {
     <div className="p-6 sm:p-10">
       {/* Header */}
       <div className="text-center">
-        <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-indigo-500/30 bg-indigo-500/15 px-3 py-1 text-xs font-bold text-indigo-300">
-          <Sparkles size={13} className="text-cyan-400" />
-          <span>AI Audio & Video Ingestion</span>
-        </div>
 
         <h2 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-          Upload Meeting Recording
+          Upload a recording
         </h2>
 
         <p className="mt-2 text-xs sm:text-sm text-slate-400 max-w-lg mx-auto">
-          MeetMind automatically extracts transcripts, speaker diarization, executive summaries, decisions, and action items.
+          Add an audio or video file to get a searchable transcript, decisions and follow-ups.
         </p>
       </div>
 
       {/* Feature highlights */}
       <StaggerGroup mode="mount" stagger={0.04} className="mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         {[
-          "Automated Diarization",
-          "Executive Summary",
-          "Action Items & Tasks",
-          "Acoustic Sentiment",
+          "Speaker labels",
+          "Meeting recap",
+          "Action items",
+          "Sentiment",
         ].map((item) => (
           <StaggerItem
             key={item}

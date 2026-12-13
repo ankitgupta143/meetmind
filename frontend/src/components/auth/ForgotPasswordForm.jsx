@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { ArrowLeft, Mail, Sparkles, Loader2 } from "lucide-react";
+import { ArrowLeft, Mail, Loader2 } from "lucide-react";
 import { forgotPasswordApi } from "./services/auth.service";
 
 export default function ForgotPasswordForm() {
@@ -58,11 +58,6 @@ export default function ForgotPasswordForm() {
 
   return (
     <div className="w-full max-w-sm">
-      <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-indigo-500/30 bg-indigo-500/15 px-2.5 py-0.5 text-[10px] font-bold text-indigo-300">
-        <Sparkles size={12} className="text-cyan-400" />
-        <span>PASSWORD RECOVERY</span>
-      </div>
-
       <h1 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
         Forgot password?
       </h1>
@@ -89,7 +84,7 @@ export default function ForgotPasswordForm() {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-xs font-semibold text-white shadow-lg shadow-indigo-600/25 transition hover:shadow-indigo-600/40 active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+          className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-primary text-xs font-semibold text-primary-foreground transition hover:opacity-90 active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
         >
           {isSubmitting ? (
             <>
