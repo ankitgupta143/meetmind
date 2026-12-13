@@ -85,7 +85,9 @@ export async function exchangeGoogleCode(code) {
 
   return {
     providerId: profile.sub,
-    email: profile.email.toLowerCase().trim(),
+    email: typeof profile.email === "string" ? profile.email.trim().toLowerCase() : null,
+    emailVerified: profile.email_verified === true,
+    googleHostedEmail: typeof profile.hd === "string" && Boolean(profile.hd.trim()),
     firstName,
     lastName,
     avatar: profile.picture || null,
@@ -163,25 +165,28 @@ export async function exchangeGitHubCode(code) {
 
   const githubUser = await userResponse.json();
 
-  // Fetch GitHub verified primary email
-  const emailResponse = await fetch("https://api.github.com/user/emails", {
-    headers: {
-      Authorization: `Bearer ${tokenData.access_token}`,
-      "User-Agent": "MeetMind-App",
-    },
-  });
-
-  let userEmail = githubUser.email;
-
-  if (emailResponse.ok) {
-    const emails = await emailResponse.json();
-    const primaryVerified = emails.find((e) => e.primary && e.verified);
-    const anyVerified = emails.find((e) => e.verified);
-    userEmail = primaryVerified?.email || anyVerified?.email || userEmail;
-  }
-
-  if (!userEmail) {
-    throw new Error("No verified email address found on your GitHub account.");
+  // Email is only required for linking or signup. A known GitHub ID can sign in
+  // even if the email endpoint is unavailable or access to it was withheld.
+  let verifiedEmail = null;
+  try {
+    const emailResponse = await fetch("https://api.github.com/user/emails", {
+      headers: {
+        Authorization: `Bearer ${tokenData.access_token}`,
+        "User-Agent": "MeetMind-App",
+      },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (emailResponse.ok) {
+      const emails = await emailResponse.json();
+      if (Array.isArray(emails)) {
+        const verified = emails.filter(
+          (entry) => entry?.verified === true && typeof entry.email === "string" && entry.email.trim()
+        );
+        verifiedEmail = verified.find((entry) => entry.primary === true) ?? verified[0] ?? null;
+      }
+    }
+  } catch {
+    // Treat an unavailable email claim as unverified.
   }
 
   const nameParts = (githubUser.name || githubUser.login || "").trim().split(/\s+/);
@@ -189,8 +194,9 @@ export async function exchangeGitHubCode(code) {
   const lastName = nameParts.slice(1).join(" ") || "User";
 
   return {
-    providerId: String(githubUser.id),
-    email: userEmail.toLowerCase().trim(),
+    providerId: githubUser.id == null ? null : String(githubUser.id),
+    email: verifiedEmail?.email.trim().toLowerCase() ?? null,
+    emailVerified: verifiedEmail !== null,
     firstName,
     lastName,
     avatar: githubUser.avatar_url || null,
@@ -208,13 +214,17 @@ export async function reconcileOAuthUser({
   provider,
   providerId,
   email,
+  emailVerified,
+  googleHostedEmail,
   firstName,
   lastName,
   avatar,
   userAgent,
   ipAddress,
 }) {
-  const normalizedEmail = email.trim().toLowerCase();
+  if (!["google", "github"].includes(provider) || typeof providerId !== "string" || !providerId.trim()) {
+    throw new Error("Could not verify your sign-in identity.");
+  }
   const providerKey = provider === "google" ? "googleId" : "githubId";
 
   // 1. Check if user already exists with this OAuth Provider ID
@@ -238,7 +248,12 @@ export async function reconcileOAuthUser({
     }
     await user.save();
   } else {
-    // 2. Check if user already exists with this email (Safe Account Linking)
+    const normalizedEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
+    if (emailVerified !== true || !normalizedEmail) {
+      throw new Error("Verify your email with your sign-in provider before creating or linking a MeetMind account.");
+    }
+
+    // Only a verified provider email can be used to find an existing account.
     user = await User.findOne({ email: normalizedEmail });
 
     if (user) {
@@ -253,16 +268,25 @@ export async function reconcileOAuthUser({
         throw error;
       }
 
-      // Link OAuth Provider ID to existing account
-      user[providerKey] = providerId;
-      if (!user.emailVerifiedAt) {
-        user.emailVerifiedAt = new Date();
+      // Google can retain an old verification for an externally hosted address.
+      if (provider === "google" && !normalizedEmail.endsWith("@gmail.com") && googleHostedEmail !== true) {
+        throw new Error("Use your existing MeetMind sign-in method. Google cannot confirm current ownership of this email for linking.");
       }
-      if (!user.avatar?.url && avatar) {
-        user.avatar = { url: avatar, publicId: null };
+
+      const now = new Date();
+      user = await User.findOneAndUpdate(
+        { _id: user._id, email: normalizedEmail, status: "active", [providerKey]: { $in: [null, providerId] } },
+        { $set: {
+          [providerKey]: providerId,
+          lastLoginAt: now,
+          ...(!user.emailVerifiedAt ? { emailVerifiedAt: now } : {}),
+          ...(!user.avatar?.url && avatar ? { avatar: { url: avatar, publicId: null } } : {}),
+        } },
+        { new: true }
+      );
+      if (!user) {
+        throw new Error("Could not link this sign-in. Use your existing MeetMind sign-in method.");
       }
-      user.lastLoginAt = new Date();
-      await user.save();
     } else {
       // 3. Create fresh User document
       user = await User.create({

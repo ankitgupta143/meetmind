@@ -27,7 +27,7 @@ import {
 } from "../src/services/globalConversation.service.js";
 import { processNextAccountDeletion } from "../src/services/meetingDeletion.service.js";
 import { createMeeting } from "../src/services/meeting.service.js";
-import { reconcileOAuthUser } from "../src/services/oauth.service.js";
+import { exchangeGitHubCode, exchangeGoogleCode, reconcileOAuthUser } from "../src/services/oauth.service.js";
 import { hashPassword } from "../src/services/password.service.js";
 import { generateAccessToken } from "../src/services/token.service.js";
 import { deleteUserAccount } from "../src/services/user.service.js";
@@ -496,12 +496,81 @@ test("reconcileOAuthUser blocks accounts marked deleting without creating a sess
       provider: "google",
       providerId: "g-123",
       email: "user@example.com",
+      emailVerified: true,
       firstName: "Test",
       lastName: "User",
     }),
     { code: "ACCOUNT_DELETED" }
   );
   assert.equal(sessionCreate.mock.callCount(), 0);
+});
+
+test("OAuth providers require explicit verification and GitHub never uses the public profile email", async (t) => {
+  const responses = [
+    { access_token: "dummy" },
+    { sub: "google-1", email: "USER@example.com", email_verified: false },
+    { access_token: "dummy" },
+    { id: 42, login: "test", email: "unverified@example.com" },
+    [{ email: "unverified@example.com", primary: true, verified: false }],
+    { access_token: "dummy" },
+    { id: 43, login: "verified" },
+    [{ email: " VERIFIED@example.com ", primary: true, verified: true }],
+  ];
+  t.mock.method(globalThis, "fetch", async () => {
+    assert.ok(responses.length);
+    return Response.json(responses.shift());
+  });
+  assert.equal((await exchangeGoogleCode("dummy")).emailVerified, false);
+  const unverified = await exchangeGitHubCode("dummy");
+  assert.equal(unverified.providerId, "42");
+  assert.equal(unverified.email, null);
+  assert.equal(unverified.emailVerified, false);
+  const verified = await exchangeGitHubCode("dummy");
+  assert.equal(verified.email, "verified@example.com");
+  assert.equal(verified.emailVerified, true);
+});
+
+test("OAuth preserves provider-ID sign-in and only links eligible verified emails", async (t) => {
+  const previous = process.env.JWT_ACCESS_SECRET;
+  process.env.JWT_ACCESS_SECRET = "test-only-oauth-signing-key";
+  t.after(() => {
+    if (previous === undefined) delete process.env.JWT_ACCESS_SECRET;
+    else process.env.JWT_ACCESS_SECRET = previous;
+  });
+  const user = { _id: userId, status: "active", role: "user", save: async () => {} };
+  const base = { providerId: "linked-id", firstName: "Test", lastName: "User" };
+  const lookup = t.mock.method(User, "findOne", async (filter) =>
+    Object.hasOwn(filter, "email") || Object.values(filter).includes("linked-id") ? user : null
+  );
+  const link = t.mock.method(User, "findOneAndUpdate", async (filter, update) => {
+    const key = Object.hasOwn(filter, "googleId") ? "googleId" : "githubId";
+    assert.equal(filter.status, "active");
+    assert.deepEqual(filter[key], { $in: [null, "new-id"] });
+    assert.equal(update.$set[key], "new-id");
+    return user;
+  });
+  const sessions = t.mock.method(Session, "create", async () => [{}]);
+
+  for (const provider of ["google", "github"]) {
+    assert.equal((await reconcileOAuthUser({ ...base, provider })).user, user);
+    const before = lookup.mock.callCount();
+    await assert.rejects(
+      reconcileOAuthUser({ ...base, provider, providerId: "new-id", email: "user@gmail.com" }),
+      /verify your email/i
+    );
+    assert.equal(lookup.mock.callCount(), before + 1);
+    if (provider === "google") {
+      await assert.rejects(
+        reconcileOAuthUser({ ...base, provider, providerId: "new-id", email: "user@example.com", emailVerified: true }),
+        /current ownership/i
+      );
+    }
+    assert.equal((await reconcileOAuthUser({
+      ...base, provider, providerId: "new-id", email: "USER@gmail.com", emailVerified: true,
+    })).user, user);
+  }
+  assert.equal(sessions.mock.callCount(), 4);
+  assert.equal(link.mock.callCount(), 2);
 });
 
 test("createMeeting aborts and cleans up Cloudinary if account begins deleting mid-upload", async (t) => {
