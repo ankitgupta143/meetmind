@@ -199,7 +199,7 @@ const ProfileAvatar = ({ avatarUrl, onAvatarChange, name }) => {
                   type="button"
                   onClick={() => setShowConfirm(false)}
                   disabled={isRemoving}
-                  className="rounded-xl border border-white/[0.08] bg-white/[0.04] px-4 py-2 text-xs font-semibold text-slate-300 transition hover:bg-white/10 hover:text-white"
+                  className="rounded-xl border border-border bg-surface-raised px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-surface-hover"
                 >
                   Cancel
                 </button>
