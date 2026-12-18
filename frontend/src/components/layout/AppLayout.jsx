@@ -39,7 +39,9 @@ const AppLayout = ({ children }) => {
         <div className="mx-auto flex min-h-dvh max-w-[1800px] items-start gap-0 lg:gap-5 lg:p-5">
           <Sidebar mobileOpen={mobileOpen} setMobileOpen={setMobileOpen} menuButton={menuButton} />
 
-          <div className="flex min-h-dvh min-w-0 flex-1 flex-col lg:min-h-[calc(100dvh-40px)]">
+          <div className={`flex min-w-0 flex-1 flex-col ${pathname === "/ai-assistant"
+            ? "h-dvh lg:h-[calc(100dvh-40px)]"
+            : "min-h-dvh lg:min-h-[calc(100dvh-40px)]"}`}>
             <Navbar menuButton={menuButton} menuOpen={mobileOpen} onMenuClick={() => setMobileOpen(true)} />
 
             <motion.main
@@ -47,7 +49,9 @@ const AppLayout = ({ children }) => {
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-              className="app-content min-w-0 flex-1 overflow-visible border-t border-border bg-background px-3 py-4 sm:px-6 sm:py-6 lg:mt-3 lg:border-0 lg:px-0 lg:py-4"
+              className={`app-content min-w-0 flex-1 border-t border-border bg-background px-3 sm:px-6 lg:mt-3 lg:border-0 lg:px-0 ${pathname === "/ai-assistant"
+                ? "min-h-0 py-2 lg:py-0"
+                : "py-4 sm:py-6 lg:py-4"}`}
             >
               {children}
             </motion.main>

@@ -120,7 +120,7 @@ export default function GlobalAIAssistant() {
   );
 
   return (
-    <div className="relative h-[max(18rem,calc(100dvh-6.5rem))] min-w-0 overflow-hidden rounded-2xl lg:h-[calc(100dvh-176px)] lg:min-h-[min(32rem,65dvh)] lg:rounded-[2.5rem] border border-white/[0.08] bg-slate-950/60 shadow-2xl backdrop-blur-2xl">
+    <div className="relative h-full min-w-0 overflow-hidden rounded-2xl border border-white/[0.08] bg-slate-950/60 shadow-2xl backdrop-blur-2xl">
       <div className="flex h-full min-h-0">
         <div className="hidden xl:flex">{history}</div>
         <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
@@ -209,8 +209,8 @@ export default function GlobalAIAssistant() {
           </header>
 
           {messages.length === 0 ? (
-            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-3 py-4 sm:px-10">
-              <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center">
+            <div className="assistant-welcome flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-3 sm:px-8">
+              <div className="mx-auto my-auto flex w-full max-w-3xl shrink-0 flex-col py-3">
                 <Emblem name="assistant" className="mb-5 size-24 rounded-2xl" />
                 <motion.h2
                   initial={{ opacity: 0, y: 10 }}
@@ -228,7 +228,7 @@ export default function GlobalAIAssistant() {
                 >
                   Look up a decision, compare discussions or find out who took on a task.
                 </motion.p>
-                <StaggerGroup mode="mount" delay={0.1} stagger={0.055} className="mt-8 grid gap-3 sm:grid-cols-2">
+                <StaggerGroup mode="mount" delay={0.1} stagger={0.055} className="assistant-prompts mt-6 grid gap-3 sm:grid-cols-2">
                   {GLOBAL_ASSISTANT_PROMPTS.map(
                     ({ icon: Icon, title, subtitle }) => (
                       <StaggerItem key={title}>

@@ -1,6 +1,6 @@
 "use client";
 
-import Harbor from "../art/Harbor";
+import RecordingDesk from "../art/RecordingDesk";
 import Scene from "../art/Scene";
 import Link from "next/link";
 import { Upload, Search } from "lucide-react";
@@ -34,7 +34,7 @@ export default function HeroSection({ stats }) {
           </Link>
         </div>
       </div>
-      <Scene name="harbor"><Harbor /></Scene>
+      <Scene name="recording-desk"><RecordingDesk /></Scene>
     </section>
   );
 }

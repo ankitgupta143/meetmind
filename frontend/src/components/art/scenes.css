@@ -47,13 +47,6 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-still-art]) {
-    & .scene .clouds { animation: cloud-bank 18s ease-in-out infinite alternate; }
-    & .scene .flock { animation: bird-flight 12s ease-in-out infinite alternate; }
-    & .scene .wings { animation: wing-beat 2s ease-in-out infinite alternate; }
-    & .scene .sailing { animation: sail-by 21s linear -6s infinite; }
-    & .scene .hull { transform-origin: 350px 352px; animation: bob 2.8s ease-in-out infinite alternate; }
-    & .scene .beacon { animation: lighthouse 4s ease infinite; }
-    & .scene .ripples { animation: current-drift 4s ease-in-out infinite alternate; }
     /* Secondary artwork moves briefly on arrival and again on hover. */
     & .emblem:not(.scene .emblem) {
       & .letter { animation: letter-rise 1.4s ease-in-out 2 alternate; }
@@ -69,16 +62,6 @@
     }
   }
 }
-@keyframes cloud-bank { from { transform: translateX(-36px); } to { transform: translateX(40px); } }
-@keyframes bird-flight { from { transform: translate(-50px, 20px); } to { transform: translate(100px, -32px); } }
-@keyframes wing-beat { to { transform: scaleY(-.7); } }
-@keyframes sail-by {
-  from { transform: translateX(200px); }
-  to { transform: translateX(-408px); }
-}
-@keyframes bob { from { transform: translateY(-3px) rotate(-3deg); } to { transform: translateY(3px) rotate(3deg); } }
-@keyframes lighthouse { 0%, 55%, 78%, 100% { opacity: .12; } 62%, 70% { opacity: 1; } }
-@keyframes current-drift { from { transform: translateX(-16px); } to { transform: translateX(18px); } }
 @keyframes letter-rise { to { transform: translateY(-12px); } }
 @keyframes date-mark { 50% { transform: translateX(20px); } }
 @keyframes scanning { 30% { transform: translateX(6px); } 70% { transform: translateX(-3px); } }
@@ -198,4 +181,29 @@
 @keyframes connect-call {
   from { stroke-dashoffset: .08; }
   to { stroke-dashoffset: -1; }
+}
+.recording-desk::after { content: none; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-still-art]) .recording-desk {
+    & .voice-level {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: desk-voice 1.7s ease-in-out infinite;
+    }
+    & :is(.note-line, .task-tick) {
+      stroke-dasharray: 1;
+      animation: desk-write 7s ease-in-out infinite both;
+    }
+  }
+}
+@keyframes desk-voice {
+  0%, 100% { transform: scaleY(.35); }
+  25%, 68% { transform: scaleY(1); }
+  46% { transform: scaleY(.6); }
+}
+@keyframes desk-write {
+  0% { stroke-dashoffset: 1; opacity: 0; }
+  2% { opacity: 1; }
+  10%, 95% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
 }
