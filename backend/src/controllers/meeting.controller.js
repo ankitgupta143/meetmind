@@ -263,7 +263,7 @@ export async function retryMeetingProcessingController(req, res, next) {
         "recording.publicId": { $type: "string", $ne: "" },
       },
       { $set: { processingStatus: "pending", processingAttempts: 0, processingError: null, processingRetryAt: null } },
-      { new: true },
+      { returnDocument: "after" },
     );
     if (!meeting) {
       return res.status(409).json({ success: false, message: "This meeting could not be queued for retry." });

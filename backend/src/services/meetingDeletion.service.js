@@ -27,7 +27,7 @@ export async function processNextMeetingDeletion() {
       $set: { deletionRetryAt: new Date(now.getTime() + 5 * 60_000), deletionLease: lease },
       $inc: { deletionAttempts: 1 },
     },
-    { new: true, sort: { deletionRetryAt: 1 } },
+    { returnDocument: "after", sort: { deletionRetryAt: 1 } },
   ).select("recording +deletionAttempts").lean();
   if (!meeting) return false;
 

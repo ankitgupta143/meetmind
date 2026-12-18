@@ -122,7 +122,7 @@ export async function createMeeting({ userId, file }) {
     {
       $push: { activeUploads: { token: uploadToken, expiresAt: uploadLeaseUntil } },
     },
-    { new: true }
+    { returnDocument: "after" }
   )
     .select("_id")
     .lean();
@@ -328,7 +328,7 @@ export async function deleteMeeting({ meetingId, userId }) {
     status: { $ne: "deleted" },
   }, {
     $set: { status: "deleted", deletionRetryAt: new Date(), deletionAttempts: 0 },
-  }, { new: true }).select("_id").lean();
+  }, { returnDocument: "after" }).select("_id").lean();
 
   if (meeting || await Meeting.exists({ ...ownerFilter, status: "deleted", deletionRetryAt: { $exists: true } })) {
     try {

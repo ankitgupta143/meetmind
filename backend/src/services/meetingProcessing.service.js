@@ -52,7 +52,7 @@ export async function processNextMeeting() {
       $set: { processingStatus: "processing", processingLeaseId: leaseId, processingLeaseUntil: new Date(Date.now() + LEASE_MS) },
       $inc: { processingAttempts: 1 },
     },
-    { new: true, sort: { createdAt: 1 } },
+    { returnDocument: "after", sort: { createdAt: 1 } },
   ).select("+processingAttempts").lean();
   if (!meeting) return false;
 

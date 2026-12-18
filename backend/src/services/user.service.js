@@ -115,7 +115,7 @@ export async function updateCurrentUser(
       $set: setOperations,
     },
     {
-      new: true,
+      returnDocument: "after",
       runValidators: true,
     }
   ).lean();
@@ -192,7 +192,7 @@ export async function updateUserSettings(userId, settingsUpdates) {
       $set: setOperations,
     },
     {
-      new: true,
+      returnDocument: "after",
       runValidators: true,
     }
   ).lean();
@@ -559,7 +559,7 @@ export async function deleteUserAccount(userId, { confirmation, password } = {})
   const lockedUser = await User.findOneAndUpdate(
     { _id: user._id, status: { $ne: "deleted" } },
     { $set: { status: "deleting", deletedAt: user.deletedAt || new Date() } },
-    { new: true }
+    { returnDocument: "after" }
   )
     .select("_id avatar")
     .lean();

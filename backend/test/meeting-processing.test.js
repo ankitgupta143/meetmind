@@ -159,7 +159,7 @@ test("manual retry atomically queues only the owner's failed upload and keeps it
     assert.equal(update.$set.processingAttempts, 0);
     assert.equal(update.$set.processingError, null);
     assert.equal(Object.hasOwn(update.$set, "processingStage"), false);
-    assert.equal(options.new, true);
+    assert.equal(options.returnDocument, "after");
     return meeting;
   });
   const response = await requestRetry();

@@ -50,7 +50,7 @@ export async function transcribeMeetingWithDeepgram({ meetingId, userId }) {
           segments,
         },
         {
-          new: true,
+          returnDocument: "after",
           upsert: true,
           setDefaultsOnInsert: true,
           session,
@@ -172,7 +172,7 @@ export async function transcribeMeeting({
             ),
           },
           {
-            new: true,
+            returnDocument: "after",
             upsert: true,
             setDefaultsOnInsert: true,
             session,

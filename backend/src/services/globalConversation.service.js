@@ -95,7 +95,7 @@ async function persistAssistantMessage({
         ...(shouldRename ? { title: nextTitle } : {}),
       },
     },
-    { new: true }
+    { returnDocument: "after" }
   );
 
   const savedDoc = updatedConversation || conversation;
@@ -604,7 +604,7 @@ export async function updateConversationTitle({ userId, conversationId, title })
   const conversation = await GlobalConversation.findOneAndUpdate(
     { _id: conversationId, ownerId: userId },
     { title: cleanTitle },
-    { new: true }
+    { returnDocument: "after" }
   ).select("_id title lastMessageAt updatedAt");
 
   if (!conversation) {
