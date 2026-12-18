@@ -1,10 +1,12 @@
 import AppLayout from "@/components/layout/AppLayout";
 import SearchWorkspace from "@/components/search";
 
-export default function SearchPage() {
+export default async function SearchPage({ searchParams }) {
+  const { q } = await searchParams;
+  const query = typeof q === "string" ? q : "";
   return (
     <AppLayout>
-      <SearchWorkspace />
+      <SearchWorkspace key={query} initialQuery={query} />
     </AppLayout>
   );
 }

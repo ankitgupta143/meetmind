@@ -16,7 +16,9 @@ export default function SearchInput({
       <input
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder="Type keywords, speaker names, action items or topics..."
+        type="search"
+        aria-label="Search meetings and notes"
+        placeholder="Search meetings and notes"
         className="h-14 w-full rounded-xl border border-border bg-surface-raised pl-14 pr-6 text-sm text-foreground placeholder:text-muted-foreground outline-none transition focus:border-indigo-300/50 focus:ring-2 focus:ring-indigo-300/10"
       />
     </div>

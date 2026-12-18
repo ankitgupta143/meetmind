@@ -12,22 +12,22 @@ export default function TemplateCard({ template, Icon }) {
       <button
         type="button"
         onClick={() => setModalOpen(true)}
-        className="group rounded-[2rem] border border-white/[0.08] bg-slate-950/60 p-5 text-left shadow-xl backdrop-blur-2xl transition-all duration-300 hover:border-violet-500/40 hover:bg-slate-900/80 hover:-translate-y-1 cursor-pointer w-full flex flex-col justify-between"
+        className="group flex w-full flex-col justify-between rounded-xl border bg-background p-5 text-left transition-colors hover:bg-accent"
       >
         <div>
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-500/15 border border-violet-500/30 text-violet-400 group-hover:bg-violet-600 group-hover:text-white transition-colors">
-            <Icon size={16} />
+          <div className="flex size-10 items-center justify-center rounded-xl bg-accent text-primary">
+            <Icon size={20} />
           </div>
-          <h3 className="mt-4 text-xs sm:text-sm font-bold text-white group-hover:text-violet-300 transition-colors">
+          <h3 className="mt-4 text-base font-semibold">
             {template.title}
           </h3>
-          <p className="mt-1 text-xs leading-relaxed text-slate-400">
+          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
             {template.description}
           </p>
         </div>
-        <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-violet-400 group-hover:text-violet-300">
-          <Sparkles size={13} className="text-cyan-400" />
-          <span>Preview & Run Template</span>
+        <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-primary">
+          <Sparkles size={15} />
+          <span>Preview template</span>
           <ArrowRight
             size={14}
             className="transition group-hover:translate-x-1"

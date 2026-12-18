@@ -138,6 +138,7 @@ export const completeOnboardingSchema = z
       .max(20, "Cannot specify more than 20 connected apps")
       .optional()
       .nullable(),
+    preferredIntegrations: z.array(z.string().trim().min(1).max(50)).max(20).optional().nullable(),
   })
   .strict();
 

@@ -127,10 +127,8 @@ export async function getWorkspaceOverview({ userId }) {
   });
 
   // 4. Curate collections
-  // A. Favorite Meetings (If user hasn't starred any yet, display most recent with isFavorite: false)
-  const displayFavorites = (
-    favoriteMeetingsRaw.length > 0 ? favoriteMeetingsRaw : meetings.slice(0, 4)
-  ).map((m) => ({
+  // A. Keep recent meetings separate from explicit favorites.
+  const describeMeeting = (m) => ({
     id: m._id.toString(),
     title: m.title,
     date: m.meetingDate
@@ -145,7 +143,8 @@ export async function getWorkspaceOverview({ userId }) {
     isFavorite: !!m.isFavorite,
     isPinned: !!m.isPinned,
     status: m.processingStatus || "ready",
-  }));
+  });
+  const displayFavorites = favoriteMeetingsRaw.map(describeMeeting);
 
   // B. Pinned Meetings
   const displayPinned = pinnedMeetingsRaw.map((m) => ({
@@ -166,7 +165,7 @@ export async function getWorkspaceOverview({ userId }) {
   }));
 
   // C. Saved AI Conversations
-  const displayConversations = conversations.slice(0, 6).map((conv) => {
+  const displayConversations = conversations.map((conv) => {
     const msgCount = conv.messages?.length || 0;
     const lastMsg =
       msgCount > 0 ? conv.messages[msgCount - 1].content?.slice(0, 80) : "";
@@ -182,7 +181,7 @@ export async function getWorkspaceOverview({ userId }) {
   });
 
   // D. Action Items collection
-  const displayActionItems = allActionItems.slice(0, 8);
+  const displayActionItems = allActionItems;
 
   // 5. Build Recent Activity Feed from actual database records
   const recentActivities = [];
@@ -239,6 +238,7 @@ export async function getWorkspaceOverview({ userId }) {
       totalHoursRecorded: formatDuration(totalSeconds),
     },
     collections: {
+      recentMeetings: meetings.slice(0, 4).map(describeMeeting),
       favoriteMeetings: displayFavorites,
       pinnedMeetings: displayPinned,
       savedConversations: displayConversations,

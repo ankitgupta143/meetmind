@@ -1,292 +1,93 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { toast } from "sonner";
-import IntegrationHeader from "./IntegrationHeader";
-import IntegrationSearch from "./IntegrationSearch";
-import IntegrationSection from "./IntegrationSection";
-import IntegrationDrawer from "./IntegrationDrawer";
-import { integrationSections } from "./data/integrations";
-import {
-  fetchUserIntegrations,
-  connectIntegration,
-  disconnectIntegration,
-  syncIntegration,
-  updateIntegrationConfig,
-} from "./services/integration.service";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { ArrowRight, CheckCircle2 } from "lucide-react";
+import PageHeading from "../layout/PageHeading";
+import IntegrationIcon from "./IntegrationIcon";
+import { integrationCatalog } from "./data/catalog";
+import { fetchUserIntegrations } from "./services/integration.service";
+import { useAuth } from "@/context/AuthContext";
 
-function formatSyncTime(date) {
-  if (!date) return null;
-  try {
-    const diffSeconds = Math.round((new Date() - new Date(date)) / 1000);
-    if (diffSeconds < 60) return "Synced just now";
-    const diffMinutes = Math.floor(diffSeconds / 60);
-    if (diffMinutes < 60) return `Synced ${diffMinutes}m ago`;
-    const diffHours = Math.floor(diffMinutes / 60);
-    if (diffHours < 24) return `Synced ${diffHours}h ago`;
-    return `Synced on ${new Date(date).toLocaleDateString()}`;
-  } catch {
-    return "Synced just now";
-  }
-}
+export default function IntegrationPage() {
+  const { user } = useAuth();
+  const preferred = user?.onboarding?.preferredIntegrations ?? [];
+  const [connections, setConnections] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
-const availableSections = integrationSections
-  .map((section) => ({ ...section, integrations: section.integrations.filter(({ id }) => id === "slack") }))
-  .filter((section) => section.integrations.length);
-
-const IntegrationPage = () => {
-  const [query, setQuery] = useState("");
-  const [sections, setSections] = useState(availableSections);
-  const [selected, setSelected] = useState(null);
-
-  const [isConnecting, setIsConnecting] = useState(false);
-  const [isSyncing, setIsSyncing] = useState(false);
-  const [isDisconnecting, setIsDisconnecting] = useState(false);
-
-  // Load user's real connected integrations from MongoDB on mount
   useEffect(() => {
-    let isMounted = true;
+    let active = true;
+    fetchUserIntegrations().then(items => {
+      if (active) setConnections(items);
+    }).catch(() => { if (active) setFailed(true); });
+    return () => { active = false; };
+  }, [attempt]);
 
-    async function loadIntegrations() {
-      try {
-        const userIntegrations = await fetchUserIntegrations();
-        if (!isMounted) return;
-
-        const connectedMap = new Map();
-        userIntegrations.forEach((item) => {
-          connectedMap.set(item.provider, item);
-        });
-
-        setSections((current) =>
-          current.map((section) => ({
-            ...section,
-            integrations: section.integrations.map((item) => {
-              const connectedItem = connectedMap.get(item.id);
-              if (connectedItem) {
-                return {
-                  ...item,
-                  connected: true,
-                  lastSync: formatSyncTime(connectedItem.lastSyncAt),
-                  config: connectedItem.config,
-                };
-              }
-              return {
-                ...item,
-                connected: false,
-                lastSync: null,
-              };
-            }),
-          }))
-        );
-      } catch (err) {
-        if (!isMounted) return;
-        console.error("Failed to load integrations from server:", err);
-      }
-    }
-
-    loadIntegrations();
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-
-  const visibleSections = useMemo(
-    () =>
-      sections
-        .map((section) => ({
-          ...section,
-          integrations: section.integrations.filter((item) =>
-            `${item.name} ${item.description}`
-              .toLowerCase()
-              .includes(query.toLowerCase()),
-          ),
-        }))
-        .filter((section) => section.integrations.length),
-    [query, sections],
+  const isConnected = id => connections?.some(item =>
+    item.provider === id && item.status === "connected" &&
+    (id !== "slack" || item.config?.webhookConfigured)
   );
-
-  const handleConnect = async (integration, config) => {
-    if (integration.connected) {
-      toast.info(`${integration.name} is already connected.`);
-      return;
-    }
-
-    setIsConnecting(true);
-    try {
-      const saved = await connectIntegration(integration.id, {
-        name: integration.name,
-        config,
-      });
-
-      const updatedSync = formatSyncTime(saved?.lastSyncAt);
-
-      setSections((current) =>
-        current.map((section) => ({
-          ...section,
-          integrations: section.integrations.map((item) =>
-            item.id === integration.id
-              ? { ...item, connected: true, lastSync: updatedSync, config: saved.config }
-              : item
-          ),
-        }))
-      );
-
-      setSelected((prev) =>
-        prev
-          ? {
-              ...prev,
-              connected: true,
-              lastSync: updatedSync,
-              config: saved.config,
-            }
-          : null
-      );
-
-      toast.success(`${integration.name} connected successfully.`);
-      return true;
-    } catch (err) {
-      toast.error(
-        err.response?.data?.message ||
-          err.message ||
-          `Failed to connect ${integration.name}.`
-      );
-    } finally {
-      setIsConnecting(false);
-    }
-  };
-
-  const handleDisconnect = async (integration) => {
-    setIsDisconnecting(true);
-    try {
-      await disconnectIntegration(integration.id);
-
-      setSections((current) =>
-        current.map((section) => ({
-          ...section,
-          integrations: section.integrations.map((item) =>
-            item.id === integration.id
-              ? { ...item, connected: false, lastSync: null, config: undefined }
-              : item
-          ),
-        }))
-      );
-
-      setSelected((prev) =>
-        prev
-          ? {
-              ...prev,
-              connected: false,
-              lastSync: null,
-              config: undefined,
-            }
-          : null
-      );
-
-      toast.info(`${integration.name} disconnected.`);
-    } catch (err) {
-      console.error("Failed to disconnect integration:", err);
-      toast.error(
-        err.response?.data?.message ||
-          err.message ||
-          `Failed to disconnect ${integration.name}.`
-      );
-    } finally {
-      setIsDisconnecting(false);
-    }
-  };
-
-  const handleSync = async (integration) => {
-    setIsSyncing(true);
-    try {
-      const result = await syncIntegration(integration.id);
-      const updatedSync = formatSyncTime(result?.lastSyncAt);
-
-      setSections((current) =>
-        current.map((section) => ({
-          ...section,
-          integrations: section.integrations.map((item) =>
-            item.id === integration.id
-              ? { ...item, lastSync: updatedSync }
-              : item
-          ),
-        }))
-      );
-
-      setSelected((prev) =>
-        prev
-          ? {
-              ...prev,
-              lastSync: updatedSync,
-            }
-          : null
-      );
-
-      toast.success(`${integration.name} synchronized successfully! 🔄`);
-    } catch (err) {
-      console.error("Failed to sync integration:", err);
-      toast.error(
-        err.response?.data?.message ||
-          err.message ||
-          `Failed to sync ${integration.name}.`
-      );
-    } finally {
-      setIsSyncing(false);
-    }
-  };
-
-  const handleSaveConfig = async (provider, config) => {
-    try {
-      const updated = await updateIntegrationConfig(provider, config);
-      setSections((current) =>
-        current.map((section) => ({
-          ...section,
-          integrations: section.integrations.map((item) =>
-            item.id === provider ? { ...item, config: updated.config } : item
-          ),
-        }))
-      );
-      setSelected((prev) =>
-        prev && prev.id === provider ? { ...prev, config: updated.config } : prev
-      );
-      toast.success(`${provider} configuration updated.`);
-      return true;
-    } catch (err) {
-      toast.error(err.response?.data?.message || "Failed to save configuration.");
-    }
-  };
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8 pb-10">
-      <IntegrationHeader />
-      <IntegrationSearch value={query} onChange={setQuery} />
-      <div className="space-y-8">
-        {visibleSections.map((section) => (
-          <IntegrationSection
-            key={section.name}
-            section={section}
-            onOpen={setSelected}
-          />
-        ))}
-        {!visibleSections.length && (
-          <div className="rounded-[2rem] border border-dashed border-white/10 bg-slate-950/60 py-16 text-center text-xs text-slate-400">
-            No integrations match &ldquo;{query}&rdquo;.
+    <div className="mx-auto max-w-6xl space-y-7">
+      <PageHeading title="Integrations" art="integrations">
+        Connect the tools you use with your meeting workspace.
+      </PageHeading>
+      {failed && <p role="alert" className="text-sm text-destructive">
+        Couldn’t check connection status.{" "}
+        <button className="underline" onClick={() => { setFailed(false); setAttempt(attempt + 1); }}>Retry</button>
+      </p>}
+      {[true, false].map(available => (
+        <section key={String(available)} className="space-y-4">
+          <div>
+            <h2 className="text-xl font-semibold">{available ? "Available now" : "Planned integrations"}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {available ? "Set up a connection or manage an existing one." : "These integrations aren’t available to connect yet."}
+            </p>
           </div>
-        )}
-      </div>
-      <IntegrationDrawer
-        integration={selected}
-        onClose={() => setSelected(null)}
-        onConnect={handleConnect}
-        onDisconnect={handleDisconnect}
-        onSync={handleSync}
-        onSaveConfig={handleSaveConfig}
-        isConnecting={isConnecting}
-        isSyncing={isSyncing}
-        isDisconnecting={isDisconnecting}
-      />
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {integrationCatalog.filter(item => item.available === available).map(item => {
+              const connected = isConnected(item.id);
+              if (available) return (
+                <article key={item.id} className="flex min-w-0 flex-wrap items-center gap-4 rounded-2xl border bg-card p-5 sm:col-span-2 xl:col-span-3">
+                  <span className="grid size-14 shrink-0 place-items-center rounded-xl border bg-background">
+                    <IntegrationIcon provider={item.id} className="size-8" />
+                  </span>
+                  <div className="min-w-0 flex-1 basis-48">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-lg font-semibold">{item.name}</h3>
+                      {connected && <span className="inline-flex items-center gap-1 text-sm font-medium text-primary">
+                        <CheckCircle2 size={16} /> Connected
+                      </span>}
+                    </div>
+                    <p className="mt-1 text-sm text-muted-foreground">{item.description}</p>
+                    {preferred.includes(item.id) && <p className="mt-1 text-sm text-muted-foreground">Selected during setup</p>}
+                  </div>
+                  <Link href={`/integrations/${item.id}`}
+                    className="desk-action border bg-background text-primary hover:bg-accent">
+                    {connected ? "Manage connection" : "Set up " + item.name} <ArrowRight size={16} />
+                  </Link>
+                </article>
+              );
+              return (
+                <article key={item.id} className="flex min-w-0 flex-col rounded-2xl border bg-card p-5">
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="grid size-12 shrink-0 place-items-center rounded-xl border bg-background">
+                      <IntegrationIcon provider={item.id} className="size-7" />
+                    </span>
+                    <span className="rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground">Planned</span>
+                  </div>
+                  <h3 className="mt-4 text-lg font-semibold">{item.name}</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">{item.category}</p>
+                  <p className="mb-4 mt-3 flex-1 text-sm leading-relaxed">{item.description}</p>
+                  {preferred.includes(item.id) && <p className="mb-3 text-sm text-muted-foreground">Selected during setup</p>}
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      ))}
     </div>
   );
-};
-
-export default IntegrationPage;
+}

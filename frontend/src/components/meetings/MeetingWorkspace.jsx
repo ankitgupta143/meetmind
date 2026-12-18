@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -19,9 +20,12 @@ export default function MeetingWorkspace({
   insights,
   onRefresh,
 }) {
-  const [activeTab, setActiveTab] = useState(
-    WORKSPACE_TABS.SUMMARY || "summary"
-  );
+  const params = useSearchParams();
+  const tab = params.get("tab");
+  const requested = tab === "action-items" ? "actions" : tab;
+  const initialTab = Object.values(WORKSPACE_TABS).includes(requested)
+    ? requested : params.has("time") ? "transcript" : "summary";
+  const [activeTab, setActiveTab] = useState(initialTab);
 
   const workspaceViews = {
     summary: (

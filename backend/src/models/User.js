@@ -159,6 +159,10 @@ const userSchema = new Schema(
         type: [String],
         default: [],
       },
+      preferredIntegrations: {
+        type: [String],
+        default: [],
+      },
       completedAt: {
         type: Date,
         default: null,

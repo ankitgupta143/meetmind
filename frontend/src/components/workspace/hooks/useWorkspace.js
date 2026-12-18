@@ -88,144 +88,40 @@ export default function useWorkspace() {
     };
   }, []);
 
-  // Optimistic Toggle Favorite with Toast feedback
-  const toggleFavorite = useCallback(async (meetingId, title) => {
-    if (!meetingId) return;
-
-    let previousData;
-    let willBeFavorite = false;
-    let meetingTitle = title;
-
-    setData((prev) => {
-      previousData = prev;
-      const meetingList = prev.collections?.favoriteMeetings || [];
-      const currentTarget = meetingList.find((m) => m.id === meetingId);
-      if (currentTarget && !meetingTitle) {
-        meetingTitle = currentTarget.title;
-      }
-      const isFav = currentTarget?.isFavorite ?? false;
-      willBeFavorite = !isFav;
-
-      return {
-        ...prev,
-        stats: {
-          ...prev.stats,
-          favoriteMeetings: Math.max(
-            0,
-            prev.stats.favoriteMeetings + (willBeFavorite ? 1 : -1)
-          ),
-        },
-        collections: {
-          ...prev.collections,
-          favoriteMeetings: meetingList.map((m) =>
-            m.id === meetingId ? { ...m, isFavorite: willBeFavorite } : m
-          ),
-        },
-      };
-    });
-
-    if (willBeFavorite) {
-      toast.success(
-        meetingTitle
-          ? `"${meetingTitle}" added to workspace favorites! ⭐`
-          : "Meeting added to workspace favorites! ⭐"
-      );
-    } else {
-      toast.info(
-        meetingTitle
-          ? `"${meetingTitle}" removed from favorites`
-          : "Meeting removed from favorites"
-      );
-    }
-
+  // Use the server result to update every occurrence of a meeting together.
+  const inFlight = useRef(new Set());
+  const changeMeeting = useCallback(async (meetingId, request) => {
+    if (inFlight.current.has(meetingId)) return;
+    inFlight.current.add(meetingId);
     try {
-      await toggleMeetingFavoriteApi(meetingId);
-    } catch (err) {
-      console.error("Failed to toggle favorite:", err);
-      toast.error("Failed to update favorite status");
-      // Revert on error
-      if (previousData) setData(previousData);
-    }
-  }, []);
-
-  // Optimistic Toggle Pin with Toast feedback
-  const togglePin = useCallback(async (meetingId, title) => {
-    if (!meetingId) return;
-
-    let previousData;
-    let willBePinned = false;
-    let meetingTitle = title;
-
-    setData((prev) => {
-      previousData = prev;
-      const favoriteList = prev.collections?.favoriteMeetings || [];
-      const pinnedList = prev.collections?.pinnedMeetings || [];
-      const currentTarget =
-        pinnedList.find((m) => m.id === meetingId) ||
-        favoriteList.find((m) => m.id === meetingId);
-
-      if (currentTarget && !meetingTitle) {
-        meetingTitle = currentTarget.title;
-      }
-
-      const isPinned = currentTarget?.isPinned ?? false;
-      willBePinned = !isPinned;
-
-      let updatedPinned;
-      if (willBePinned) {
-        if (currentTarget) {
-          updatedPinned = [
-            { ...currentTarget, isPinned: true },
-            ...pinnedList.filter((m) => m.id !== meetingId),
-          ];
-        } else {
-          updatedPinned = pinnedList;
+      const result = await request(meetingId);
+      setData(prev => {
+        const collections = { ...prev.collections };
+        const item = ["recentMeetings", "favoriteMeetings", "pinnedMeetings"]
+          .flatMap(key => collections[key] || []).find(row => row.id === meetingId);
+        if (!item) return prev;
+        const updated = { ...item, ...result };
+        collections.recentMeetings = (collections.recentMeetings || []).map(row =>
+          row.id === meetingId ? updated : row);
+        for (const [key, enabled] of [["favoriteMeetings", updated.isFavorite], ["pinnedMeetings", updated.isPinned]]) {
+          const rest = collections[key].filter(row => row.id !== meetingId);
+          collections[key] = enabled ? [updated, ...rest] : rest;
         }
-      } else {
-        updatedPinned = pinnedList.filter((m) => m.id !== meetingId);
-      }
-
-      return {
-        ...prev,
-        stats: {
-          ...prev.stats,
-          pinnedMeetings: Math.max(
-            0,
-            (prev.stats.pinnedMeetings || 0) + (willBePinned ? 1 : -1)
-          ),
-        },
-        collections: {
-          ...prev.collections,
-          favoriteMeetings: favoriteList.map((m) =>
-            m.id === meetingId ? { ...m, isPinned: willBePinned } : m
-          ),
-          pinnedMeetings: updatedPinned,
-        },
-      };
-    });
-
-    if (willBePinned) {
-      toast.success(
-        meetingTitle
-          ? `"${meetingTitle}" pinned to workspace! 📌`
-          : "Meeting pinned to workspace! 📌"
-      );
-    } else {
-      toast.info(
-        meetingTitle
-          ? `"${meetingTitle}" unpinned from workspace`
-          : "Meeting unpinned from workspace"
-      );
-    }
-
-    try {
-      await toggleMeetingPinApi(meetingId);
-    } catch (err) {
-      console.error("Failed to toggle pin:", err);
-      toast.error("Failed to update pin status");
-      if (previousData) setData(previousData);
+        return {
+          ...prev, collections,
+          stats: { ...prev.stats, favoriteMeetings: collections.favoriteMeetings.length,
+            pinnedMeetings: collections.pinnedMeetings.length },
+        };
+      });
+    } catch {
+      toast.error("Could not update this meeting. Try again.");
+    } finally {
+      inFlight.current.delete(meetingId);
     }
   }, []);
+
+  const toggleFavorite = id => changeMeeting(id, toggleMeetingFavoriteApi);
+  const togglePin = id => changeMeeting(id, toggleMeetingPinApi);
 
   // Optimistic Toggle Action Item with Toast feedback
   const toggleActionItem = useCallback(
@@ -260,9 +156,9 @@ export default function useWorkspace() {
       });
 
       if (nextStatus === "completed") {
-        toast.success("Deliverable marked as completed! 🎉");
+        toast.success("Task completed");
       } else {
-        toast.info("Deliverable moved back to pending");
+        toast.info("Task reopened");
       }
 
       try {

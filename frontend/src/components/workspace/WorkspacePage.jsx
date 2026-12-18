@@ -6,7 +6,7 @@ import WorkspaceGrid from "./WorkspaceGrid";
 import RecentActivity from "./sections/RecentActivity";
 import Templates from "./sections/Templates";
 import useWorkspace from "./hooks/useWorkspace";
-import { AlertCircle, RefreshCw } from "lucide-react";
+import { Activity, AlertCircle, ChevronRight, Files, RefreshCw } from "lucide-react";
 
 export default function WorkspacePage() {
   const {
@@ -37,7 +37,7 @@ export default function WorkspacePage() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       {error && (
         <div className="flex items-center justify-between gap-3 rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4 text-xs text-rose-300">
           <div className="flex items-center gap-2">
@@ -62,8 +62,26 @@ export default function WorkspacePage() {
         onTogglePin={togglePin}
         onToggleActionItem={toggleActionItem}
       />
-      <RecentActivity activities={data.recentActivity} />
-      <Templates />
+      <details className="group rounded-xl border bg-card">
+        <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 font-medium [&::-webkit-details-marker]:hidden">
+          <Activity size={19} className="text-primary" />
+          Recent activity
+          <ChevronRight size={18} className="ml-auto text-muted-foreground transition-transform group-open:rotate-90 motion-reduce:transition-none" />
+        </summary>
+        <div className="px-4 pb-4">
+          <RecentActivity activities={data.recentActivity} />
+        </div>
+      </details>
+      <details className="group rounded-xl border bg-card">
+        <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 font-medium [&::-webkit-details-marker]:hidden">
+          <Files size={19} className="text-primary" />
+          Meeting templates
+          <ChevronRight size={18} className="ml-auto text-muted-foreground transition-transform group-open:rotate-90 motion-reduce:transition-none" />
+        </summary>
+        <div className="px-4 pb-4">
+          <Templates />
+        </div>
+      </details>
     </div>
   );
 }

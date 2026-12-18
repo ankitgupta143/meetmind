@@ -17,7 +17,9 @@ import {
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { MAX_UPLOAD_MB, MAX_UPLOAD_SIZE } from "@/constants/upload";
-import { apps, platforms, roles } from "./data/onboarding";
+import { platforms, roles } from "./data/onboarding";
+import { integrationCatalog } from "../integrations/data/catalog";
+import IntegrationIcon from "../integrations/IntegrationIcon";
 import { uploadFirstMeetingApi } from "./services/onboarding.service";
 
 
@@ -46,7 +48,7 @@ export default function OnboardingPage() {
   const [step, setStep] = useState(1);
   const [role, setRole] = useState("");
   const [platform, setPlatform] = useState("");
-  const [connected, setConnected] = useState([]);
+  const [preferred, setPreferred] = useState([]);
   const [selectedFile, setSelectedFile] = useState(null);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -105,7 +107,7 @@ export default function OnboardingPage() {
       await completeOnboarding({
         role: role || undefined,
         platform: platform || undefined,
-        connectedApps: connected,
+        preferredIntegrations: preferred,
       });
 
       toast.success("Workspace configured! Welcome to MeetMind.");
@@ -134,7 +136,7 @@ export default function OnboardingPage() {
   };
 
   const toggle = (id) =>
-    setConnected((current) =>
+    setPreferred((current) =>
       current.includes(id)
         ? current.filter((item) => item !== id)
         : [...current, id]
@@ -187,7 +189,6 @@ export default function OnboardingPage() {
         </p>
         <div className="mt-6 grid gap-2 min-[375px]:grid-cols-2 sm:gap-3">
           {platforms.map((item) => {
-            const Icon = item.icon;
             return (
               <Card
                 key={item.id}
@@ -195,11 +196,9 @@ export default function OnboardingPage() {
                 onClick={() => setPlatform(item.id)}
               >
                 <div className="flex items-center gap-2 mb-1.5">
-                  {Icon && (
-                    <span className="flex size-6 items-center justify-center rounded-lg bg-white/5 text-indigo-400 shrink-0">
-                      <Icon className="size-3.5" />
-                    </span>
-                  )}
+                  <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-background">
+                    <IntegrationIcon provider={item.id} className="size-5" />
+                  </span>
                   <p className="text-xs font-bold text-white">{item.name}</p>
                 </div>
                 {item.description && (
@@ -213,42 +212,39 @@ export default function OnboardingPage() {
     ),
     4: (
       <div>
-        <h2 className="text-2xl font-bold tracking-tight text-white">Connect workspace apps</h2>
+        <h2 className="text-2xl font-bold tracking-tight text-white">Choose your tools</h2>
         <p className="mt-1 text-xs text-slate-400">
-          Sync action items, transcripts, and reports directly to your productivity stack.
+          Save your preferences for the Integrations page. You can connect available tools there after setup.
         </p>
         <div className="mt-6 space-y-2.5">
-          {apps.map((item) => {
-            const isConnected = connected.includes(item.id);
-            const Icon = item.icon;
+          {integrationCatalog.map((item) => {
+            const selected = preferred.includes(item.id);
             return (
               <div
                 key={item.id}
                 className="flex items-center justify-between rounded-2xl border border-white/[0.08] bg-slate-900/50 p-3.5"
               >
                 <div className="flex items-center gap-3">
-                  {Icon && (
-                    <span className="flex size-9 items-center justify-center rounded-xl bg-white/5 border border-white/10 text-indigo-400 shrink-0">
-                      <Icon className="size-4" />
-                    </span>
-                  )}
+                  <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-background">
+                    <IntegrationIcon provider={item.id} className="size-6" />
+                  </span>
                   <div>
                     <p className="text-xs font-bold text-white">{item.name}</p>
-                    {item.description && (
-                      <p className="mt-0.5 text-[11px] text-slate-400">{item.description}</p>
-                    )}
+                    <p className="mt-0.5 text-xs text-slate-400">{item.available ? "Available to connect" : "Planned"}</p>
                   </div>
                 </div>
                 <button
                   type="button"
+                  aria-pressed={selected}
+                  aria-label={` ${selected ? "Remove" : "Add"} ${item.name} ${selected ? "from" : "to"} setup list`.trim()}
                   onClick={() => toggle(item.id)}
                   className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
-                    isConnected
+                    selected
                       ? "border border-emerald-500/30 bg-emerald-500/15 text-emerald-300"
                       : "bg-indigo-600 text-white hover:bg-indigo-500"
                   }`}
                 >
-                  {isConnected ? "Connected" : "Connect"}
+                  {selected ? "Added" : "Add"}
                 </button>
               </div>
             );

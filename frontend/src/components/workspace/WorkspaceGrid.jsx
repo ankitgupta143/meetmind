@@ -1,662 +1,139 @@
 "use client";
 
-import { useState, useMemo } from "react";
-import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
-import { SPRING_SNAPPY } from "@/components/motion/MotionPrimitives";
-import {
-  ArrowUpRight,
-  Bot,
-  CalendarDays,
-  CheckCircle2,
-  Clock3,
-  ExternalLink,
-  Filter,
-  MessageSquare,
-  Pin,
-  Search,
-  Star,
-  Users,
-  X,
-} from "lucide-react";
+import { useState } from "react";
+import Link from "next/link";
+import { ArrowUpRight, MessageSquare, Pin, Star } from "lucide-react";
 
-export default function WorkspaceGrid({
-  collections,
-  onToggleFavorite,
-  onTogglePin,
-  onToggleActionItem,
-}) {
-  const router = useRouter();
-  const [activeTab, setActiveTab] = useState("all"); // "all" | "favorites" | "pinned" | "actions" | "chats"
-  const [searchQuery, setSearchQuery] = useState("");
+const categories = {
+  all: "Overview", tasks: "Tasks", pinned: "Pinned", favorites: "Favorites", chats: "Chats",
+};
 
-  const favoriteMeetings = useMemo(
-    () => collections?.favoriteMeetings || [],
-    [collections?.favoriteMeetings]
+function Collection({ title, count, onExpand, children }) {
+  return (
+    <section className="rounded-2xl border bg-card px-4 sm:px-6">
+      <div className="flex items-center justify-between gap-3 py-4">
+        <h3 className="text-lg font-semibold">{title}</h3>
+        {onExpand && <button onClick={onExpand} className="text-sm font-medium text-primary">View all ({count})</button>}
+      </div>
+      {children}
+    </section>
   );
-  const pinnedMeetings = useMemo(
-    () => collections?.pinnedMeetings || [],
-    [collections?.pinnedMeetings]
-  );
-  const savedConversations = useMemo(
-    () => collections?.savedConversations || [],
-    [collections?.savedConversations]
-  );
-  const actionItems = useMemo(
-    () => collections?.actionItems || [],
-    [collections?.actionItems]
-  );
+}
 
-  // Filter items in real time based on active search query
-  const query = searchQuery.trim().toLowerCase();
-
-  const filteredPinned = useMemo(() => {
-    if (!query) return pinnedMeetings;
-    return pinnedMeetings.filter(
-      (m) =>
-        m.title?.toLowerCase().includes(query) ||
-        m.participants?.toLowerCase().includes(query) ||
-        m.date?.toLowerCase().includes(query)
-    );
-  }, [pinnedMeetings, query]);
-
-  const filteredFavorites = useMemo(() => {
-    if (!query) return favoriteMeetings;
-    return favoriteMeetings.filter(
-      (m) =>
-        m.title?.toLowerCase().includes(query) ||
-        m.participants?.toLowerCase().includes(query) ||
-        m.date?.toLowerCase().includes(query)
-    );
-  }, [favoriteMeetings, query]);
-
-  const filteredActions = useMemo(() => {
-    if (!query) return actionItems;
-    return actionItems.filter(
-      (item) =>
-        item.title?.toLowerCase().includes(query) ||
-        item.description?.toLowerCase().includes(query) ||
-        item.assignee?.toLowerCase().includes(query) ||
-        item.meetingTitle?.toLowerCase().includes(query) ||
-        item.priority?.toLowerCase().includes(query)
-    );
-  }, [actionItems, query]);
-
-  const filteredConversations = useMemo(() => {
-    if (!query) return savedConversations;
-    return savedConversations.filter(
-      (chat) =>
-        chat.title?.toLowerCase().includes(query) ||
-        chat.lastMessage?.toLowerCase().includes(query) ||
-        chat.meta?.toLowerCase().includes(query)
-    );
-  }, [savedConversations, query]);
-
-  const totalFilteredCount =
-    filteredPinned.length +
-    filteredFavorites.length +
-    filteredActions.length +
-    filteredConversations.length;
+export default function WorkspaceGrid({ collections, onToggleFavorite, onTogglePin, onToggleActionItem }) {
+  const [expanded, setExpanded] = useState(false);
+  const [tab, setTab] = useState("all");
+  const [search, setSearch] = useState("");
+  const query = search.trim().toLowerCase();
+  const matches = (...values) => values.some(value => String(value ?? "").toLowerCase().includes(query));
+  const tasks = collections.actionItems.filter(item =>
+    matches(item.title, item.description, item.meetingTitle, item.assignee, item.priority)
+  ).sort((a, b) => Number(a.status === "completed") - Number(b.status === "completed"));
+  const pending = tasks.filter(item => item.status !== "completed");
+  const list = [...new Map([...(collections.recentMeetings ?? []), ...collections.favoriteMeetings, ...collections.pinnedMeetings]
+    .filter(item => matches(item.title, item.participants, item.date)).map(item => [item.id, item])).values()];
+  const pinned = list.filter(item => item.isPinned);
+  const favorites = list.filter(item => item.isFavorite);
+  const chats = collections.savedConversations.filter(item => matches(item.title, item.lastMessage, item.meta));
+  const overview = tab === "all";
+  const rows = { tasks, pinned, favorites, chats };
+  const meetings = overview
+    ? [...pinned, ...favorites.filter(item => !item.isPinned), ...list.filter(item => !item.isPinned && !item.isFavorite)]
+    : tab === "pinned" ? pinned : tab === "favorites" ? favorites : [];
+  const compact = overview && !query && !expanded;
+  const shownTasks = overview && !query ? pending.slice(0, 4) : tasks;
+  const empty = overview ? !meetings.length && !shownTasks.length && !chats.length : !rows[tab].length;
 
   return (
-    <section className="space-y-6">
-      {/* Section Header & Tab Controls */}
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between border-b border-white/[0.08] pb-4">
-        <div>
-          <h2 className="text-xl font-bold tracking-tight text-white flex items-center gap-2">
-            Saved work
-          </h2>
-          <p className="mt-1 text-xs text-slate-400">
-            Find a pinned meeting, saved chat or task.
-          </p>
+    <section className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div role="group" aria-label="Workspace views" className="flex flex-wrap gap-1">
+          {Object.entries(categories).map(([id, label]) => (
+            <button key={id} aria-label={id === "all" ? label : label + " " + rows[id].length} aria-pressed={tab === id} onClick={() => setTab(id)}
+              className="min-h-10 rounded-lg px-3 text-sm font-medium hover:bg-accent aria-pressed:bg-primary aria-pressed:text-primary-foreground">
+              {label}{id !== "all" && <span className="ml-2 tabular-nums">{rows[id].length}</span>}
+            </button>
+          ))}
         </div>
-
-        {/* Search & Filter Controls */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-          {/* Quick search input */}
-          <div className="relative w-full min-w-0 sm:w-60">
-            <Search
-              size={13}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
-            />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Filter collections..."
-              className="h-8.5 w-full rounded-xl border border-white/[0.08] bg-slate-900/60 pl-8 pr-7 text-xs text-white placeholder-slate-500 outline-none focus:border-indigo-500/60 focus:ring-1 focus:ring-indigo-500/30 transition backdrop-blur-xl"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery("")}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition"
-                title="Clear search"
-              >
-                <X size={13} />
-              </button>
-            )}
-          </div>
-
-          {/* Filter Pills */}
-          <div className="flex min-w-0 flex-wrap items-center gap-1 rounded-xl border border-white/[0.08] bg-slate-900/60 p-1 backdrop-blur-xl overflow-x-auto">
-            {[
-              { id: "all", label: "All Collections" },
-              {
-                id: "favorites",
-                label: `Favorites (${query ? filteredFavorites.length : favoriteMeetings.length})`,
-              },
-              {
-                id: "pinned",
-                label: `Pinned (${query ? filteredPinned.length : pinnedMeetings.length})`,
-              },
-              {
-                id: "actions",
-                label: `Tasks (${query ? filteredActions.length : actionItems.length})`,
-              },
-              {
-                id: "chats",
-                label: `AI Chats (${query ? filteredConversations.length : savedConversations.length})`,
-              },
-            ].map((tab) => {
-              const isSelected = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  aria-pressed={isSelected}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`relative rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                    isSelected
-                      ? "text-primary-foreground"
-                      : "text-muted-foreground hover:bg-surface-hover hover:text-foreground"
-                  }`}
-                >
-                  {isSelected && (
-                    <motion.span
-                      layoutId="workspaceCollectionTabPill"
-                      transition={SPRING_SNAPPY}
-                      className="absolute inset-0 rounded-lg bg-primary shadow-sm"
-                    />
-                  )}
-                  <span className="relative z-10">{tab.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        <input type="search" value={search} onChange={event => setSearch(event.target.value)}
+          placeholder="Filter saved work" aria-label="Filter saved work"
+          className="min-h-11 w-full rounded-lg border border-input bg-card px-3 text-sm sm:w-56" />
       </div>
-
-      {/* Empty State when Search has zero matches across all collections */}
-      {query && totalFilteredCount === 0 ? (
-        <div className="rounded-[2.5rem] border border-white/[0.08] bg-slate-950/60 p-10 text-center shadow-xl backdrop-blur-2xl">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-900 border border-white/[0.08] text-slate-400 mb-3">
-            <Filter size={20} />
-          </div>
-          <h3 className="text-sm sm:text-base font-bold text-white">
-            No matching items found
-          </h3>
-          <p className="mt-1 text-xs text-slate-400 max-w-sm mx-auto">
-            No discussions, deliverables, or AI conversations matched &quot;{searchQuery}&quot;.
-          </p>
-          <button
-            onClick={() => setSearchQuery("")}
-            className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-md shadow-indigo-600/30 hover:bg-indigo-500 transition cursor-pointer active:scale-95"
-          >
-            <span>Clear Search Filter</span>
-          </button>
+      {empty && (
+        <div className="rounded-xl border border-dashed p-6 text-sm">
+          {query ? <>No matches in this view. <button className="text-primary underline" onClick={() => setSearch("")}>Clear filter</button></>
+            : tab === "chats" ? <Link href="/ai-assistant" className="text-primary underline">Start a conversation</Link>
+            : overview && tasks.length ? <button onClick={() => setTab("tasks")}>All caught up. View completed tasks →</button>
+            : <><p>{tab === "tasks" ? "No tasks yet." : "Pin or star a meeting to keep it here."}</p>
+              <Link className="mt-2 inline-block text-primary underline" href="/meetings">Browse meetings</Link></>}
         </div>
-      ) : (
-        <div className="space-y-8">
-          {/* SECTION 1: Pinned Meetings */}
-          {(activeTab === "all" || activeTab === "pinned") && (
-            <div>
-              <div className="mb-3.5 flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-500/15 border border-indigo-500/30 text-indigo-400">
-                    <Pin size={14} className="rotate-45" />
-                  </div>
-                  <div>
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-200">
-                      Pinned Discussions
-                    </h3>
-                    <p className="text-[11px] text-slate-400">
-                      Mission-critical meetings pinned to the top of your workspace.
-                    </p>
+      )}
+      {(overview || tab === "tasks") && shownTasks.length > 0 && (
+        <Collection title={overview && !query ? "Open tasks" : "Tasks"} count={tasks.length}
+          onExpand={overview && shownTasks.length < tasks.length ? () => setTab("tasks") : null}>
+          {shownTasks.map(item => {
+            const done = item.status === "completed";
+            const id = item.itemId ?? item.itemIndex;
+            return (
+              <div key={item.meetingId + ":" + id} className="flex items-start gap-3 border-t py-4 text-sm">
+                <input type="checkbox" checked={done} aria-label={item.title}
+                  className="mt-0.5 size-5 shrink-0 accent-primary"
+                  onChange={() => onToggleActionItem(item.meetingId, id, item.status)} />
+                <div className="min-w-0 flex-1">
+                  <p className={done ? "text-muted-foreground line-through" : "font-semibold"}>{item.title}</p>
+                  {item.description && <p className="mt-1 text-muted-foreground">{item.description}</p>}
+                  <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-muted-foreground">
+                    <Link href={`/meetings/${item.meetingId}?tab=action-items`} className="text-primary hover:underline">{item.meetingTitle}</Link>
+                    {item.assignee && <span>{item.assignee}</span>}
+                    {item.dueDate && <span>Due {new Date(item.dueDate).toLocaleDateString()}</span>}
+                    {item.priority && <span className="capitalize">{item.priority} priority</span>}
                   </div>
                 </div>
-
-                <button
-                  onClick={() => router.push("/meetings")}
-                  className="text-xs font-semibold text-indigo-400 hover:text-indigo-300 flex items-center gap-1 cursor-pointer transition"
-                >
-                  <span>Browse all meetings</span>
-                  <ArrowUpRight size={13} />
+              </div>
+            );
+          })}
+        </Collection>
+      )}
+      {meetings.length > 0 && (
+        <Collection title={overview ? "Saved and recent meetings" : categories[tab]} count={meetings.length}
+          onExpand={compact && meetings.length > 5 ? () => setExpanded(true) : null}>
+          {(compact ? meetings.slice(0, 5) : meetings).map(item => (
+            <div key={item.id} className="flex items-center gap-2 border-t py-3 text-sm">
+              <Link className="min-w-0 flex-1 hover:text-primary" href={`/meetings/${item.id}`}>
+                <strong className="font-semibold">{item.title}</strong>
+                <p className="mt-1 text-muted-foreground">{[item.date, item.duration, item.participants, item.status].filter(Boolean).join(" · ")}</p>
+              </Link>
+              {[[Pin, item.isPinned, "Pin", onTogglePin], [Star, item.isFavorite, "Favorite", onToggleFavorite]].map(([Icon, selected, label, toggle]) => (
+                <button key={label} aria-label={label + " " + item.title} aria-pressed={!!selected}
+                  onClick={() => toggle(item.id, item.title)}
+                  className="grid size-10 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-accent aria-pressed:text-primary">
+                  <Icon size={18} fill={selected ? "currentColor" : "none"} />
                 </button>
-              </div>
-
-              {filteredPinned.length === 0 ? (
-                <div className="rounded-2xl border border-white/[0.08] bg-slate-950/40 p-6 text-center text-xs text-slate-400">
-                  <p>{query ? "No pinned discussions match your search." : "No meetings pinned yet."}</p>
-                  {!query && (
-                    <button
-                      onClick={() => router.push("/meetings")}
-                      className="mt-2 text-indigo-400 hover:underline cursor-pointer"
-                    >
-                      Click the pin icon on any meeting in your archive to pin it here
-                    </button>
-                  )}
-                </div>
-              ) : (
-                <div className="motion-stagger grid gap-3.5 md:grid-cols-2">
-                  {filteredPinned.map((item) => (
-                    <div
-                      key={`pinned-${item.id}`}
-                      onClick={() => router.push(`/meetings/${item.id}`)}
-                      className="group relative rounded-[2rem] border border-indigo-500/30 bg-slate-950/70 p-5 text-left shadow-xl backdrop-blur-2xl transition-all duration-300 hover:-translate-y-1 hover:border-indigo-500/60 hover:bg-slate-900/90 cursor-pointer"
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-500/20 border border-indigo-500/40 text-indigo-300">
-                          <Pin size={16} className="rotate-45 fill-indigo-400" />
-                        </div>
-
-                        <div className="flex items-center gap-1.5">
-                          {onTogglePin && (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onTogglePin(item.id, item.title);
-                              }}
-                              className="rounded-lg p-1.5 text-indigo-400 hover:text-indigo-200 hover:bg-white/[0.06] transition"
-                              title="Unpin meeting"
-                            >
-                              <Pin size={14} className="rotate-45 fill-indigo-400" />
-                            </button>
-                          )}
-                          <ArrowUpRight
-                            size={16}
-                            className="text-slate-500 transition group-hover:text-indigo-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                          />
-                        </div>
-                      </div>
-
-                      <h4 className="mt-3 text-xs sm:text-sm font-bold text-white group-hover:text-indigo-300 transition-colors line-clamp-1">
-                        {item.title}
-                      </h4>
-
-                      <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-slate-400">
-                        <span className="flex items-center gap-1">
-                          <CalendarDays size={12} className="text-indigo-400" />
-                          {item.date}
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <Clock3 size={12} className="text-amber-400" />
-                          {item.duration}
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <Users size={12} className="text-cyan-400" />
-                          {item.participants}
-                        </span>
-                      </div>
-
-                      <div className="mt-3.5 pt-2.5 border-t border-white/[0.06] flex items-center justify-between text-[11px]">
-                        <span className="rounded-full border border-indigo-500/30 bg-indigo-500/10 px-2 py-0.5 text-indigo-300 font-mono text-[10px] font-semibold">
-                          📌 Pinned
-                        </span>
-                        <span className="text-indigo-400 group-hover:underline text-[11px] font-medium">
-                          Open Workspace →
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
+              ))}
             </div>
-          )}
-
-          {/* SECTION 2: Favorite Meetings */}
-          {(activeTab === "all" || activeTab === "favorites") && (
-            <div>
-              <div className="mb-3.5 flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-400">
-                    <Star size={14} />
-                  </div>
-                  <div>
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-200">
-                      Favorite & Key Meetings
-                    </h3>
-                    <p className="text-[11px] text-slate-400">
-                      Bookmarked conversations kept close for easy reference.
-                    </p>
-                  </div>
-                </div>
-
-                <button
-                  onClick={() => router.push("/meetings")}
-                  className="text-xs font-semibold text-indigo-400 hover:text-indigo-300 flex items-center gap-1 cursor-pointer transition"
-                >
-                  <span>Browse all meetings</span>
-                  <ArrowUpRight size={13} />
-                </button>
+          ))}
+        </Collection>
+      )}
+      {(overview || tab === "chats") && chats.length > 0 && (
+        <Collection title="Recent chats" count={chats.length}
+          onExpand={overview && !query && chats.length > 3 ? () => setTab("chats") : null}>
+          {(overview && !query ? chats.slice(0, 3) : chats).map(chat => (
+            <Link key={chat.id} href={`/ai-assistant?id=${chat.id}`} onClick={() => {
+              try {
+                localStorage.setItem("meetmind_active_chat_id", chat.id);
+                sessionStorage.removeItem("meetmind_force_new_chat");
+                sessionStorage.removeItem("meetmind_prefill_prompt");
+              } catch {}
+            }} className="flex items-center gap-3 border-t py-4 text-sm hover:text-primary">
+              <MessageSquare size={18} />
+              <div className="min-w-0 flex-1">
+                <strong className="font-semibold">{chat.title}</strong>
+                <p className="truncate text-muted-foreground">{chat.lastMessage || chat.meta}</p>
               </div>
-
-              {filteredFavorites.length === 0 ? (
-                <div className="rounded-2xl border border-white/[0.08] bg-slate-950/40 p-6 text-center text-xs text-slate-400">
-                  <p>{query ? "No favorited meetings match your search." : "No favorited meetings yet."}</p>
-                  {!query && (
-                    <button
-                      onClick={() => router.push("/meetings")}
-                      className="mt-2 text-indigo-400 hover:underline cursor-pointer"
-                    >
-                      Explore your meetings archive to star key conversations
-                    </button>
-                  )}
-                </div>
-              ) : (
-                <div className="motion-stagger grid gap-3.5 md:grid-cols-2">
-                  {filteredFavorites.map((item) => (
-                    <div
-                      key={`fav-${item.id}`}
-                      onClick={() => router.push(`/meetings/${item.id}`)}
-                      className="group relative rounded-[2rem] border border-white/[0.08] bg-slate-950/60 p-5 text-left shadow-xl backdrop-blur-2xl transition-all duration-300 hover:-translate-y-1 hover:border-indigo-500/40 hover:bg-slate-900/80 cursor-pointer"
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400">
-                          <Star size={16} className="fill-amber-400/20" />
-                        </div>
-
-                        <div className="flex items-center gap-1.5">
-                          {onTogglePin && (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onTogglePin(item.id, item.title);
-                              }}
-                              className={`rounded-lg p-1.5 transition ${
-                                item.isPinned
-                                  ? "text-indigo-400 bg-indigo-500/15"
-                                  : "text-slate-400 hover:text-indigo-400 hover:bg-white/[0.06]"
-                              }`}
-                              title={item.isPinned ? "Unpin meeting" : "Pin meeting"}
-                            >
-                              <Pin
-                                size={14}
-                                className={item.isPinned ? "rotate-45 fill-indigo-400" : ""}
-                              />
-                            </button>
-                          )}
-                          {onToggleFavorite && (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onToggleFavorite(item.id, item.title);
-                              }}
-                              className="rounded-lg p-1.5 text-slate-400 hover:text-amber-400 hover:bg-white/[0.06] transition"
-                              title={item.isFavorite ? "Remove favorite" : "Add to favorites"}
-                            >
-                              <Star
-                                size={15}
-                                className={item.isFavorite ? "fill-amber-400 text-amber-400" : ""}
-                              />
-                            </button>
-                          )}
-                          <ArrowUpRight
-                            size={16}
-                            className="text-slate-500 transition group-hover:text-indigo-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                          />
-                        </div>
-                      </div>
-
-                      <h4 className="mt-3 text-xs sm:text-sm font-bold text-white group-hover:text-indigo-300 transition-colors line-clamp-1">
-                        {item.title}
-                      </h4>
-
-                      <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-slate-400">
-                        <span className="flex items-center gap-1">
-                          <CalendarDays size={12} className="text-indigo-400" />
-                          {item.date}
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <Clock3 size={12} className="text-amber-400" />
-                          {item.duration}
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <Users size={12} className="text-cyan-400" />
-                          {item.participants}
-                        </span>
-                      </div>
-
-                      <div className="mt-3.5 pt-2.5 border-t border-white/[0.06] flex items-center justify-between text-[11px]">
-                        <span className="rounded-full border border-white/[0.08] bg-white/[0.04] px-2 py-0.5 text-slate-400 font-mono text-[10px]">
-                          {item.status === "completed" ? "AI Processed" : item.status}
-                        </span>
-                        <span className="text-indigo-400 group-hover:underline text-[11px] font-medium">
-                          Open Workspace →
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* SECTION 3: Action Items & Deliverables Across Meetings */}
-          {(activeTab === "all" || activeTab === "actions") && (
-            <div>
-              <div className="mb-3.5 flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-400">
-                    <CheckCircle2 size={14} />
-                  </div>
-                  <div>
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-200">
-                      Cross-Meeting Action Deliverables
-                    </h3>
-                    <p className="text-[11px] text-slate-400">
-                      Live tasks extracted by MeetMind AI across all discussions.
-                    </p>
-                  </div>
-                </div>
-
-                <span className="text-xs font-medium text-slate-400">
-                  {filteredActions.filter((i) => i.status !== "completed").length} pending
-                </span>
-              </div>
-
-              {filteredActions.length === 0 ? (
-                <div className="rounded-2xl border border-white/[0.08] bg-slate-950/40 p-6 text-center text-xs text-slate-400">
-                  <p>{query ? "No deliverables match your search." : "No action items found across your meetings yet."}</p>
-                </div>
-              ) : (
-                <div className="motion-stagger grid gap-3 sm:grid-cols-2">
-                  {filteredActions.map((item, idx) => {
-                    const isCompleted = item.status === "completed";
-                    const priorityColors = {
-                      high: "bg-rose-500/15 border-rose-500/30 text-rose-300",
-                      medium: "bg-amber-500/15 border-amber-500/30 text-amber-300",
-                      low: "bg-slate-500/15 border-slate-500/30 text-slate-300",
-                    };
-
-                    return (
-                      <div
-                        key={`${item.meetingId}-${item.itemId ?? item.itemIndex ?? idx}`}
-                        className={`group relative rounded-2xl border p-4 transition-all duration-200 ${
-                          isCompleted
-                            ? "border-white/[0.05] bg-slate-950/40 opacity-70"
-                            : "border-white/[0.08] bg-slate-950/60 hover:border-emerald-500/30 hover:bg-slate-900/80"
-                        }`}
-                      >
-                        <div className="flex items-start gap-3">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              onToggleActionItem?.(
-                                item.meetingId,
-                                item.itemId ?? item.itemIndex ?? idx,
-                                item.status
-                              )
-                            }
-                            className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition cursor-pointer ${
-                              isCompleted
-                                ? "bg-emerald-600 border-emerald-500 text-white"
-                                : "border-white/20 bg-white/[0.04] hover:border-emerald-400 hover:bg-emerald-500/10"
-                            }`}
-                            title={isCompleted ? "Mark as pending" : "Mark as completed"}
-                          >
-                            {isCompleted && <CheckCircle2 size={13} />}
-                          </button>
-
-                          <div className="min-w-0 flex-1">
-                            <p
-                              className={`text-xs sm:text-sm font-semibold leading-snug ${
-                                isCompleted
-                                  ? "text-slate-400 line-through"
-                                  : "text-white"
-                              }`}
-                            >
-                              {item.title}
-                            </p>
-
-                            {item.description && (
-                              <p className="mt-1 text-[11px] text-slate-400 line-clamp-2">
-                                {item.description}
-                              </p>
-                            )}
-
-                            <div className="mt-3 flex flex-wrap items-center gap-2 text-[10px]">
-                              <span
-                                className={`rounded-full border px-2 py-0.5 font-semibold uppercase tracking-wider ${
-                                  priorityColors[item.priority] || priorityColors.medium
-                                }`}
-                              >
-                                {item.priority}
-                              </span>
-
-                              {item.assignee && (
-                                <span className="rounded-full border border-white/[0.08] bg-white/[0.04] px-2 py-0.5 text-slate-300">
-                                  @{item.assignee}
-                                </span>
-                              )}
-
-                              <button
-                                type="button"
-                                onClick={() => router.push(`/meetings/${item.meetingId}`)}
-                                className="ml-auto inline-flex items-center gap-1 text-slate-400 hover:text-indigo-300 transition"
-                                title="Open meeting"
-                              >
-                                <span className="truncate max-w-[130px] font-medium">
-                                  {item.meetingTitle}
-                                </span>
-                                <ExternalLink size={10} />
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* SECTION 4: Saved AI Conversations */}
-          {(activeTab === "all" || activeTab === "chats") && (
-            <div>
-              <div className="mb-3.5 flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-500/15 border border-indigo-500/30 text-indigo-400">
-                    <Bot size={14} />
-                  </div>
-                  <div>
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-200">
-                      Saved AI Conversations
-                    </h3>
-                    <p className="text-[11px] text-slate-400">
-                      Questions and answers from your meetings.
-                    </p>
-                  </div>
-                </div>
-
-                <button
-                  onClick={() => {
-                    try {
-                      sessionStorage.setItem("meetmind_force_new_chat", "true");
-                      localStorage.removeItem("meetmind_active_chat_id");
-                    } catch (_) {}
-                    router.push("/ai-assistant?new=true");
-                  }}
-                  className="text-xs font-semibold text-indigo-400 hover:text-indigo-300 flex items-center gap-1 cursor-pointer transition"
-                >
-                  <span>Open Assistant</span>
-                  <ArrowUpRight size={13} />
-                </button>
-              </div>
-
-              {filteredConversations.length === 0 ? (
-                <div className="rounded-2xl border border-white/[0.08] bg-slate-950/40 p-6 text-center text-xs text-slate-400">
-                  <p>{query ? "No AI conversations match your search." : "No AI assistant conversations saved yet."}</p>
-                  {!query && (
-                    <button
-                      onClick={() => router.push("/ai-assistant")}
-                      className="mt-2 text-indigo-400 hover:underline cursor-pointer"
-                    >
-                      Ask MeetMind AI a question across your workspace
-                    </button>
-                  )}
-                </div>
-              ) : (
-                <div className="motion-stagger grid gap-3.5 md:grid-cols-2">
-                  {filteredConversations.map((chat) => (
-                    <button
-                      key={chat.id}
-                      onClick={() => {
-                        try {
-                          localStorage.setItem("meetmind_active_chat_id", chat.id);
-                          sessionStorage.removeItem("meetmind_force_new_chat");
-                          sessionStorage.removeItem("meetmind_prefill_prompt");
-                        } catch (_) {}
-                        router.push(`/ai-assistant?id=${chat.id}`);
-                      }}
-                      className="group w-full rounded-[2rem] border border-white/[0.08] bg-slate-950/60 p-5 text-left shadow-xl backdrop-blur-2xl transition-all duration-300 hover:-translate-y-1 hover:border-indigo-500/40 hover:bg-slate-900/80 cursor-pointer"
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-400 group-hover:bg-indigo-600 group-hover:text-white transition-colors">
-                          <MessageSquare size={16} />
-                        </div>
-                        <ArrowUpRight
-                          size={16}
-                          className="text-slate-500 transition group-hover:text-indigo-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                        />
-                      </div>
-
-                      <h4 className="mt-4 text-xs sm:text-sm font-bold text-white group-hover:text-indigo-300 transition-colors line-clamp-1">
-                        {chat.title}
-                      </h4>
-
-                      {chat.lastMessage && (
-                        <p className="mt-1 text-xs text-slate-400 line-clamp-2 leading-relaxed">
-                          &quot;{chat.lastMessage}&quot;
-                        </p>
-                      )}
-
-                      <div className="mt-4 flex items-center justify-between gap-2 text-[11px] text-slate-500 font-mono">
-                        <span>{chat.meta}</span>
-                        <span className="rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-0.5 font-medium text-slate-300">
-                          {chat.detail}
-                        </span>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
+              <ArrowUpRight size={16} />
+            </Link>
+          ))}
+        </Collection>
       )}
     </section>
   );

@@ -1,4 +1,4 @@
-import { BarChart3, FileText, Mail, Sparkles } from "lucide-react";
+import { BarChart3, FileText, Mail } from "lucide-react";
 import { templates } from "../data/workspaceData";
 import TemplateCard from "../cards/TemplateCard";
 
@@ -7,13 +7,9 @@ const icons = { mail: Mail, file: FileText, chart: BarChart3 };
 export default function Templates() {
   return (
     <section>
-      <div className="mb-5">
-        <h2 className="text-xl font-bold tracking-tight text-white flex items-center gap-2">
-          Meeting templates
-          <Sparkles size={16} className="text-violet-400" />
-        </h2>
-        <p className="mt-1 text-xs text-slate-400">
-          Kickstart routine workflows with pre-structured AI prompt frameworks.
+      <div className="mb-4">
+        <p className="text-sm text-muted-foreground">
+          Start a follow-up email or report from your meetings.
         </p>
       </div>
       <div className="grid gap-3.5 lg:grid-cols-3">

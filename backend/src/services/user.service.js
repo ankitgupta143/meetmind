@@ -238,7 +238,7 @@ export async function updateUserSettings(userId, settingsUpdates) {
  */
 export async function completeUserOnboarding(
   userId,
-  { role, platform, connectedApps = [] } = {}
+  { role, platform, connectedApps, preferredIntegrations } = {}
 ) {
   const user = await User.findById(userId);
 
@@ -280,6 +280,9 @@ export async function completeUserOnboarding(
   }
   if (Array.isArray(connectedApps)) {
     user.onboarding.connectedApps = connectedApps.map((a) => String(a).trim());
+  }
+  if (Array.isArray(preferredIntegrations)) {
+    user.onboarding.preferredIntegrations = [...new Set(preferredIntegrations.map(a => a.trim()))];
   }
   user.onboarding.completedAt = new Date();
   user.onboardingCompleted = true;
