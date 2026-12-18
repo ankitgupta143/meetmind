@@ -74,19 +74,19 @@
 
 .dark {
   color-scheme: dark;
-  --background: #101e1c;
-  --foreground: #faf8ef;
-  --card: #182b28;
-  --popover: #1e3330;
-  --primary: #90e2c4;
-  --primary-foreground: #102a24;
-  --muted: #293f3a;
-  --muted-foreground: #b2c6be;
+  --background: #12161d;
+  --foreground: #edf1f5;
+  --card: #1b212a;
+  --popover: #242c37;
+  --primary: #70d9bd;
+  --primary-foreground: #10251f;
+  --muted: #29323e;
+  --muted-foreground: #a9b5c4;
   --destructive: #ff8892;
-  --border: #344d46;
-  --input: #506d65;
-  --surface-raised: #203632;
-  --surface-hover: #29443e;
+  --border: #343e4b;
+  --input: #4a5869;
+  --surface-raised: #222a35;
+  --surface-hover: #303b49;
   --chart-2: #ffa173;
   --chart-3: #e8b879;
   --chart-4: #ccb3ef;

@@ -6,10 +6,10 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { Sheet, SheetContent, SheetTitle, useCloseSheetAt } from "@/components/ui/sheet";
 import { MOTION_EASE, SPRING_SNAPPY } from "@/components/motion/MotionPrimitives";
+import MeetMindMark from "@/components/brand/MeetMindMark";
 import {
   LayoutDashboard,
   CalendarDays,
-  AudioLines,
   MessageSquareText,
   Search,
   Users,
@@ -39,9 +39,9 @@ function SidebarContent({ collapsed, setCollapsed, onClose }) {
         <div className={`px-4 pt-5 ${collapsed ? "flex flex-col items-center" : ""}`}>
           {collapsed ? (
             <>
-                <div className="relative mb-5 flex h-10 w-10 items-center justify-center rounded-xl bg-accent text-primary">
-                <AudioLines size={25} />
-              </div>
+              <Link href="/" aria-label="MeetMind" onClick={onClose ?? undefined} className="mb-5">
+                <MeetMindMark />
+              </Link>
               <button
                 onClick={() => setCollapsed(false)}
                 className="rounded-xl p-2 text-slate-400 transition hover:bg-white/10 hover:text-white"
@@ -52,10 +52,8 @@ function SidebarContent({ collapsed, setCollapsed, onClose }) {
             </>
           ) : (
             <div className="flex items-center justify-between">
-              <Link href="/" onClick={onClose ?? undefined} className="group flex items-center gap-3">
-                <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-accent text-primary transition-colors group-hover:bg-indigo-200">
-                  <AudioLines size={25} />
-                </div>
+              <Link href="/" onClick={onClose ?? undefined} className="flex items-center gap-3">
+                <MeetMindMark />
                 <div>
                   <div className="flex items-center gap-2">
                     <h2 className="text-lg font-bold tracking-tight text-white">MeetMind</h2>
