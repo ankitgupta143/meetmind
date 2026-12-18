@@ -69,6 +69,7 @@ export const resetPasswordSchema = z
 
 export const verifyEmailSchema = z
   .object({
+    password: z.string().min(8).max(128),
     token: z
       .string()
       .trim()

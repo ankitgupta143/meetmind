@@ -1,4 +1,5 @@
 import User from "../models/User.js";
+import { isAllowedAuthMethod, sessionAuthMethod } from "../utils/authIdentity.js";
 
 import {
   generateAccessToken,
@@ -41,7 +42,10 @@ export async function refreshAccessToken({
     throw error;
   }
 
-  if (user.status !== "active") {
+  const authMethod = sessionAuthMethod(user, currentSession.authMethod);
+  if (user.status !== "active" || (currentSession.authVersion ?? 0) !== (user.authVersion ?? 0) ||
+      (user.twoFactor?.enabled && currentSession.twoFactorVerified !== true) ||
+      !isAllowedAuthMethod(user, authMethod)) {
     const error = new Error(
       "This account cannot be authenticated."
     );
@@ -54,6 +58,9 @@ export async function refreshAccessToken({
   const accessToken = generateAccessToken({
     userId: user._id,
     role: user.role,
+    authMethod,
+    authVersion: user.authVersion ?? 0,
+    twoFactorVerified: currentSession.twoFactorVerified === true,
   });
 
   const {
@@ -61,6 +68,9 @@ export async function refreshAccessToken({
     session: newSession,
   } = await rotateSession({
     currentSession,
+    authMethod,
+    authVersion: user.authVersion ?? 0,
+    twoFactorVerified: currentSession.twoFactorVerified === true,
     userAgent,
     ipAddress,
   });

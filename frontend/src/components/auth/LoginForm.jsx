@@ -19,6 +19,7 @@ export default function LoginForm() {
 
   // 2FA challenge state
   const [isTwoFactorStep, setIsTwoFactorStep] = useState(false);
+  const [isOAuthChallenge, setIsOAuthChallenge] = useState(false);
   const [twoFactorToken, setTwoFactorToken] = useState("");
   const [twoFactorCode, setTwoFactorCode] = useState("");
   const [isBackupCode, setIsBackupCode] = useState(false);
@@ -30,6 +31,10 @@ export default function LoginForm() {
   useEffect(() => {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
+      if (params.get("oauth2fa") === "1") queueMicrotask(() => {
+        setIsOAuthChallenge(true);
+        setIsTwoFactorStep(true);
+      });
       const oauthError = params.get("error");
       if (oauthError) {
         toast.error(oauthError);
@@ -42,7 +47,7 @@ export default function LoginForm() {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
       const redirect = params.get("redirect");
-      if (redirect && redirect.startsWith("/") && !redirect.startsWith("//")) {
+      if (redirect && redirect.startsWith("/") && !redirect.startsWith("//") && !redirect.includes("\\")) {
         redirectPath = redirect;
       }
     }
@@ -97,6 +102,7 @@ export default function LoginForm() {
       const result = await completeTwoFactorLogin({
         twoFactorToken,
         code: cleanCode,
+        oauth: isOAuthChallenge,
       });
 
       toast.success(result?.message || "Two-factor authentication verified!");
@@ -209,6 +215,10 @@ export default function LoginForm() {
               type="button"
               onClick={() => {
                 setIsTwoFactorStep(false);
+                  setIsOAuthChallenge(false);
+                  const url = new URL(window.location.href);
+                  url.searchParams.delete("oauth2fa");
+                  window.history.replaceState(null, "", url);
                 setTwoFactorCode("");
                 setTwoFactorToken("");
                 setTwoFactorError("");

@@ -1,6 +1,16 @@
 export function errorHandler(err, req, res, next) {
   if (err.code !== "REFRESH_TOKEN_REQUIRED") {
-    console.error(err);
+    if (process.env.NODE_ENV === "production") {
+      console.error("Request failed.", { name: err.name, code: err.code, status: err.status });
+    } else {
+      console.error(err);
+    }
+  }
+
+  if (["EMAIL_NOT_VERIFIED", "LINKED_PROVIDER_REQUIRED", "VERIFICATION_PASSWORD_REQUIRED",
+    "EXPIRED_OR_INVALID_TOKEN", "INVALID_RESET_TOKEN", "INVALID_VERIFICATION_TOKEN",
+    "INVALID_2FA_CODE", "INVALID_2FA_TOKEN", "INVALID_USER", "2FA_ALREADY_ENABLED"].includes(err.code)) {
+    return res.status(err.status || 400).json({ success: false, message: err.message });
   }
 
   const slackErrorStatus = {
@@ -120,6 +130,7 @@ export function errorHandler(err, req, res, next) {
   if (
     err.code === "REFRESH_TOKEN_REQUIRED" ||
     err.code === "INVALID_REFRESH_TOKEN" ||
+    err.code === "ACCOUNT_NOT_ACTIVE" ||
     err.code === "SESSION_REVOKED" ||
     err.code === "SESSION_EXPIRED"
   ) {

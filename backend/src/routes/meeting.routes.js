@@ -41,6 +41,7 @@ import {
 import { exportMeetingController } from "../controllers/meetingExport.controller.js";
 import { updateMeetingSpeakersController } from "../controllers/meetingSpeaker.controller.js";
 import { aiRateLimiter } from "../middlewares/rateLimit.middleware.js";
+import { dailyUsageQuota } from "../middlewares/usageQuota.middleware.js";
 
 const router = express.Router();
 
@@ -64,6 +65,7 @@ router.get("/:id/insights", authenticate, getMeetingInsightsController);
 router.post(
   "/",
   authenticate,
+  dailyUsageQuota("uploads"),
   meetingUpload.single("recording"),
   createMeetingController,
 );
@@ -78,6 +80,7 @@ router.post(
   authenticate,
   aiRateLimiter,
   validate(assistantMessageSchema),
+  dailyUsageQuota("assistant"),
   meetingAssistantController
 );
 
@@ -115,11 +118,11 @@ router.patch(
 
 router.delete("/:meetingId/decisions/:decisionId", authenticate, deleteMeetingDecisionController);
 
-router.post("/:meetingId/diarize", authenticate, diarizeMeetingController);
+router.post("/:meetingId/diarize", authenticate, aiRateLimiter, dailyUsageQuota("processing"), diarizeMeetingController);
 
-router.post("/:meetingId/diarize-preview", authenticate, previewTranscriptDiarizationController);
+router.post("/:meetingId/diarize-preview", authenticate, aiRateLimiter, dailyUsageQuota("processing"), previewTranscriptDiarizationController);
 
-router.post("/:meetingId/diarize-apply", authenticate, applyTranscriptDiarizationController);
+router.post("/:meetingId/diarize-apply", authenticate, aiRateLimiter, dailyUsageQuota("processing"), applyTranscriptDiarizationController);
 
 router.post("/:meetingId/export", authenticate, exportMeetingController);
 

@@ -5,7 +5,7 @@ import { generateRefreshToken, hashRefreshToken } from "./token.service.js";
 const REFRESH_TOKEN_EXPIRES_IN_DAYS =
   Number(process.env.REFRESH_TOKEN_EXPIRES_IN_DAYS) || 7;
 
-export async function createSession({ userId, userAgent, ipAddress, mongoSession = null }) {
+export async function createSession({ userId, userAgent, ipAddress, authMethod = "local", authVersion = 0, twoFactorVerified = false, mongoSession = null }) {
   const refreshToken = generateRefreshToken();
   const tokenHash = hashRefreshToken(refreshToken);
 
@@ -17,6 +17,9 @@ export async function createSession({ userId, userAgent, ipAddress, mongoSession
     [
       {
         userId,
+        authMethod,
+        authVersion,
+        twoFactorVerified,
         tokenHash,
         expiresAt,
         userAgent: userAgent || null,
@@ -92,6 +95,9 @@ export async function revokeAllUserSessions(userId, reason = "password-change") 
 
 export async function rotateSession({
   currentSession,
+  authMethod = currentSession.authMethod,
+  authVersion = currentSession.authVersion ?? 0,
+  twoFactorVerified = currentSession.twoFactorVerified === true,
   userAgent,
   ipAddress,
 }) {
@@ -111,6 +117,9 @@ export async function rotateSession({
         userId: currentSession.userId,
         userAgent,
         ipAddress,
+        authMethod,
+        authVersion,
+        twoFactorVerified,
         mongoSession,
       });
     });

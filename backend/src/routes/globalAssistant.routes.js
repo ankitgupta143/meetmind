@@ -1,6 +1,7 @@
 import express from "express";
 import { authenticate } from "../middlewares/auth.middleware.js";
 import { aiRateLimiter } from "../middlewares/rateLimit.middleware.js";
+import { dailyUsageQuota } from "../middlewares/usageQuota.middleware.js";
 import { validate } from "../middlewares/validate.middleware.js";
 import { assistantMessageSchema } from "../validators/meeting.validator.js";
 import {
@@ -21,6 +22,7 @@ router.post(
   authenticate,
   aiRateLimiter,
   validate(assistantMessageSchema),
+  dailyUsageQuota("assistant"),
   globalAssistantController
 );
 
@@ -37,6 +39,7 @@ router.post(
   authenticate,
   aiRateLimiter,
   validate(assistantMessageSchema),
+  dailyUsageQuota("assistant"),
   sendConversationMessageController
 );
 router.delete(

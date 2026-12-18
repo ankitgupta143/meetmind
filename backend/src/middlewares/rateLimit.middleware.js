@@ -1,95 +1,74 @@
-/**
- * Zero-dependency, production-grade in-memory rate limiting middleware.
- * Implements sliding window counters, standard headers, and automatic cleanup.
- */
+import { reserveRateLimitBucket } from "../services/rateLimit.service.js";
+
+// Fixed-window limits use MongoDB in production and memory in development.
 export function createRateLimiter({
-  windowMs = 60 * 1000,
+  namespace,
+  windowMs = 60_000,
   max = 60,
   message = "Too many requests. Please try again later.",
   keyGenerator = null,
+  shared = process.env.NODE_ENV === "production",
 } = {}) {
+  if (!namespace) throw new Error("A rate limit namespace is required.");
   const hits = new Map();
+  if (!shared) {
+    const cleanup = setInterval(() => {
+      const now = Date.now();
+      for (const [key, bucket] of hits) if (bucket.expiresAt <= now) hits.delete(key);
+    }, Math.min(windowMs, 60_000));
+    cleanup.unref?.();
+  }
 
-  // Periodic cleanup of expired windows every minute
-  const cleanupInterval = setInterval(() => {
+  return async (req, res, next) => {
+    const key = String(keyGenerator ? keyGenerator(req) : (req.ip || req.socket?.remoteAddress || "anonymous"));
     const now = Date.now();
-    for (const [key, record] of hits.entries()) {
-      if (record.resetTime <= now) {
-        hits.delete(key);
+    try {
+      let bucket;
+      if (shared) {
+        bucket = await reserveRateLimitBucket(namespace, key, windowMs, max, new Date(now));
+      } else {
+        bucket = hits.get(key);
+        if (!bucket || bucket.expiresAt <= now) {
+          bucket = { count: 1, expiresAt: now + windowMs };
+          hits.set(key, bucket);
+        } else {
+          bucket.count++;
+        }
       }
-    }
-  }, Math.min(windowMs, 60000));
-
-  cleanupInterval.unref?.();
-
-  return (req, res, next) => {
-    // Generate unique client key (client IP or custom key)
-    const clientKey = keyGenerator
-      ? keyGenerator(req)
-      : (req.ip ||
-         req.headers["x-forwarded-for"]?.split(",")?.[0]?.trim() ||
-         req.socket?.remoteAddress ||
-         "anonymous");
-
-    const now = Date.now();
-    const record = hits.get(clientKey);
-
-    if (!record || record.resetTime <= now) {
-      hits.set(clientKey, { count: 1, resetTime: now + windowMs });
+      const reset = new Date(bucket.expiresAt).getTime();
       res.setHeader("X-RateLimit-Limit", max);
-      res.setHeader("X-RateLimit-Remaining", Math.max(0, max - 1));
-      res.setHeader("X-RateLimit-Reset", Math.ceil((now + windowMs) / 1000));
+      res.setHeader("X-RateLimit-Remaining", Math.max(0, max - bucket.count));
+      res.setHeader("X-RateLimit-Reset", Math.ceil(reset / 1000));
+      if (bucket.count > max) {
+        const retryAfterSeconds = Math.max(1, Math.ceil((reset - now) / 1000));
+        res.setHeader("Retry-After", retryAfterSeconds);
+        return res.status(429).json({ success: false, message, retryAfterSeconds });
+      }
       return next();
+    } catch (error) {
+      // Do not bypass the limit if the shared store is unavailable.
+      return next(error);
     }
-
-    if (record.count >= max) {
-      const retryAfterSeconds = Math.max(1, Math.ceil((record.resetTime - now) / 1000));
-      res.setHeader("Retry-After", retryAfterSeconds);
-      res.setHeader("X-RateLimit-Limit", max);
-      res.setHeader("X-RateLimit-Remaining", 0);
-      res.setHeader("X-RateLimit-Reset", Math.ceil(record.resetTime / 1000));
-      return res.status(429).json({
-        success: false,
-        message,
-        retryAfterSeconds,
-      });
-    }
-
-    record.count += 1;
-    res.setHeader("X-RateLimit-Limit", max);
-    res.setHeader("X-RateLimit-Remaining", Math.max(0, max - record.count));
-    res.setHeader("X-RateLimit-Reset", Math.ceil(record.resetTime / 1000));
-    next();
   };
 }
 
-/**
- * Strict limiter for sensitive authentication actions (Login, Registration, Refresh)
- * Max 15 attempts per 15-minute window per IP.
- */
 export const authRateLimiter = createRateLimiter({
-  windowMs: 15 * 60 * 1000,
-  max: 15,
+  namespace: "auth", windowMs: 15 * 60 * 1000, max: 15,
   message: "Too many authentication attempts. Please try again after 15 minutes.",
 });
 
-/**
- * Throttler for AI Assistant and expensive LLM / Transcription operations
- * Max 30 queries per minute per user/IP.
- */
 export const aiRateLimiter = createRateLimiter({
-  windowMs: 60 * 1000,
-  max: 30,
+  namespace: "ai", windowMs: 60_000, max: 30,
   message: "AI request rate limit reached. Please wait a moment before sending another prompt.",
   keyGenerator: (req) => req.user?.id || req.ip || "global-ai",
 });
 
-/**
- * General API limiter to prevent denial-of-service traffic spikes
- * Max 200 requests per minute per IP.
- */
 export const generalRateLimiter = createRateLimiter({
-  windowMs: 60 * 1000,
-  max: 200,
+  namespace: "general", windowMs: 60_000, max: 200,
   message: "Too many requests to MeetMind API. Please slow down.",
+});
+
+export const refreshRateLimiter = createRateLimiter({
+  namespace: "refresh", windowMs: 60_000, max: 120,
+  message: "Too many session refresh requests. Please try again shortly.",
 });

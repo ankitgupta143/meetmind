@@ -1,5 +1,6 @@
 import User from "../models/User.js";
 import { verifyAccessToken } from "../services/token.service.js";
+import { isAllowedAuthMethod, sessionAuthMethod } from "../utils/authIdentity.js";
 
 export async function authenticate(req, res, next) {
   try {
@@ -37,10 +38,13 @@ export async function authenticate(req, res, next) {
     }
 
     const user = await User.findById(decoded.sub)
-      .select("status role")
+      .select("status role authProvider emailVerifiedAt identityVerificationVersion googleId githubId authVersion twoFactor.enabled")
       .lean();
 
-    if (!user || user.status !== "active") {
+    if (!user || user.status !== "active" ||
+        (decoded.authVersion ?? 0) !== (user.authVersion ?? 0) ||
+        (user.twoFactor?.enabled && decoded.twoFactorVerified !== true) ||
+        !isAllowedAuthMethod(user, sessionAuthMethod(user, decoded.authMethod))) {
       return res.status(401).json({
         success: false,
         message: "Authentication session is no longer active.",
@@ -51,6 +55,9 @@ export async function authenticate(req, res, next) {
       id: decoded.sub,
       _id: decoded.sub,
       role: user.role || decoded.role,
+      authMethod: sessionAuthMethod(user, decoded.authMethod),
+      authVersion: user.authVersion ?? 0,
+      twoFactorVerified: decoded.twoFactorVerified === true,
     };
 
     next();

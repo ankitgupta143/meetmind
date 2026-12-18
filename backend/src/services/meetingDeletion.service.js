@@ -7,6 +7,7 @@ import User from "../models/User.js";
 import { deleteMeetingFromCloudinary } from "./cloudinary.service.js";
 import { scrubMeetingsFromConversations } from "./globalConversation.service.js";
 import { cleanupDeletingUserAccount } from "./user.service.js";
+import { startPollingWorker } from "../utils/pollWorker.js";
 
 export async function processNextMeetingDeletion() {
   const lease = randomUUID();
@@ -66,15 +67,8 @@ export async function processNextAccountDeletion() {
 }
 
 export function startMeetingDeletionWorker() {
-  async function tick() {
-    try {
-      await processNextMeetingDeletion();
-      await processNextAccountDeletion();
-    } catch {
-      console.error("Meeting deletion worker could not access the cleanup queue.");
-    } finally {
-      setTimeout(tick, 5000);
-    }
-  }
-  void tick();
+  return startPollingWorker(async () => {
+    await processNextMeetingDeletion();
+    await processNextAccountDeletion();
+  }, 5000, "Meeting deletion worker could not access the cleanup queue.");
 }

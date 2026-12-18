@@ -39,6 +39,20 @@ const oauthStateCookieOptions = {
   maxAge: 10 * 60 * 1000, // 10 minutes
 };
 
+const oauthChallengeCookieOptions = {
+  ...refreshTokenCookieOptions,
+  path: "/api/v1/auth/2fa/oauth-login",
+  maxAge: 5 * 60 * 1000,
+};
+
+function redirectOAuthChallenge(res, result, frontendUrl) {
+  if (!result.requiresTwoFactor) return false;
+  res.clearCookie("refreshToken", refreshTokenCookieOptions);
+  res.cookie("oauth_2fa", result.twoFactorToken, oauthChallengeCookieOptions);
+  res.redirect(`${frontendUrl}/login?oauth2fa=1`);
+  return true;
+}
+
 export async function registerController(req, res, next) {
   try {
     const user = await registerUser(req.body);
@@ -171,7 +185,7 @@ export async function resetPasswordController(req, res, next) {
 
 export async function verifyEmailController(req, res, next) {
   try {
-    const result = await verifyEmailWithToken(req.body.token);
+    const result = await verifyEmailWithToken(req.body.token, req.body.password);
     return res.status(200).json({
       success: true,
       message: result.message,
@@ -237,6 +251,8 @@ export async function googleCallbackController(req, res, next) {
       ipAddress: req.ip,
     });
 
+    if (redirectOAuthChallenge(res, result, frontendUrl)) return;
+
     res.cookie("refreshToken", result.refreshToken, refreshTokenCookieOptions);
     return res.redirect(`${frontendUrl}/auth/callback?status=success`);
   } catch (err) {
@@ -281,6 +297,8 @@ export async function githubCallbackController(req, res, next) {
       userAgent: req.headers["user-agent"],
       ipAddress: req.ip,
     });
+
+    if (redirectOAuthChallenge(res, result, frontendUrl)) return;
 
     res.cookie("refreshToken", result.refreshToken, refreshTokenCookieOptions);
     return res.redirect(`${frontendUrl}/auth/callback?status=success`);
@@ -441,9 +459,25 @@ export async function completeTwoFactorLoginController(req, res, next) {
   }
 }
 
+export async function completeOAuthTwoFactorController(req, res, next) {
+  try {
+    const result = await completeTwoFactorLogin({
+      twoFactorToken: req.cookies.oauth_2fa,
+      code: req.body.code,
+      userAgent: req.headers["user-agent"],
+      ipAddress: req.ip,
+    });
+    res.clearCookie("oauth_2fa", oauthChallengeCookieOptions);
+    res.cookie("refreshToken", result.refreshToken, refreshTokenCookieOptions);
+    return res.json({ success: true, data: { accessToken: result.accessToken, user: result.user } });
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function regenerateBackupCodesController(req, res, next) {
   try {
-    const result = await regenerateBackupCodes(req.user.id);
+    const result = await regenerateBackupCodes(req.user.id, req.body.code);
     return res.status(200).json({
       success: true,
       message: result.message,

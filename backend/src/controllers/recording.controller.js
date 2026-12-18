@@ -2,18 +2,26 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { getRecordingForOwner, openRecording } from "../services/recording.service.js";
 import { createRecordingPlaybackToken, verifyRecordingPlaybackToken } from "../services/token.service.js";
+import User from "../models/User.js";
+import { isAllowedAuthMethod } from "../utils/authIdentity.js";
 
 export async function recordingPlaybackTicketController(req, res) {
   res.set("Cache-Control", "private, no-store");
   await getRecordingForOwner({ meetingId: req.params.id, userId: req.user.id });
-  const token = createRecordingPlaybackToken(req.user.id, req.params.id);
+  const token = createRecordingPlaybackToken(req.user.id, req.params.id, req.user);
   res.json({ token });
 }
 
-export function authenticateRecordingPlayback(req, res, next) {
+export async function authenticateRecordingPlayback(req, res, next) {
   res.set("Cache-Control", "private, no-store");
   try {
-    req.user = { id: verifyRecordingPlaybackToken(req.query.token, req.params.id) };
+    const claims = verifyRecordingPlaybackToken(req.query.token, req.params.id);
+    const user = await User.findById(claims.sub)
+      .select("status authProvider emailVerifiedAt identityVerificationVersion googleId githubId authVersion twoFactor.enabled").lean();
+    if (!user || user.status !== "active" || !isAllowedAuthMethod(user, claims.authMethod) ||
+        (claims.authVersion ?? 0) !== (user.authVersion ?? 0) ||
+        (user.twoFactor?.enabled && claims.twoFactorVerified !== true)) throw new Error("Invalid playback session.");
+    req.user = { id: claims.sub };
   } catch {
     return res.status(401).json({ message: "Recording playback authorization expired or is invalid." });
   }

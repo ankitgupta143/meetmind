@@ -74,7 +74,7 @@ test("only account A can retrieve its recording; account B and anonymous callers
 
   t.mock.method(User, "findById", (id) => ({
     select: () => ({
-      lean: async () => ({ _id: id, status: "active", role: "user" }),
+      lean: async () => ({ _id: id, status: "active", role: "user", authProvider: "local", emailVerifiedAt: new Date(), identityVerificationVersion: 1 }),
     }),
   }));
   let deleted = false;

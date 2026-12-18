@@ -3,6 +3,7 @@
 import ResponsiveDialogPanel from "@/components/ui/responsive-dialog-panel";
 import { useEffect, useState } from "react";
 import Image from "next/image";
+import { useAuth } from "@/context/AuthContext";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowRight,
@@ -29,7 +30,9 @@ import {
   regenerateBackupCodesApi,
 } from "../services/settings.service";
 
-export default function TwoFactorModal({ isOpen, onClose, user, onUpdateUser }) {
+export default function TwoFactorModal({ isOpen, onClose, user }) {
+  const { logout } = useAuth();
+  const [requiresSignIn, setRequiresSignIn] = useState(false);
   const isOAuthUser = user?.authProvider && user.authProvider !== "local";
 
   const [step, setStep] = useState("overview"); // "overview" | "setup" | "backup" | "disable"
@@ -48,6 +51,7 @@ export default function TwoFactorModal({ isOpen, onClose, user, onUpdateUser }) 
   const [disableCode, setDisableCode] = useState("");
   const [isDisabling, setIsDisabling] = useState(false);
   const [isRegenerating, setIsRegenerating] = useState(false);
+  const [regenerateCode, setRegenerateCode] = useState("");
 
   useEffect(() => {
     if (!isOpen) return;
@@ -81,6 +85,14 @@ export default function TwoFactorModal({ isOpen, onClose, user, onUpdateUser }) 
 
   if (!isOpen) return null;
 
+  const closeModal = () => {
+    onClose();
+    if (requiresSignIn) {
+      setRequiresSignIn(false);
+      void logout();
+    }
+  };
+
   const handleStartSetup = async () => {
     setLoading(true);
     try {
@@ -109,12 +121,7 @@ export default function TwoFactorModal({ isOpen, onClose, user, onUpdateUser }) 
       await verifyAndEnableTwoFactorApi(verifyCode.trim());
       toast.success("Two-Factor Authentication verified successfully!");
       setStatus((prev) => ({ ...prev, enabled: true, enabledAt: new Date() }));
-      if (onUpdateUser) {
-        onUpdateUser({
-          ...user,
-          twoFactor: { enabled: true, enabledAt: new Date() },
-        });
-      }
+      setRequiresSignIn(true);
       setStep("backup");
     } catch (err) {
       toast.error(
@@ -142,12 +149,8 @@ export default function TwoFactorModal({ isOpen, onClose, user, onUpdateUser }) 
       });
       toast.success("Two-Factor Authentication has been disabled.");
       setStatus((prev) => ({ ...prev, enabled: false, enabledAt: null }));
-      if (onUpdateUser) {
-        onUpdateUser({
-          ...user,
-          twoFactor: { enabled: false, enabledAt: null },
-        });
-      }
+      onClose();
+      await logout();
       setStep("overview");
       setDisablePassword("");
       setDisableCode("");
@@ -160,10 +163,12 @@ export default function TwoFactorModal({ isOpen, onClose, user, onUpdateUser }) 
     }
   };
 
-  const handleRegenerateCodes = async () => {
+  const handleRegenerateCodes = async (event) => {
+    event.preventDefault();
     setIsRegenerating(true);
     try {
-      const data = await regenerateBackupCodesApi();
+      const data = await regenerateBackupCodesApi(regenerateCode.trim());
+      setRegenerateCode("");
       setSetupData((prev) => ({ ...(prev || {}), backupCodes: data.backupCodes }));
       setStatus((prev) => ({ ...(prev || {}), backupCodesRemaining: data.backupCodes.length }));
       setStep("backup");
@@ -250,7 +255,7 @@ export default function TwoFactorModal({ isOpen, onClose, user, onUpdateUser }) 
               </div>
             </div>
             <button
-              onClick={onClose}
+              onClick={closeModal}
               className="rounded-xl p-1 text-slate-400 hover:bg-white/10 hover:text-white transition cursor-pointer"
             >
               <X className="size-5" />
@@ -423,7 +428,7 @@ export default function TwoFactorModal({ isOpen, onClose, user, onUpdateUser }) 
                   <span>Two-Factor Authentication is Active!</span>
                 </div>
                 <p className="mt-1 text-[11px] text-emerald-200/90 leading-relaxed">
-                  Save your emergency backup recovery codes now. If you ever lose access to your phone or Microsoft Authenticator, each code can be used once to access your account.
+                  Save your emergency backup recovery codes now. You will need to sign in again after enabling two-factor authentication. If you ever lose access to your phone or Microsoft Authenticator, each code can be used once to access your account.
                 </p>
               </div>
 
@@ -472,7 +477,7 @@ export default function TwoFactorModal({ isOpen, onClose, user, onUpdateUser }) 
                   type="button"
                   onClick={() => {
                     setStep("enabled_overview");
-                    onClose();
+                    closeModal();
                   }}
                   className="rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-6 py-2.5 text-xs font-bold text-white shadow-lg shadow-indigo-600/30 hover:shadow-indigo-600/50 transition cursor-pointer"
                 >
@@ -483,6 +488,20 @@ export default function TwoFactorModal({ isOpen, onClose, user, onUpdateUser }) 
           )}
 
           {/* VIEW 4: Enabled Overview */}
+          {!loading && step === "regenerate" && (
+            <form onSubmit={handleRegenerateCodes} className="mt-5 space-y-3">
+              <p className="text-sm text-slate-300">Enter your authenticator or backup code to replace your recovery codes.</p>
+              <input value={regenerateCode} onChange={(event) => setRegenerateCode(event.target.value)}
+                maxLength={16} required placeholder="Verification code"
+                className="h-10 w-full rounded-xl border border-white/15 bg-slate-900 px-3 text-white" />
+              <div className="flex gap-3">
+                <button type="button" onClick={() => setStep("enabled_overview")} className="text-xs text-slate-400">Cancel</button>
+                <button type="submit" disabled={isRegenerating || regenerateCode.trim().length < 6}
+                  className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">Generate codes</button>
+              </div>
+            </form>
+          )}
+
           {!loading && step === "enabled_overview" && (
             <div className="mt-5 space-y-4">
               <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4">
@@ -521,7 +540,7 @@ export default function TwoFactorModal({ isOpen, onClose, user, onUpdateUser }) 
                   <button
                     type="button"
                     disabled={isRegenerating}
-                    onClick={handleRegenerateCodes}
+                    onClick={() => setStep("regenerate")}
                     className="rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-3 py-1.5 text-xs font-semibold text-indigo-300 hover:bg-indigo-500/20 transition cursor-pointer disabled:opacity-50"
                   >
                     {isRegenerating ? "Generating..." : "Regenerate Codes"}

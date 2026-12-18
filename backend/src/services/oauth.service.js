@@ -1,7 +1,8 @@
 import crypto from "node:crypto";
 import User from "../models/User.js";
-import { generateAccessToken } from "./token.service.js";
+import { generateAccessToken, generateTwoFactorChallengeToken } from "./token.service.js";
 import { createSession } from "./session.service.js";
+import { isAllowedAuthMethod } from "../utils/authIdentity.js";
 
 /**
  * Generate cryptographically secure state parameter for CSRF prevention in OAuth
@@ -206,7 +207,7 @@ export async function exchangeGitHubCode(code) {
 /**
  * Reconcile OAuth user in database:
  * 1. Find by provider ID (googleId / githubId)
- * 2. If not found, match by verified email (account linking)
+ * 2. Reject email collisions and require the existing sign-in method
  * 3. If still not found, create a new User account
  * 4. Issue access token and persist new session
  */
@@ -215,7 +216,6 @@ export async function reconcileOAuthUser({
   providerId,
   email,
   emailVerified,
-  googleHostedEmail,
   firstName,
   lastName,
   avatar,
@@ -253,40 +253,16 @@ export async function reconcileOAuthUser({
       throw new Error("Verify your email with your sign-in provider before creating or linking a MeetMind account.");
     }
 
-    // Only a verified provider email can be used to find an existing account.
+    // An email match alone cannot prove ownership of an existing account.
     user = await User.findOne({ email: normalizedEmail });
 
     if (user) {
-      if (user.status === "suspended") {
-        const error = new Error("Your account has been suspended. Please contact support.");
-        error.code = "ACCOUNT_SUSPENDED";
+      if (user.status === "suspended" || user.status === "deleted" || user.status === "deleting") {
+        const error = new Error("This account is unavailable. Please contact support.");
+        error.code = user.status === "suspended" ? "ACCOUNT_SUSPENDED" : "ACCOUNT_DELETED";
         throw error;
       }
-      if (user.status === "deleted" || user.status === "deleting") {
-        const error = new Error("This account has been deleted. Please contact support.");
-        error.code = "ACCOUNT_DELETED";
-        throw error;
-      }
-
-      // Google can retain an old verification for an externally hosted address.
-      if (provider === "google" && !normalizedEmail.endsWith("@gmail.com") && googleHostedEmail !== true) {
-        throw new Error("Use your existing MeetMind sign-in method. Google cannot confirm current ownership of this email for linking.");
-      }
-
-      const now = new Date();
-      user = await User.findOneAndUpdate(
-        { _id: user._id, email: normalizedEmail, status: "active", [providerKey]: { $in: [null, providerId] } },
-        { $set: {
-          [providerKey]: providerId,
-          lastLoginAt: now,
-          ...(!user.emailVerifiedAt ? { emailVerifiedAt: now } : {}),
-          ...(!user.avatar?.url && avatar ? { avatar: { url: avatar, publicId: null } } : {}),
-        } },
-        { new: true }
-      );
-      if (!user) {
-        throw new Error("Could not link this sign-in. Use your existing MeetMind sign-in method.");
-      }
+      throw new Error("An account already uses this email. Sign in with your existing method, or reset your password if needed.");
     } else {
       // 3. Create fresh User document
       user = await User.create({
@@ -313,10 +289,23 @@ export async function reconcileOAuthUser({
     throw error;
   }
 
-  // Generate tokens and create Session
-  const accessToken = generateAccessToken({ userId: user._id, role: user.role });
+  if (!isAllowedAuthMethod(user, provider)) {
+    throw new Error("This account cannot be authenticated with this provider.");
+  }
+
+  if (user.twoFactor?.enabled) {
+    return {
+      requiresTwoFactor: true,
+      twoFactorToken: generateTwoFactorChallengeToken(user._id, provider, user.authVersion ?? 0),
+    };
+  }
+
+  const authVersion = user.authVersion ?? 0;
+  const accessToken = generateAccessToken({ userId: user._id, role: user.role, authMethod: provider, authVersion });
   const { refreshToken } = await createSession({
     userId: user._id,
+    authMethod: provider,
+    authVersion,
     userAgent,
     ipAddress,
   });

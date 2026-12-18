@@ -85,7 +85,7 @@ function sleep(ms) {
 }
 
 function isTestMode() {
-  return process.env.NODE_ENV === "test" || process.env.GROQ_API_KEY === "test-only";
+  return process.env.NODE_ENV === "test";
 }
 
 export function formatTranscriptForInsights(transcript) {

@@ -80,8 +80,8 @@ export async function disableTwoFactorApi(payload) {
 /**
  * Regenerate fresh emergency backup codes
  */
-export async function regenerateBackupCodesApi() {
-  const response = await api.post("/auth/2fa/backup-codes/regenerate");
+export async function regenerateBackupCodesApi(code) {
+  const response = await api.post("/auth/2fa/backup-codes/regenerate", { code });
   return response.data?.data;
 }
 

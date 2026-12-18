@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import ResponsiveDialogPanel from "@/components/ui/responsive-dialog-panel";
 import { useRef, useState, useEffect } from "react";
 import { createPortal } from "react-dom";
@@ -96,7 +97,10 @@ const ProfileAvatar = ({ avatarUrl, onAvatarChange, name }) => {
         {/* Avatar */}
         <div className="relative flex size-20 shrink-0 overflow-hidden items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-xl font-bold text-white shadow-lg shadow-indigo-500/20 border border-white/10">
           {avatarUrl ? (
-            <img
+            <Image
+              width={80}
+              height={80}
+              unoptimized
               src={avatarUrl}
               alt={name || "User Avatar"}
               className="size-full object-cover"

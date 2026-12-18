@@ -4,6 +4,7 @@
  */
 
 function printDevFallback(email, resetToken, resetLink, reason = null) {
+  if (process.env.NODE_ENV !== "development") return;
   console.log("\n=======================================================");
   console.log("       📧 [DEV EMAIL SIMULATOR] PASSWORD RESET          ");
   console.log("=======================================================");
@@ -17,6 +18,7 @@ function printDevFallback(email, resetToken, resetLink, reason = null) {
 }
 
 function printDevVerificationFallback(email, verifyToken, verifyLink, reason = null) {
+  if (process.env.NODE_ENV !== "development") return;
   console.log("\n=======================================================");
   console.log("       📧 [DEV EMAIL SIMULATOR] EMAIL VERIFICATION      ");
   console.log("=======================================================");
@@ -91,7 +93,7 @@ export async function sendPasswordResetEmail({ email, name, resetToken }) {
       const responseData = await response.json();
 
       if (!response.ok) {
-        console.warn(`[EmailService] Resend Notice: ${responseData?.message || "Delivery rejected"}`);
+        console.warn(`[EmailService] Resend rejected delivery (HTTP ${response.status}).`);
         printDevFallback(email, resetToken, resetLink, responseData?.message);
         return false;
       }
@@ -99,13 +101,17 @@ export async function sendPasswordResetEmail({ email, name, resetToken }) {
       console.log(`[EmailService] Password reset email sent to ${email} via Resend (ID: ${responseData?.id}).`);
       return true;
     } catch (err) {
-      console.error("[EmailService] Failed to send via Resend:", err.message);
+      console.error("[EmailService] Failed to send via Resend.");
       printDevFallback(email, resetToken, resetLink, err.message);
       return false;
     }
   }
 
   // 2. Development Mode Fallback: Log directly to terminal
+  if (process.env.NODE_ENV !== "development") {
+    console.error("[EmailService] Password reset delivery is not configured.");
+    return false;
+  }
   printDevFallback(email, resetToken, resetLink, "RESEND_API_KEY is not configured.");
   return true;
 }
@@ -172,7 +178,7 @@ export async function sendVerificationEmail({ email, name, verificationToken }) 
       const responseData = await response.json();
 
       if (!response.ok) {
-        console.warn(`[EmailService] Resend Notice: ${responseData?.message || "Delivery rejected"}`);
+        console.warn(`[EmailService] Resend rejected delivery (HTTP ${response.status}).`);
         printDevVerificationFallback(email, verificationToken, verifyLink, responseData?.message);
         return false;
       }
@@ -180,13 +186,17 @@ export async function sendVerificationEmail({ email, name, verificationToken }) 
       console.log(`[EmailService] Verification email sent to ${email} via Resend (ID: ${responseData?.id}).`);
       return true;
     } catch (err) {
-      console.error("[EmailService] Failed to send via Resend:", err.message);
+      console.error("[EmailService] Failed to send via Resend.");
       printDevVerificationFallback(email, verificationToken, verifyLink, err.message);
       return false;
     }
   }
 
   // 2. Development Mode Fallback: Log directly to terminal
+  if (process.env.NODE_ENV !== "development") {
+    console.error("[EmailService] Verification delivery is not configured.");
+    return false;
+  }
   printDevVerificationFallback(email, verificationToken, verifyLink, "RESEND_API_KEY is not configured.");
   return true;
 }

@@ -2,11 +2,11 @@ import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import mongoose from "mongoose";
+import { parseTrustProxy } from "./config/environment.js";
 
 const app = express();
 
-// Trust reverse proxies (Cloudflare, Nginx, Render, Vercel) for client IP detection
-app.set("trust proxy", true);
+app.set("trust proxy", parseTrustProxy(process.env.TRUST_PROXY));
 
 import authRoutes from "./routes/auth.routes.js";
 import userRoutes from "./routes/user.routes.js";
@@ -19,14 +19,10 @@ import notificationRoutes from "./routes/notification.routes.js";
 import { errorHandler } from "./middlewares/error.middleware.js";
 import { generalRateLimiter } from "./middlewares/rateLimit.middleware.js";
 
-const isDevelopment = process.env.NODE_ENV !== "production";
+const isDevelopment = process.env.NODE_ENV === "development";
 
 const allowedOrigins = [
-  process.env.FRONTEND_URL,
-  "http://localhost:3000",
-  "http://localhost:3001",
-  "http://127.0.0.1:3000",
-  "http://127.0.0.1:3001",
+  process.env.FRONTEND_URL?.replace(/\/$/, ""),
 ].filter(Boolean);
 
 // Security Headers Middleware
@@ -64,7 +60,7 @@ app.use(express.urlencoded({ extended: true, limit: "1mb" }));
 app.use(cookieParser());
 
 app.get("/health", (_req, res) => {
-  const dbReady = mongoose.connection.readyState === 1;
+  const dbReady = mongoose.connection.readyState === 1 && !app.locals.shuttingDown;
   res.status(dbReady ? 200 : 503).json({
     success: dbReady,
     status: dbReady ? "ok" : "degraded",

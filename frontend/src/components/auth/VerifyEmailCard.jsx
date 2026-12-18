@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import PasswordInput from "./PasswordInput";
 import { toast } from "sonner";
 import {
   MailCheck,
@@ -16,14 +17,14 @@ import {
 import { verifyEmailApi, resendVerificationApi } from "./services/auth.service";
 
 export default function VerifyEmailCard() {
-  const router = useRouter();
   const searchParams = useSearchParams();
 
   const token = searchParams.get("token");
   const emailParam = searchParams.get("email") || "";
 
   // Token verification states: "idle" | "verifying" | "success" | "error"
-  const [verifyStatus, setVerifyStatus] = useState(token ? "verifying" : "idle");
+  const [verifyStatus, setVerifyStatus] = useState("idle");
+  const [password, setPassword] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
 
   // Resend state & cooldown
@@ -31,35 +32,19 @@ export default function VerifyEmailCard() {
   const [cooldown, setCooldown] = useState(0);
   const [emailInput, setEmailInput] = useState(emailParam);
 
-  // Auto-verify when token is detected in URL
-  useEffect(() => {
-    if (!token) return;
-
-    let isMounted = true;
-    async function verify() {
-      try {
-        const result = await verifyEmailApi(token);
-        if (isMounted) {
-          setVerifyStatus("success");
-          toast.success(result?.message || "Email verified successfully!");
-        }
-      } catch (err) {
-        if (isMounted) {
-          setVerifyStatus("error");
-          const msg =
-            err.response?.data?.message ||
-            "Verification link is invalid or has expired.";
-          setErrorMessage(msg);
-          toast.error(msg);
-        }
-      }
+  const handleVerify = async (event) => {
+    event.preventDefault();
+    setVerifyStatus("verifying");
+    try {
+      await verifyEmailApi({ token, password });
+      setPassword("");
+      setVerifyStatus("success");
+      toast.success("Email verified successfully!");
+    } catch (err) {
+      setErrorMessage(err.response?.data?.message || "Verification failed.");
+      setVerifyStatus("error");
     }
-
-    verify();
-    return () => {
-      isMounted = false;
-    };
-  }, [token]);
+  };
 
   // Handle cooldown timer for Resend button
   useEffect(() => {
@@ -134,6 +119,24 @@ export default function VerifyEmailCard() {
     );
   }
 
+  if (token && verifyStatus === "idle") {
+    return (
+      <div className="w-full max-w-sm">
+        <h1 className="text-2xl font-extrabold text-white">Verify your email</h1>
+        <p className="mt-2 text-xs text-slate-400">Enter the password you chose when registering.</p>
+        <form onSubmit={handleVerify} className="mt-6 space-y-4">
+          <PasswordInput label="Registration password" value={password}
+            onChange={(event) => setPassword(event?.target ? event.target.value : event)} />
+          <button type="submit" disabled={password.length < 8}
+            className="h-10 w-full rounded-xl bg-primary text-xs font-semibold text-primary-foreground disabled:opacity-50">
+            Verify email
+          </button>
+        </form>
+        <Link href="/forgot-password" className="mt-4 block text-xs text-slate-400">Forgot your password?</Link>
+      </div>
+    );
+  }
+
   // 3. Verification Error State (Invalid or Expired Token)
   if (verifyStatus === "error") {
     return (
@@ -147,6 +150,10 @@ export default function VerifyEmailCard() {
         <p className="mt-2 text-xs leading-relaxed text-slate-400">
           {errorMessage || "This verification link is invalid or has expired."}
         </p>
+
+        {token && <Link href="/forgot-password" className="mt-4 block text-xs text-slate-400">Reset your password</Link>}
+        {token && <button type="button" onClick={() => setVerifyStatus("idle")}
+          className="mt-3 text-xs font-semibold text-indigo-300">Try password again</button>}
 
         <form onSubmit={handleResend} className="mt-6 space-y-3">
           <input

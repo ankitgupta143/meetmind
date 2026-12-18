@@ -6,6 +6,8 @@ import { generateMeetingInsights } from "./meetingInsights.service.js";
 import { transcribeMeeting, transcribeMeetingWithDeepgram } from "./transcription.service.js";
 import { applyTranscriptDiarization } from "./transcriptDiarization.service.js";
 import { createNotification } from "./notification.service.js";
+import { startPollingWorker } from "../utils/pollWorker.js";
+import { reserveDailyUsage } from "./usageQuota.service.js";
 
 const LEASE_MS = 120_000;
 const MAX_ATTEMPTS = 3;
@@ -81,12 +83,28 @@ export async function processNextMeeting() {
   let deletedMidJob = false;
   try {
     const owner = await User.findById(meeting.ownerId).select("status").lean();
-    if (owner?.status && owner.status !== "active") {
-      deletedMidJob = true;
+    if (!owner || owner.status !== "active") {
+      await Meeting.updateOne(owned, {
+        $set: {
+          processingStatus: "failed",
+          processingRetryAt: null,
+          processingError: "Processing stopped because the account is unavailable.",
+        },
+        $unset: { processingLeaseId: "", processingLeaseUntil: "" },
+      });
       return true;
     }
     if (meeting.processingAttempts > MAX_ATTEMPTS) {
       throw new Error("Processing was interrupted too many times.");
+    }
+    const quota = await reserveDailyUsage(meeting.ownerId, "processing");
+    if (!quota.reserved) {
+      await Meeting.updateOne(owned, {
+        $set: { processingStatus: "pending", processingRetryAt: quota.resetAt },
+        $inc: { processingAttempts: -1 },
+        $unset: { processingLeaseId: "", processingLeaseUntil: "" },
+      });
+      return true;
     }
     const start = Math.max(0, STAGES.indexOf(meeting.processingStage));
     if (start === 0) {
@@ -171,14 +189,5 @@ export async function processNextMeeting() {
 }
 
 export function startMeetingWorker() {
-  async function tick() {
-    try {
-      await processNextMeeting();
-    } catch {
-      console.error("Meeting worker could not access the processing queue.");
-    } finally {
-      setTimeout(tick, 2000);
-    }
-  }
-  void tick();
+  return startPollingWorker(processNextMeeting, 2000, "Meeting worker could not access the processing queue.");
 }

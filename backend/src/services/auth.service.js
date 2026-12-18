@@ -16,6 +16,7 @@ import {
 } from "./totp.service.js";
 import { createSession, revokeAllUserSessions } from "./session.service.js";
 import { sendPasswordResetEmail, sendVerificationEmail } from "./email.service.js";
+import { isAllowedAuthMethod } from "../utils/authIdentity.js";
 
 export async function registerUser({ firstName, lastName, email, password }) {
   const normalizedEmail = email.trim().toLowerCase();
@@ -121,10 +122,21 @@ export async function loginUser({
     throw error;
   }
 
+  if (!isAllowedAuthMethod(user, "local")) {
+    const error = new Error(user.googleId || user.githubId
+      ? "Sign in with your linked provider to continue."
+      : user.emailVerifiedAt
+        ? "Reset your password to verify ownership before signing in."
+        : "Verify your email before signing in. You can request a new verification link.");
+    error.code = user.googleId || user.githubId ? "LINKED_PROVIDER_REQUIRED" : "EMAIL_NOT_VERIFIED";
+    error.status = 403;
+    throw error;
+  }
+
   // 2FA Challenge Check
   if (user.twoFactor?.enabled) {
     if (!twoFactorCode) {
-      const twoFactorToken = generateTwoFactorChallengeToken(user._id);
+      const twoFactorToken = generateTwoFactorChallengeToken(user._id, "local", user.authVersion ?? 0);
       return {
         requiresTwoFactor: true,
         twoFactorToken,
@@ -145,9 +157,12 @@ export async function loginUser({
 
   await user.save();
 
-  const accessToken = generateAccessToken({userId: user._id, role: user.role});
+  const twoFactorVerified = Boolean(user.twoFactor?.enabled && twoFactorCode);
+  const accessToken = generateAccessToken({ userId: user._id, role: user.role, authVersion: user.authVersion ?? 0, twoFactorVerified });
   const {refreshToken} = await createSession({
     userId: user._id,
+    twoFactorVerified,
+    authVersion: user.authVersion ?? 0,
     userAgent,
     ipAddress,
   });
@@ -186,7 +201,7 @@ export async function requestPasswordReset(email) {
   };
 
   // If user does not exist or uses social OAuth (google/github) or is not active
-  if (!user || user.authProvider !== "local" || user.status !== "active") {
+  if (!user || user.authProvider !== "local" || user.status !== "active" || user.googleId || user.githubId) {
     // Small artificial delay to mitigate timing analysis user enumeration
     await new Promise((resolve) => setTimeout(resolve, 80));
     return genericResponse;
@@ -232,7 +247,7 @@ export async function resetPasswordWithToken({ token, newPassword }) {
     passwordResetExpires: { $gt: new Date() },
   }).select("+passwordResetToken +passwordResetExpires +passwordHash");
 
-  if (!user) {
+  if (!user || user.authProvider !== "local" || user.googleId || user.githubId || user.status !== "active") {
     const error = new Error("Password reset link is invalid or has expired.");
     error.code = "EXPIRED_OR_INVALID_TOKEN";
     error.status = 400;
@@ -243,6 +258,12 @@ export async function resetPasswordWithToken({ token, newPassword }) {
   const newPasswordHash = await hashPassword(newPassword);
 
   user.passwordHash = newPasswordHash;
+  user.authVersion = (user.authVersion ?? 0) + 1;
+  // Possession of the reset link also proves ownership of the email address.
+  user.emailVerifiedAt ||= new Date();
+  user.identityVerificationVersion = 1;
+  user.emailVerificationToken = null;
+  user.emailVerificationExpires = null;
   user.passwordResetToken = null;
   user.passwordResetExpires = null;
   await user.save();
@@ -255,7 +276,7 @@ export async function resetPasswordWithToken({ token, newPassword }) {
   };
 }
 
-export async function verifyEmailWithToken(token) {
+export async function verifyEmailWithToken(token, password) {
   if (!token || typeof token !== "string" || !token.trim()) {
     const error = new Error("Invalid or missing verification token.");
     error.code = "INVALID_VERIFICATION_TOKEN";
@@ -268,7 +289,7 @@ export async function verifyEmailWithToken(token) {
   const user = await User.findOne({
     emailVerificationToken: tokenHash,
     emailVerificationExpires: { $gt: new Date() },
-  }).select("+emailVerificationToken +emailVerificationExpires");
+  }).select("+emailVerificationToken +emailVerificationExpires +passwordHash");
 
   if (!user) {
     const error = new Error("Email verification link is invalid or has expired.");
@@ -277,10 +298,21 @@ export async function verifyEmailWithToken(token) {
     throw error;
   }
 
+  // A link alone must not activate a password chosen by someone else.
+  if (user.authProvider !== "local" || !password || !(await verifyPassword(password, user.passwordHash))) {
+    const error = new Error("Enter the password used at registration, or request a password reset.");
+    error.code = "VERIFICATION_PASSWORD_REQUIRED";
+    error.status = 400;
+    throw error;
+  }
+
   user.emailVerifiedAt = new Date();
+  user.identityVerificationVersion = 1;
+  user.authVersion = (user.authVersion ?? 0) + 1;
   user.emailVerificationToken = null;
   user.emailVerificationExpires = null;
   await user.save();
+  await revokeAllUserSessions(user._id, "security");
 
   return {
     message: "Email verified successfully! You can now access your workspace.",
@@ -418,9 +450,11 @@ export async function verifyUserTwoFactorCode(user, code) {
       (b) => b.codeHash === codeHash && !b.usedAt
     );
     if (backupMatch) {
-      backupMatch.usedAt = new Date();
-      await user.save();
-      return true;
+      const result = await User.updateOne(
+        { _id: user._id, "twoFactor.backupCodes": { $elemMatch: { codeHash, usedAt: null } } },
+        { $set: { "twoFactor.backupCodes.$.usedAt": new Date() } },
+      );
+      return result.modifiedCount === 1;
     }
   }
 
@@ -436,6 +470,9 @@ export async function setupTwoFactor(userId) {
     throw error;
   }
 
+  if (user.twoFactor?.enabled) {
+    throw Object.assign(new Error("Two-factor authentication is already enabled."), { code: "2FA_ALREADY_ENABLED" });
+  }
   const tempSecret = generateBase32Secret(20);
   const { plainCodes, hashedCodes } = generateBackupCodes(8);
 
@@ -463,6 +500,9 @@ export async function verifyAndEnableTwoFactor(userId, code) {
     throw error;
   }
 
+  if (user.twoFactor?.enabled) {
+    throw Object.assign(new Error("Two-factor authentication is already enabled."), { code: "2FA_ALREADY_ENABLED" });
+  }
   if (!user.twoFactor?.tempSecret) {
     const error = new Error("2FA setup session expired or not initialized. Please click setup again.");
     error.code = "SETUP_NOT_INITIALIZED";
@@ -482,7 +522,9 @@ export async function verifyAndEnableTwoFactor(userId, code) {
   user.twoFactor.secret = user.twoFactor.tempSecret;
   user.twoFactor.tempSecret = null;
   user.twoFactor.enabledAt = new Date();
+  user.authVersion = (user.authVersion ?? 0) + 1;
   await user.save();
+  await revokeAllUserSessions(user._id, "security");
 
   return {
     success: true,
@@ -540,7 +582,9 @@ export async function disableTwoFactor(userId, { password, code }) {
   user.twoFactor.tempSecret = null;
   user.twoFactor.backupCodes = [];
   user.twoFactor.enabledAt = null;
+  user.authVersion = (user.authVersion ?? 0) + 1;
   await user.save();
+  await revokeAllUserSessions(user._id, "security");
 
   return {
     success: true,
@@ -574,13 +618,14 @@ export async function completeTwoFactorLogin({
   userAgent,
   ipAddress,
 }) {
-  const userId = verifyTwoFactorChallengeToken(twoFactorToken);
+  const { userId, authMethod, authVersion } = verifyTwoFactorChallengeToken(twoFactorToken);
 
   const user = await User.findById(userId).select(
     "+twoFactor.secret +twoFactor.backupCodes.codeHash"
   );
 
-  if (!user || user.status !== "active") {
+  if (!user || user.status !== "active" || !user.twoFactor?.enabled ||
+      authVersion !== (user.authVersion ?? 0) || !isAllowedAuthMethod(user, authMethod)) {
     const error = new Error("User account not found or inactive.");
     error.code = "INVALID_USER";
     error.status = 401;
@@ -598,9 +643,12 @@ export async function completeTwoFactorLogin({
   user.lastLoginAt = new Date();
   await user.save();
 
-  const accessToken = generateAccessToken({ userId: user._id, role: user.role });
+  const accessToken = generateAccessToken({ userId: user._id, role: user.role, authMethod, authVersion: user.authVersion ?? 0, twoFactorVerified: true });
   const { refreshToken } = await createSession({
     userId: user._id,
+    authMethod,
+    authVersion: user.authVersion ?? 0,
+    twoFactorVerified: true,
     userAgent,
     ipAddress,
   });
@@ -630,8 +678,8 @@ export async function completeTwoFactorLogin({
   };
 }
 
-export async function regenerateBackupCodes(userId) {
-  const user = await User.findById(userId);
+export async function regenerateBackupCodes(userId, code) {
+  const user = await User.findById(userId).select("+twoFactor.secret +twoFactor.backupCodes.codeHash");
   if (!user || user.status !== "active") {
     const error = new Error("User account not found or inactive.");
     error.status = 404;
@@ -644,6 +692,9 @@ export async function regenerateBackupCodes(userId) {
     throw error;
   }
 
+  if (!(await verifyUserTwoFactorCode(user, code))) {
+    throw Object.assign(new Error("Enter a valid authenticator or backup code."), { code: "INVALID_2FA_CODE", status: 400 });
+  }
   const { plainCodes, hashedCodes } = generateBackupCodes(8);
   user.twoFactor.backupCodes = hashedCodes;
   await user.save();

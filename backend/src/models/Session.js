@@ -26,6 +26,14 @@ const sessionSchema = new Schema(
       select: false,
     },
 
+    authMethod: {
+      type: String,
+      enum: ["local", "google", "github"],
+      default: null,
+    },
+    authVersion: { type: Number, default: 0 },
+    twoFactorVerified: { type: Boolean, default: false },
+
     // ─────────────────────────────
     // Session lifecycle
     // ─────────────────────────────

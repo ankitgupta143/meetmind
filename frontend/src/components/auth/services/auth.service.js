@@ -10,8 +10,8 @@ export async function resetPasswordApi({ token, password }) {
   return response.data;
 }
 
-export async function verifyEmailApi(token) {
-  const response = await api.post("/auth/verify-email", { token });
+export async function verifyEmailApi({ token, password }) {
+  const response = await api.post("/auth/verify-email", { token, password });
   return response.data;
 }
 

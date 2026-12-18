@@ -151,9 +151,11 @@ export function AuthProvider({ children }) {
   };
 
   // Complete 2FA Login
-  const completeTwoFactorLogin = async ({ twoFactorToken, code }) => {
+  const completeTwoFactorLogin = async ({ twoFactorToken, code, oauth = false }) => {
     try {
-      const response = await api.post("/auth/2fa/login", { twoFactorToken, code });
+      const response = oauth
+        ? await api.post("/auth/2fa/oauth-login", { code })
+        : await api.post("/auth/2fa/login", { twoFactorToken, code });
       if (response.data?.success) {
         const { accessToken, user: userData } = response.data.data;
         setAccessToken(accessToken);

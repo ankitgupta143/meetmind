@@ -417,7 +417,7 @@ test("authenticate immediately rejects access tokens for deleting or deleted acc
   let accountStatus = "active";
   t.mock.method(User, "findById", () => ({
     select: () => ({
-      lean: async () => (accountStatus ? { _id: userId, status: accountStatus, role: "user" } : null),
+      lean: async () => (accountStatus ? { _id: userId, status: accountStatus, role: "user", authProvider: "local", emailVerifiedAt: new Date(), identityVerificationVersion: 1 } : null),
     }),
   }));
 
@@ -530,47 +530,35 @@ test("OAuth providers require explicit verification and GitHub never uses the pu
   assert.equal(verified.emailVerified, true);
 });
 
-test("OAuth preserves provider-ID sign-in and only links eligible verified emails", async (t) => {
+test("OAuth rejects email collisions and requires 2FA before issuing sessions", async (t) => {
   const previous = process.env.JWT_ACCESS_SECRET;
   process.env.JWT_ACCESS_SECRET = "test-only-oauth-signing-key";
   t.after(() => {
     if (previous === undefined) delete process.env.JWT_ACCESS_SECRET;
     else process.env.JWT_ACCESS_SECRET = previous;
   });
-  const user = { _id: userId, status: "active", role: "user", save: async () => {} };
-  const base = { providerId: "linked-id", firstName: "Test", lastName: "User" };
-  const lookup = t.mock.method(User, "findOne", async (filter) =>
-    Object.hasOwn(filter, "email") || Object.values(filter).includes("linked-id") ? user : null
+  const user = {
+    _id: userId, status: "active", role: "user", authProvider: "google",
+    googleId: "linked-id", emailVerifiedAt: new Date(), twoFactor: { enabled: true },
+    save: async () => {},
+  };
+  t.mock.method(User, "findOne", async (filter) =>
+    filter.googleId === "linked-id" || filter.email ? user : null
   );
-  const link = t.mock.method(User, "findOneAndUpdate", async (filter, update) => {
-    const key = Object.hasOwn(filter, "googleId") ? "googleId" : "githubId";
-    assert.equal(filter.status, "active");
-    assert.deepEqual(filter[key], { $in: [null, "new-id"] });
-    assert.equal(update.$set[key], "new-id");
-    return user;
-  });
   const sessions = t.mock.method(Session, "create", async () => [{}]);
-
-  for (const provider of ["google", "github"]) {
-    assert.equal((await reconcileOAuthUser({ ...base, provider })).user, user);
-    const before = lookup.mock.callCount();
-    await assert.rejects(
-      reconcileOAuthUser({ ...base, provider, providerId: "new-id", email: "user@gmail.com" }),
-      /verify your email/i
-    );
-    assert.equal(lookup.mock.callCount(), before + 1);
-    if (provider === "google") {
-      await assert.rejects(
-        reconcileOAuthUser({ ...base, provider, providerId: "new-id", email: "user@example.com", emailVerified: true }),
-        /current ownership/i
-      );
-    }
-    assert.equal((await reconcileOAuthUser({
-      ...base, provider, providerId: "new-id", email: "USER@gmail.com", emailVerified: true,
-    })).user, user);
-  }
-  assert.equal(sessions.mock.callCount(), 4);
-  assert.equal(link.mock.callCount(), 2);
+  const base = { provider: "google", providerId: "linked-id", email: "user@gmail.com", emailVerified: true };
+  const challenge = await reconcileOAuthUser(base);
+  assert.equal(challenge.requiresTwoFactor, true);
+  assert.ok(challenge.twoFactorToken);
+  assert.equal(challenge.refreshToken, undefined);
+  await assert.rejects(reconcileOAuthUser({ ...base, providerId: "other-id" }), /already uses this email/i);
+  await assert.rejects(reconcileOAuthUser({ ...base, providerId: "other-id", emailVerified: false }), /verify your email/i);
+  assert.equal(sessions.mock.callCount(), 0);
+  user.twoFactor.enabled = false;
+  const result = await reconcileOAuthUser(base);
+  assert.ok(result.accessToken);
+  assert.ok(result.refreshToken);
+  assert.equal(sessions.mock.callCount(), 1);
 });
 
 test("createMeeting aborts and cleans up Cloudinary if account begins deleting mid-upload", async (t) => {

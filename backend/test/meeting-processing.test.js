@@ -17,7 +17,7 @@ const { retryMeetingProcessingController } = await import("../src/controllers/me
 const { transcribeMeeting } = await import("../src/services/transcription.service.js");
 globalThis.fetch = originalFetch;
 
-function setup(t, processingAttempts = 1, { checkpointMatches = true } = {}) {
+function setup(t, processingAttempts = 1, { checkpointMatches = true, ownerStatus = "active" } = {}) {
   const job = {
     _id: "meeting",
     ownerId: "owner",
@@ -27,6 +27,7 @@ function setup(t, processingAttempts = 1, { checkpointMatches = true } = {}) {
   };
   let leaseId;
   const writes = [];
+  const updates = [];
   t.mock.method(Meeting, "findOneAndUpdate", (filter, update) => {
     assert.equal(filter.source, "upload");
     assert.ok(filter.$or.some((candidate) => candidate.processingLeaseUntil?.$lte instanceof Date));
@@ -37,12 +38,32 @@ function setup(t, processingAttempts = 1, { checkpointMatches = true } = {}) {
   t.mock.method(Meeting, "updateOne", async (filter, update) => {
     assert.equal(filter.processingLeaseId, leaseId);
     writes.push(update.$set);
+    updates.push(update);
     return { matchedCount: checkpointMatches ? 1 : 0 };
   });
-  t.mock.method(User, "findById", () => ({ select: () => ({ lean: async () => null }) }));
+  t.mock.method(User, "findById", () => ({
+    select: () => ({ lean: async () => ownerStatus ? { status: ownerStatus } : null }),
+  }));
+  t.mock.method(User, "updateOne", async () => ({ matchedCount: 1 }));
   const notification = t.mock.method(Notification, "create", async () => {});
-  return { writes, notification };
+  return { writes, updates, notification };
 }
+
+test("an unavailable owner stops the job and releases its lease", async (t) => {
+  for (const ownerStatus of ["suspended", null]) {
+    await t.test(ownerStatus ?? "missing", async (t) => {
+      const { writes, updates, notification } = setup(t, 1, { ownerStatus });
+      const readInsights = t.mock.method(MeetingInsights, "exists", async () => null);
+      assert.equal(await processNextMeeting(), true);
+      assert.equal(writes.length, 1);
+      assert.equal(writes[0].processingStatus, "failed");
+      assert.equal(writes[0].processingRetryAt, null);
+      assert.deepEqual(updates[0].$unset, { processingLeaseId: "", processingLeaseUntil: "" });
+      assert.equal(readInsights.mock.callCount(), 0);
+      assert.equal(notification.mock.callCount(), 0);
+    });
+  }
+});
 
 test("an expired job resumes at insights and does not recreate an existing recap", async (t) => {
   const { writes, notification } = setup(t, 2);

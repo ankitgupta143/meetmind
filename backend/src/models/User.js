@@ -84,6 +84,16 @@ const userSchema = new Schema(
       default: null,
     },
 
+    // Local accounts verified before ownership checks require a password reset.
+    identityVerificationVersion: { type: Number, default: 0 },
+    authVersion: { type: Number, default: 0 },
+    dailyUsage: {
+      day: String,
+      uploads: { type: Number, default: 0 },
+      processing: { type: Number, default: 0 },
+      assistant: { type: Number, default: 0 },
+    },
+
     emailVerificationToken: {
       type: String,
       select: false,

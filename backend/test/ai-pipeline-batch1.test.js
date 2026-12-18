@@ -517,7 +517,8 @@ test("processNextMeeting surfaces safe FILE_TOO_LARGE_FOR_TRANSCRIPTION message 
     writes.push(update.$set);
     return { matchedCount: 1 };
   });
-  t.mock.method(User, "findById", () => ({ select: () => ({ lean: async () => null }) }));
+  t.mock.method(User, "findById", () => ({ select: () => ({ lean: async () => ({ status: "active" }) }) }));
+  t.mock.method(User, "updateOne", async () => ({ matchedCount: 1 }));
   t.mock.method(Notification, "create", async () => {});
 
   const meetingDoc = {
@@ -651,7 +652,8 @@ test("processNextMeeting retries DeepgramTimeoutError and surfaces timeout guida
     writes.push(update.$set);
     return { matchedCount: 1 };
   });
-  t.mock.method(User, "findById", () => ({ select: () => ({ lean: async () => null }) }));
+  t.mock.method(User, "findById", () => ({ select: () => ({ lean: async () => ({ status: "active" }) }) }));
+  t.mock.method(User, "updateOne", async () => ({ matchedCount: 1 }));
   t.mock.method(Notification, "create", async () => {});
 
   const meetingDoc = {
