@@ -7,7 +7,7 @@ Set backend variables on the hosting service or secret manager. Start from `back
 
 - Set `NODE_ENV=production`, `MONGODB_URI` to a transaction-capable replica set or sharded cluster, and `JWT_ACCESS_SECRET` to a unique, cryptographically random value of at least 32 bytes.
 - Set `FRONTEND_URL` to the exact public HTTPS frontend origin. Set `NEXT_PUBLIC_API_URL` to the public HTTPS API base URL ending in `/api/v1` before building the frontend. Changing it requires a new frontend build.
-- Configure Cloudinary, Groq, Resend and a verified sending domain in `EMAIL_FROM`. Deepgram is optional and enables the larger upload limit and speaker diarization.
+- Configure Cloudinary, Groq and the [Gmail API sender](gmail-email-setup.md). Deepgram is optional and enables the larger upload limit and speaker diarization.
 - If enabling Google or GitHub sign-in, set all three credentials for that provider and register its exact HTTPS callback URL ending in `/api/v1/auth/google/callback` or `/api/v1/auth/github/callback`.
 - Set `TRUST_PROXY=false` for direct traffic. Behind a proxy, configure trusted IP ranges or a fixed hop count matching the actual topology. Block direct access to the API when trusting proxy headers.
 - HTTPS is required for secure cookies. Hosting the frontend and API on the same site reduces problems caused by browser restrictions on third-party cookies.

@@ -81,13 +81,50 @@ test("backup codes cannot be regenerated without a current factor", async (t) =>
 });
 
 test("production email failures never print reset or verification tokens", async (t) => {
-  setEnvironment(t, { NODE_ENV: "production", RESEND_API_KEY: "test-only" });
+  setEnvironment(t, { NODE_ENV: "production", GMAIL_USER: "sender@gmail.com", GMAIL_CLIENT_ID: "test",
+    GMAIL_CLIENT_SECRET: "test", GMAIL_REFRESH_TOKEN: "test" });
   const logs = [];
   for (const name of ["log", "warn", "error"]) t.mock.method(console, name, (...args) => logs.push(args.join(" ")));
-  t.mock.method(globalThis, "fetch", async () => Response.json({ message: "rejected" }, { status: 500 }));
+  t.mock.method(globalThis, "fetch", async (url) => url.includes("oauth2.googleapis.com")
+    ? Response.json({ access_token: "test-access-token" })
+    : Response.json({ message: "rejected" }, { status: 500 }));
   assert.equal(await sendPasswordResetEmail({ email: "test@example.com", resetToken: "RESET_SECRET" }), false);
   assert.equal(await sendVerificationEmail({ email: "test@example.com", verificationToken: "VERIFY_SECRET" }), false);
   assert.doesNotMatch(logs.join(" "), /RESET_SECRET|VERIFY_SECRET/);
+});
+
+test("Gmail API sends verification and reset messages with the configured sender and links", async (t) => {
+  setEnvironment(t, {
+    NODE_ENV: "production", FRONTEND_URL: "https://meetmind.vercel.app",
+    GMAIL_USER: "sender@gmail.com", GMAIL_CLIENT_ID: "test-client",
+    GMAIL_CLIENT_SECRET: "test-secret", GMAIL_REFRESH_TOKEN: "test-refresh",
+  });
+  const requests = [];
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    if (url === "https://oauth2.googleapis.com/token") {
+      assert.equal(options.body.get("grant_type"), "refresh_token");
+      assert.equal(options.body.get("refresh_token"), "test-refresh");
+      return Response.json({ access_token: "test-access-token" });
+    }
+    assert.equal(url, "https://gmail.googleapis.com/gmail/v1/users/me/messages/send");
+    assert.equal(options.headers.Authorization, "Bearer test-access-token");
+    const message = Buffer.from(JSON.parse(options.body).raw, "base64url").toString("utf8");
+    const [headers, body] = message.split("\r\n\r\n");
+    requests.push({ headers, html: Buffer.from(body, "base64").toString("utf8") });
+    return Response.json({ id: "test-message" });
+  });
+  assert.equal(await sendVerificationEmail({ email: "user@example.com", verificationToken: "verify-fixture" }), true);
+  assert.equal(await sendPasswordResetEmail({ email: "user@example.com", resetToken: "reset-fixture" }), true);
+  assert.equal(requests.length, 2);
+  for (const { headers } of requests) {
+    assert.match(headers, /From: MeetMind <sender@gmail\.com>/);
+    assert.match(headers, /To: user@example\.com/);
+    assert.match(headers, /Content-Transfer-Encoding: base64/);
+  }
+  assert.match(requests[0].headers, /Subject: Verify your MeetMind account/);
+  assert.ok(requests[0].html.includes("https://meetmind.vercel.app/verify-email?token=verify-fixture"));
+  assert.match(requests[1].headers, /Subject: Reset your MeetMind password/);
+  assert.ok(requests[1].html.includes("https://meetmind.vercel.app/reset-password?token=reset-fixture"));
 });
 
 test("production configuration and proxy settings fail closed", () => {
@@ -97,11 +134,13 @@ test("production configuration and proxy settings fail closed", () => {
   assert.throws(() => parseTrustProxy("true"));
   const env = { NODE_ENV: "production", MONGODB_URI: "mongodb://localhost/test", JWT_ACCESS_SECRET: "x".repeat(32),
     FRONTEND_URL: "https://app.example.com", CLOUDINARY_CLOUD_NAME: "test", CLOUDINARY_API_KEY: "test",
-    CLOUDINARY_API_SECRET: "test", GROQ_API_KEY: "test", RESEND_API_KEY: "test", EMAIL_FROM: "test@example.com" };
+    CLOUDINARY_API_SECRET: "test", GROQ_API_KEY: "test", GMAIL_USER: "sender@gmail.com",
+    GMAIL_CLIENT_ID: "test", GMAIL_CLIENT_SECRET: "test", GMAIL_REFRESH_TOKEN: "test" };
   assert.doesNotThrow(() => validateEnvironment(env));
   assert.throws(() => validateEnvironment({ ...env, FRONTEND_URL: "http://localhost:3000" }));
   assert.throws(() => validateEnvironment({ ...env, JWT_ACCESS_SECRET: "short" }));
-  assert.throws(() => validateEnvironment({ ...env, EMAIL_FROM: "onboarding@resend.dev" }));
+  assert.throws(() => validateEnvironment({ ...env, GMAIL_REFRESH_TOKEN: "" }), /GMAIL_REFRESH_TOKEN/);
+  assert.throws(() => validateEnvironment({ ...env, GMAIL_USER: "invalid" }), /GMAIL_USER/);
 });
 
 test("daily usage reservation is atomic and resets at UTC midnight", async (t) => {

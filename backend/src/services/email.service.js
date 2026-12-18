@@ -1,7 +1,84 @@
 /**
  * Transactional Email Service for MeetMind
- * Supports Resend API (via native fetch) with local development console fallback.
+ * Sends through the Gmail API with a local development console fallback.
  */
+
+import { z } from "zod";
+
+const emailAddress = z.email();
+
+async function sendGmailEmail({ email, subject, html, fallback }) {
+  const { GMAIL_USER, GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN } = process.env;
+  const credentials = [GMAIL_USER, GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN];
+  if (credentials.every((value) => !value?.trim()) && process.env.NODE_ENV === "development") {
+    fallback("Gmail API credentials are not configured.");
+    return true;
+  }
+  if (credentials.some((value) => !value?.trim())) {
+    console.error("[EmailService] Gmail API credentials are incomplete.");
+    return false;
+  }
+
+  try {
+    if (!emailAddress.safeParse(GMAIL_USER).success || !emailAddress.safeParse(email).success) {
+      console.error("[EmailService] Invalid sender or recipient address.");
+      return false;
+    }
+    const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      body: new URLSearchParams({
+        client_id: GMAIL_CLIENT_ID,
+        client_secret: GMAIL_CLIENT_SECRET,
+        refresh_token: GMAIL_REFRESH_TOKEN,
+        grant_type: "refresh_token",
+      }),
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!tokenResponse.ok) {
+      console.warn(`[EmailService] Gmail authorization failed (HTTP ${tokenResponse.status}).`);
+      fallback("Gmail authorization failed.");
+      return false;
+    }
+    const { access_token: accessToken } = await tokenResponse.json();
+    if (typeof accessToken !== "string" || !accessToken) {
+      console.error("[EmailService] Gmail authorization returned no access token.");
+      return false;
+    }
+
+    const encodedHtml = Buffer.from(html, "utf8").toString("base64").match(/.{1,76}/g).join("\r\n");
+    const message = [
+      `From: MeetMind <${GMAIL_USER}>`,
+      `To: ${email}`,
+      `Subject: ${subject}`,
+      "MIME-Version: 1.0",
+      "Content-Type: text/html; charset=UTF-8",
+      "Content-Transfer-Encoding: base64",
+      "",
+      encodedHtml,
+    ].join("\r\n");
+
+    const response = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ raw: Buffer.from(message, "utf8").toString("base64url") }),
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!response.ok) {
+      console.warn(`[EmailService] Gmail rejected delivery (HTTP ${response.status}).`);
+      fallback("Gmail rejected delivery.");
+      return false;
+    }
+    console.log("[EmailService] Gmail accepted account email for delivery.");
+    return true;
+  } catch {
+    console.error("[EmailService] Gmail API request failed.");
+    fallback("Gmail API request failed.");
+    return false;
+  }
+}
 
 function printDevFallback(email, resetToken, resetLink, reason = null) {
   if (process.env.NODE_ENV !== "development") return;
@@ -73,47 +150,12 @@ export async function sendPasswordResetEmail({ email, name, resetToken }) {
     </html>
   `;
 
-  // 1. If Resend API key is configured, send via Resend
-  if (process.env.RESEND_API_KEY) {
-    try {
-      const response = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-        },
-        body: JSON.stringify({
-          from: process.env.EMAIL_FROM || "MeetMind <onboarding@resend.dev>",
-          to: [email],
-          subject: "Reset your MeetMind password",
-          html: emailHtml,
-        }),
-      });
-
-      const responseData = await response.json();
-
-      if (!response.ok) {
-        console.warn(`[EmailService] Resend rejected delivery (HTTP ${response.status}).`);
-        printDevFallback(email, resetToken, resetLink, responseData?.message);
-        return false;
-      }
-
-      console.log(`[EmailService] Password reset email sent to ${email} via Resend (ID: ${responseData?.id}).`);
-      return true;
-    } catch (err) {
-      console.error("[EmailService] Failed to send via Resend.");
-      printDevFallback(email, resetToken, resetLink, err.message);
-      return false;
-    }
-  }
-
-  // 2. Development Mode Fallback: Log directly to terminal
-  if (process.env.NODE_ENV !== "development") {
-    console.error("[EmailService] Password reset delivery is not configured.");
-    return false;
-  }
-  printDevFallback(email, resetToken, resetLink, "RESEND_API_KEY is not configured.");
-  return true;
+  return sendGmailEmail({
+    email,
+    subject: "Reset your MeetMind password",
+    html: emailHtml,
+    fallback: (reason) => printDevFallback(email, resetToken, resetLink, reason),
+  });
 }
 
 export async function sendVerificationEmail({ email, name, verificationToken }) {
@@ -158,45 +200,10 @@ export async function sendVerificationEmail({ email, name, verificationToken }) 
     </html>
   `;
 
-  // 1. If Resend API key is configured, send via Resend
-  if (process.env.RESEND_API_KEY) {
-    try {
-      const response = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-        },
-        body: JSON.stringify({
-          from: process.env.EMAIL_FROM || "MeetMind <onboarding@resend.dev>",
-          to: [email],
-          subject: "Verify your MeetMind account",
-          html: emailHtml,
-        }),
-      });
-
-      const responseData = await response.json();
-
-      if (!response.ok) {
-        console.warn(`[EmailService] Resend rejected delivery (HTTP ${response.status}).`);
-        printDevVerificationFallback(email, verificationToken, verifyLink, responseData?.message);
-        return false;
-      }
-
-      console.log(`[EmailService] Verification email sent to ${email} via Resend (ID: ${responseData?.id}).`);
-      return true;
-    } catch (err) {
-      console.error("[EmailService] Failed to send via Resend.");
-      printDevVerificationFallback(email, verificationToken, verifyLink, err.message);
-      return false;
-    }
-  }
-
-  // 2. Development Mode Fallback: Log directly to terminal
-  if (process.env.NODE_ENV !== "development") {
-    console.error("[EmailService] Verification delivery is not configured.");
-    return false;
-  }
-  printDevVerificationFallback(email, verificationToken, verifyLink, "RESEND_API_KEY is not configured.");
-  return true;
+  return sendGmailEmail({
+    email,
+    subject: "Verify your MeetMind account",
+    html: emailHtml,
+    fallback: (reason) => printDevVerificationFallback(email, verificationToken, verifyLink, reason),
+  });
 }

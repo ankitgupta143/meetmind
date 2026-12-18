@@ -5,7 +5,7 @@
 - **Vercel** hosts the Next.js frontend from `frontend/`.
 - **Render Web Service** runs the Express API and its meeting-processing and deletion workers from `backend/`.
 - **MongoDB Atlas** stores accounts, sessions, meetings, transcripts, quotas and rate limits.
-- **Cloudinary** stores recordings, **Groq** provides AI processing, **Resend** sends account emails and **Deepgram** is optional for diarization and larger uploads.
+- **Cloudinary** stores recordings, **Groq** provides AI processing, **Gmail API** sends account emails and **Deepgram** is optional for diarization and larger uploads.
 
 No container image is required. Keep local development running with the existing npm commands.
 
@@ -43,7 +43,7 @@ A database is created when data is first written. Changing the URI does not move
 
 1. Create a Cloudinary environment for production recordings and store its cloud name, API key and API secret in Render.
 2. Configure a Groq API key for transcription and AI. Configure Deepgram if needed.
-3. Add a domain or subdomain you control to Resend, follow its DNS instructions and wait for sending verification. The website can remain unhosted while you verify email DNS. Set `EMAIL_FROM` to an address on that verified domain and use an API key from the same Resend team.
+3. Configure a dedicated Gmail sender using the [Gmail API setup guide](gmail-email-setup.md). Gmail API uses HTTPS and works on Render Free, where SMTP ports are blocked.
 4. If using Google or GitHub sign-in, create production OAuth credentials. Configure the callback URLs after the API hostname is known. Leave all three variables for an unused provider unset.
 
 Use separate production credentials and spending alerts where practical.
@@ -75,8 +75,10 @@ CLOUDINARY_CLOUD_NAME=REPLACE
 CLOUDINARY_API_KEY=REPLACE
 CLOUDINARY_API_SECRET=REPLACE
 GROQ_API_KEY=REPLACE
-RESEND_API_KEY=REPLACE
-EMAIL_FROM=MeetMind <noreply@mail.example.com>
+GMAIL_USER=your-dedicated-account@gmail.com
+GMAIL_CLIENT_ID=REPLACE
+GMAIL_CLIENT_SECRET=REPLACE
+GMAIL_REFRESH_TOKEN=REPLACE
 DAILY_UPLOAD_LIMIT=20
 DAILY_PROCESSING_LIMIT=30
 DAILY_ASSISTANT_LIMIT=200
@@ -108,7 +110,7 @@ The backend defaults to distrusting forwarded IP headers. Render uses proxies. B
 3. Configure OAuth provider callback URLs to exactly match the API callback variables, and configure any required consent-screen settings.
 4. Test login, refresh and logout in a browser. Production cookies are secure and use SameSite=None. Browsers may block cross-site cookies when using separate `vercel.app` and `onrender.com` sites.
 
-For reliable production cookies, use custom HTTPS domains under the same registered domain, such as `app.example.com` on Vercel and `api.example.com` on Render. Add each custom domain in its hosting dashboard and follow its DNS instructions. Update the frontend URL, API URL and OAuth callbacks, then redeploy both services. A custom domain is also needed for a verified Resend sender.
+For reliable production cookies, use custom HTTPS domains under the same registered domain, such as `app.example.com` on Vercel and `api.example.com` on Render. Add each custom domain in its hosting dashboard and follow its DNS instructions. Update the frontend URL, API URL and OAuth callbacks, then redeploy both services.
 
 ## 7. Verify before opening registration
 
@@ -132,4 +134,5 @@ Vercel Hobby is limited to personal, non-commercial use under its terms. Render 
 - [Render Node deployment](https://render.com/docs/deploy-node-express-app)
 - [Render outbound IP ranges](https://render.com/docs/outbound-ip-addresses)
 - [MongoDB Atlas connections](https://www.mongodb.com/docs/atlas/connect-to-database-deployment/)
-- [Resend verified domains](https://resend.com/docs/dashboard/domains/introduction)
+- [Gmail API sending guide](https://developers.google.com/workspace/gmail/api/guides/sending)
+- [Render outbound connection limits](https://render.com/docs/outbound-connections)

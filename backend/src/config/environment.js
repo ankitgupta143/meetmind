@@ -1,4 +1,5 @@
 import { isIP } from "node:net";
+import { z } from "zod";
 import { getDailyLimit } from "../services/usageQuota.service.js";
 
 export function parseTrustProxy(value) {
@@ -22,7 +23,8 @@ export function validateEnvironment(env = process.env) {
   const required = ["MONGODB_URI", "JWT_ACCESS_SECRET"];
   if (env.NODE_ENV === "production") {
     required.push("FRONTEND_URL", "CLOUDINARY_CLOUD_NAME", "CLOUDINARY_API_KEY",
-      "CLOUDINARY_API_SECRET", "GROQ_API_KEY", "RESEND_API_KEY", "EMAIL_FROM");
+      "CLOUDINARY_API_SECRET", "GROQ_API_KEY", "GMAIL_USER",
+      "GMAIL_CLIENT_ID", "GMAIL_CLIENT_SECRET", "GMAIL_REFRESH_TOKEN");
   }
   const missing = required.filter((key) => !env[key]?.trim());
   if (missing.length) throw new Error(`Missing environment variables: ${missing.join(", ")}`);
@@ -43,7 +45,9 @@ export function validateEnvironment(env = process.env) {
       }
     };
     requireHttps("FRONTEND_URL", true);
-    if (/@resend\.dev\b/i.test(env.EMAIL_FROM)) throw new Error("EMAIL_FROM must use your verified sending domain.");
+    if (!z.email().safeParse(env.GMAIL_USER).success) {
+      throw new Error("GMAIL_USER must be a valid email address.");
+    }
     for (const provider of ["GOOGLE", "GITHUB"]) {
       const keys = [`${provider}_CLIENT_ID`, `${provider}_CLIENT_SECRET`, `${provider}_CALLBACK_URL`];
       if (keys.some((key) => env[key]?.trim())) {
