@@ -30,6 +30,19 @@ function setEnvironment(t, values) {
   });
 }
 
+test("password sign-in reports invalid credentials for OAuth accounts", async (t) => {
+  const user = { authProvider: "google" };
+  t.mock.method(User, "findOne", () => ({ select: async () => user }));
+
+  for (const provider of ["google", "github"]) {
+    user.authProvider = provider;
+    await assert.rejects(loginUser({ email: "user@example.com", password: "WrongPassword123!" }), {
+      code: "INVALID_CREDENTIALS",
+      message: "Invalid email or password.",
+    });
+  }
+});
+
 test("unverified and legacy linked local accounts cannot sign in with a password", async (t) => {
   const password = "TestPassword123!";
   const user = { _id: "000000000000000000000001", authProvider: "local", status: "active", passwordHash: await hashPassword(password) };

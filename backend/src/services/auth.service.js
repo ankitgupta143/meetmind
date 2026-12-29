@@ -86,15 +86,9 @@ export async function loginUser({
     "+passwordHash +twoFactor.secret +twoFactor.backupCodes.codeHash",
   );
 
-  if (!user) {
+  if (!user || user.authProvider !== "local") {
     const error = new Error("Invalid email or password.");
     error.code = "INVALID_CREDENTIALS";
-    throw error;
-  }
-
-  if (user.authProvider !== "local") {
-    const error = new Error(`Please login using ${user.authProvider}.`);
-    error.code = "INVALID_AUTH_PROVIDER";
     throw error;
   }
 
