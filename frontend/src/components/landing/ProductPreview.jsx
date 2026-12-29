@@ -28,7 +28,7 @@ export default function ProductPreview() {
   return (
     <figure className="sample">
       <figcaption>
-        <Image src="/meeting-tour/voice.webp" width={621} height={621} priority unoptimized alt="" />
+        <Image src="/meeting-tour/product-launch-sync.webp" width={1440} height={720} priority unoptimized alt="" />
         <div>
           Product launch sync
           <picture>
