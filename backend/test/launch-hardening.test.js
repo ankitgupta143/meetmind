@@ -14,7 +14,7 @@ import { getDailyLimit, reserveDailyUsage } from "../src/services/usageQuota.ser
 import { startPollingWorker } from "../src/utils/pollWorker.js";
 import RateLimitBucket from "../src/models/RateLimitBucket.js";
 import { reserveRateLimitBucket } from "../src/services/rateLimit.service.js";
-import { createRateLimiter } from "../src/middlewares/rateLimit.middleware.js";
+import { authRateLimiter, createRateLimiter, forgotPasswordEmailLimiter, forgotPasswordIpLimiter, resetPasswordRateLimiter } from "../src/middlewares/rateLimit.middleware.js";
 
 function setEnvironment(t, values) {
   const previous = Object.fromEntries(Object.keys(values).map((key) => [key, process.env[key]]));
@@ -255,6 +255,38 @@ test("shared rate limiting rejects excess traffic and fails closed on store erro
   assert.match(nextError.message, /database unavailable/);
 });
 
+
+test("auth reports the remaining cooldown and password recovery has independent limits", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 0 });
+  const request = { ip: "192.0.2.15", body: { email: "recovery@example.com" } };
+  async function run(limiter, req = request) {
+    const result = { headers: {} };
+    const res = {
+      setHeader(name, value) { result.headers[name] = value; },
+      status(value) { result.status = value; return this; },
+      json(value) { result.body = value; },
+    };
+    await limiter(req, res, (error) => { if (error) throw error; result.status = 200; });
+    return result;
+  }
+
+  for (let i = 0; i < 15; i++) assert.equal((await run(authRateLimiter)).status, 200);
+  t.mock.timers.setTime(837_000);
+  const blocked = await run(authRateLimiter);
+  assert.equal(blocked.status, 429);
+  assert.equal(blocked.headers["Retry-After"], 63);
+  assert.deepEqual(blocked.body, {
+    success: false,
+    message: "Too many authentication attempts. Try again in 1 minute and 3 seconds.",
+    retryAfterSeconds: 63,
+  });
+
+  for (let i = 0; i < 10; i++) assert.equal((await run(forgotPasswordIpLimiter)).status, 200);
+  assert.equal((await run(forgotPasswordIpLimiter)).status, 429);
+  for (let i = 0; i < 3; i++) assert.equal((await run(forgotPasswordEmailLimiter)).status, 200);
+  assert.equal((await run(forgotPasswordEmailLimiter, { ...request, ip: "192.0.2.16" })).status, 429);
+  assert.equal((await run(resetPasswordRateLimiter)).status, 200);
+});
 
 test("production requires a transaction-capable MongoDB topology", () => {
   assert.equal(supportsTransactions({ logicalSessionTimeoutMinutes: 30 }), false);

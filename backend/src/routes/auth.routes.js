@@ -39,7 +39,13 @@ import {
   twoFactorDisableSchema,
   twoFactorLoginSchema,
 } from "../validators/auth.validator.js";
-import { authRateLimiter, refreshRateLimiter } from "../middlewares/rateLimit.middleware.js";
+import {
+  authRateLimiter,
+  forgotPasswordEmailLimiter,
+  forgotPasswordIpLimiter,
+  refreshRateLimiter,
+  resetPasswordRateLimiter,
+} from "../middlewares/rateLimit.middleware.js";
 
 const router = Router();
 
@@ -47,8 +53,14 @@ router.post("/register", authRateLimiter, validate(registerSchema), registerCont
 router.post("/login", authRateLimiter, validate(loginSchema), loginController);
 router.post("/refresh", refreshRateLimiter, refreshController);
 router.post("/logout", logoutController);
-router.post("/forgot-password", authRateLimiter, validate(forgotPasswordSchema), forgotPasswordController);
-router.post("/reset-password", authRateLimiter, validate(resetPasswordSchema), resetPasswordController);
+router.post(
+  "/forgot-password",
+  forgotPasswordIpLimiter,
+  validate(forgotPasswordSchema),
+  forgotPasswordEmailLimiter,
+  forgotPasswordController,
+);
+router.post("/reset-password", resetPasswordRateLimiter, validate(resetPasswordSchema), resetPasswordController);
 router.post("/verify-email", authRateLimiter, validate(verifyEmailSchema), verifyEmailController);
 router.post("/resend-verification", authRateLimiter, validate(resendVerificationSchema), resendVerificationController);
 

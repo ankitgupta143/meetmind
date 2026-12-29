@@ -42,7 +42,11 @@ export function createRateLimiter({
       if (bucket.count > max) {
         const retryAfterSeconds = Math.max(1, Math.ceil((reset - now) / 1000));
         res.setHeader("Retry-After", retryAfterSeconds);
-        return res.status(429).json({ success: false, message, retryAfterSeconds });
+        return res.status(429).json({
+          success: false,
+          message: typeof message === "function" ? message(retryAfterSeconds) : message,
+          retryAfterSeconds,
+        });
       }
       return next();
     } catch (error) {
@@ -52,9 +56,40 @@ export function createRateLimiter({
   };
 }
 
+function retryMessage(reason) {
+  return (retryAfterSeconds) => {
+    const minutes = Math.floor(retryAfterSeconds / 60);
+    const seconds = retryAfterSeconds % 60;
+    const duration = [
+      minutes && `${minutes} ${minutes === 1 ? "minute" : "minutes"}`,
+      seconds && `${seconds} ${seconds === 1 ? "second" : "seconds"}`,
+    ].filter(Boolean).join(" and ");
+    return `${reason} Try again in ${duration}.`;
+  };
+}
+
+const recoveryWindowMs = 15 * 60 * 1000;
+const forgotPasswordMessage = retryMessage("Too many password reset requests.");
+
+export const forgotPasswordIpLimiter = createRateLimiter({
+  namespace: "forgot-password-ip", windowMs: recoveryWindowMs, max: 10,
+  message: forgotPasswordMessage,
+});
+
+export const forgotPasswordEmailLimiter = createRateLimiter({
+  namespace: "forgot-password-email", windowMs: recoveryWindowMs, max: 3,
+  message: forgotPasswordMessage,
+  keyGenerator: (req) => req.body.email,
+});
+
+export const resetPasswordRateLimiter = createRateLimiter({
+  namespace: "reset-password", windowMs: recoveryWindowMs, max: 15,
+  message: retryMessage("Too many password reset attempts."),
+});
+
 export const authRateLimiter = createRateLimiter({
   namespace: "auth", windowMs: 15 * 60 * 1000, max: 15,
-  message: "Too many authentication attempts. Please try again after 15 minutes.",
+  message: retryMessage("Too many authentication attempts."),
 });
 
 export const aiRateLimiter = createRateLimiter({
