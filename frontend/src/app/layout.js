@@ -18,9 +18,15 @@ const geistMono = localFont({
 
 export const viewport = { viewportFit: "cover", interactiveWidget: "resizes-content" };
 
+const title = "MeetMind | AI Meeting Notes";
+const description = "Transcribe recordings, find decisions, and keep track of who promised what by when.";
+
 export const metadata = {
+  metadataBase: new URL("https://meetmind-ai-notes.vercel.app"),
   title: "MeetMind",
-  description: "Search meeting transcripts and share decisions and follow-ups.",
+  description,
+  openGraph: { title, description, siteName: "MeetMind", type: "website", url: "/" },
+  twitter: { card: "summary_large_image", title, description },
 };
 
 import { UploadModalProvider } from "@/context/UploadModalContext";
