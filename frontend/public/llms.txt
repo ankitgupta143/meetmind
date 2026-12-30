@@ -1,0 +1,15 @@
+# MeetMind
+
+> AI-powered Meeting Intelligence Platform. Turn uploaded meeting recordings into speaker-diarized transcripts, structured AI summaries, action items, key decisions, and timestamp-grounded Q&A.
+
+## Live App
+- Website: https://meetmind-ai-notes.vercel.app/
+- Privacy Policy: https://meetmind-ai-notes.vercel.app/privacy
+- Terms of Service: https://meetmind-ai-notes.vercel.app/terms
+
+## Key Capabilities
+- **Upload & Playback**: Owner-scoped meeting recording storage with HTTP Range streaming.
+- **Speaker-Diarized Transcription**: Timestamped transcripts with speaker labels and search.
+- **Decisions & Action Items**: Structured AI recaps with owners, deadlines, and workspace tracking.
+- **Meeting Assistant & Global AI**: Ask questions and verify answers against exact transcript quotes.
+- **Integrations & Exports**: One-click Slack channel recaps and PDF, DOCX, Markdown, and JSON exports.

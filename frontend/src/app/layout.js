@@ -23,8 +23,14 @@ const description = "Transcribe recordings, find decisions, and keep track of wh
 
 export const metadata = {
   metadataBase: new URL("https://meetmind-ai-notes.vercel.app"),
-  title: "MeetMind",
+  title: {
+    default: title,
+    template: "%s | MeetMind",
+  },
   description,
+  alternates: {
+    canonical: "/",
+  },
   openGraph: { title, description, siteName: "MeetMind", type: "website", url: "/" },
   twitter: { card: "summary_large_image", title, description },
 };
