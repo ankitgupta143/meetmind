@@ -1,4 +1,4 @@
-import { ArrowDown } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { EntryLink } from "./Navbar";
 import ProductPreview from "./ProductPreview";
 
@@ -10,7 +10,7 @@ export default function HeroSection() {
         <p>Upload a meeting recording. MeetMind drafts a recap with decisions, owners and deadlines you can check against the transcript.</p>
         <div className="actions">
           <EntryLink />
-          <a href="#how-it-works">How it works <ArrowDown size={16} /></a>
+          <a href="#how-it-works">How it works <ArrowRight size={16} /></a>
         </div>
       </div>
       <ProductPreview />

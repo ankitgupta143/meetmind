@@ -153,23 +153,41 @@
     border-radius: 24px;
   }
   & .tour-controls h3 { font-size: 22px; margin-bottom: 16px; }
+  & .tour-controls [role="group"] {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
   & .tour-controls button {
     display: flex;
     align-items: center;
     gap: 8px;
     padding: 12px 16px;
+    border: 1px solid #172f2c1a;
     border-radius: 8px;
+    background: #ffffff73;
     font-weight: 500;
     width: 100%;
     text-align: left;
   }
-  & .tour-controls button:hover { background: #ffffff70; }
+  & .tour-controls button:hover { background: #ffffffcc; border-color: var(--accent-ink); }
   & .tour-controls button[aria-pressed="true"] {
     background: #fff;
+    border-color: var(--accent-ink);
     color: var(--accent-ink);
+    box-shadow: 0 2px 8px #172f2c12;
   }
   & .tour-controls button[aria-pressed="true"]::after { content: "→"; margin-left: auto; }
-  & .tour-controls .zoom { font-size: 14px; margin-top: 16px; }
+  & .tour-controls .zoom {
+    font-size: 14px;
+    margin-top: 16px;
+    width: fit-content;
+    padding: 10px 16px;
+    border-radius: 999px;
+    background: #fff;
+    border: 1px solid var(--rule);
+    color: var(--ink);
+  }
   & .screen {
     display: grid;
     align-items: center;
@@ -194,6 +212,7 @@
   & dialog div { overflow: auto; }
   & dialog img { min-width: 800px; }
   & .recording-art { width: 100%; max-width: 480px; margin-top: 24px; }
+  & #how-it-works { align-items: center; }
   & #how-it-works li > span {
     display: grid;
     place-items: center;
@@ -205,10 +224,10 @@
   }
   @media (max-width: 1000px) {
     & .tour { display: block; }
-    & .tour-controls [role="group"] { display: flex; gap: 4px; flex-wrap: wrap; }
+    & .tour-controls [role="group"] { display: flex; flex-direction: row; gap: 8px; flex-wrap: wrap; }
     & .tour-controls button { width: auto; }
     & .tour-controls button[aria-pressed="true"]::after { content: none; }
-    & .tour-controls .zoom { margin-block: 4px; }
+    & .tour-controls .zoom { margin-block: 12px 16px; }
     & .screen { max-width: 800px; margin: auto; }
     & .recording-art { max-width: 360px; margin-inline: auto; }
   }
@@ -301,8 +320,23 @@ main.meeting-home, .light main.meeting-home {
     font-size: 14px;
   }
   & .demo-bar button, & .another { min-height: 44px; color: var(--accent-ink); font-weight: 500; }
-  & .another { margin-top: 8px; }
-  & .another:hover, & .demo-bar button:hover { text-decoration: underline; }
+  & .another {
+    margin-top: 16px;
+    padding: 8px 16px;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    background: #fff;
+  }
+  & .another:hover { border-color: var(--accent-ink); text-decoration: none; }
+  & .demo-bar button:hover { text-decoration: underline; }
+  & .workflow-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 16px;
+    color: var(--accent-ink);
+    font-weight: 500;
+  }
   & .demo-scenes { padding: 20px 24px; }
   & .demo svg { flex-shrink: 0; }
   & .question {

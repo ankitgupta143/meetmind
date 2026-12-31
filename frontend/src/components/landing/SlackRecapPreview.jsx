@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { AudioLines, CheckCheck, Hash } from "lucide-react";
+import { ArrowRight, AudioLines, CheckCheck, Hash } from "lucide-react";
 import MeetingDemo from "./MeetingDemo";
 
 export default function SlackRecapPreview() {
@@ -22,7 +22,7 @@ export default function SlackRecapPreview() {
           </div>
           <div className="sent"><CheckCheck size={16} /> Recap shared</div>
         </MeetingDemo>
-        <a href="#how-it-works">See the workflow</a>
+        <a className="workflow-link" href="#how-it-works">See the workflow <ArrowRight size={16} /></a>
       </div>
     </section>
   );
